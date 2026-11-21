@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+nbproject/private/
+.nb-gradle/
+out/
+
+# Données du jeu : jamais dans le dépôt (téléchargées au premier lancement)
+*.adf
+*.ADF
+adf/
+
+# Sorties locales
+screenshots/
+hiscores.json
+*.log

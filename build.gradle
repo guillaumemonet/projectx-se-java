@@ -1,0 +1,66 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'px'
+version = '0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// LWJGL : fenêtre OpenGL (synchro verticale) ; natifs de la plateforme courante
+def lwjglVersion = '3.3.6'
+def os = org.gradle.internal.os.OperatingSystem.current()
+def lwjglNatives = os.isWindows() ? 'natives-windows'
+        : os.isMacOsX() ? (System.getProperty('os.arch') == 'aarch64' ? 'natives-macos-arm64' : 'natives-macos')
+        : 'natives-linux'
+
+dependencies {
+    implementation platform("org.lwjgl:lwjgl-bom:$lwjglVersion")
+    for (m in ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl']) {
+        implementation "org.lwjgl:$m"
+        runtimeOnly "org.lwjgl:$m::$lwjglNatives"
+    }
+}
+
+application {
+    mainClass = 'px.Main'
+}
+
+// Les ADF d'origine sont lues au démarrage, dans ~/.projectx/adf (téléchargées au premier lancement) ;
+// autre dossier avec -Ppx.adf=...
+def adfDir = project.hasProperty('px.adf') ? file(project.property('px.adf')).absolutePath : null
+
+tasks.named('run') {
+    if (adfDir) systemProperty 'px.adf', adfDir
+    if (project.hasProperty('px.skipIntro')) systemProperty 'px.skipIntro', 'true'
+    if (project.hasProperty('px.invincible')) systemProperty 'px.invincible', 'true'
+    // -Ppx.stage=1..5 | b1..b3 | fin : démarrer directement à cette étape
+    for (k in ['px.stage', 'px.craft', 'px.players']) if (project.hasProperty(k)) systemProperty k, project.property(k)
+    // -Ppx.plasma : PLASMA au maximum du vaisseau, arme active
+    if (project.hasProperty('px.plasma')) systemProperty 'px.plasma', 'true'
+    // -Ppx.java2d : ancienne fenêtre Java2D (sans OpenGL) ; -Ppx.sync=50 : 50 Hz stricts, sans calage sur l'écran
+    if (project.hasProperty('px.java2d')) systemProperty 'px.java2d', 'true'
+    if (project.hasProperty('px.sync')) systemProperty 'px.sync', project.property('px.sync')
+}
+
+// gradle extractAssets : écrit tout ce qui est lisible des ADF dans build/assets
+tasks.register('extractAssets', JavaExec) {
+    group = 'application'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'px.tools.ExtractAssets'
+    if (adfDir) systemProperty 'px.adf', adfDir
+    args adfDir ?: '', layout.buildDirectory.dir('assets').get().asFile.absolutePath
+}
