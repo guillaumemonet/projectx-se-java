@@ -111,7 +111,8 @@ public final class GlWindow implements Screen.Host {
         if (renderer != null && INTEGRATED.matcher(renderer).find()) {
             String msg = "La carte graphique utilisée est la puce INTÉGRÉE : " + renderer + ".\n"
                     + "Pour utiliser la carte dédiée : Paramètres Windows → Système → Affichage → Graphiques,\n"
-                    + "ajouter java.exe et javaw.exe (ceux du JDK qui lance le jeu) → « Hautes performances ».";
+                    + "ajouter " + ProcessHandle.current().info().command().orElse("java.exe")
+                    + " → « Hautes performances », puis relancer le jeu.";
             System.err.println("ATTENTION : " + msg.replace('\n', ' '));
             new Thread(() -> javax.swing.JOptionPane.showMessageDialog(null, msg, "Project X — carte graphique",
                     javax.swing.JOptionPane.WARNING_MESSAGE), "px-gpu-warning").start();
@@ -375,7 +376,7 @@ public final class GlWindow implements Screen.Host {
 
     private void screenshot() {
         try {
-            java.nio.file.Path dir = java.nio.file.Path.of("screenshots");
+            java.nio.file.Path dir = java.nio.file.Path.of(System.getProperty("user.home"), ".projectx", "screenshots");
             java.nio.file.Files.createDirectories(dir);
             String name = "px-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png";
             BufferedImage copy = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);

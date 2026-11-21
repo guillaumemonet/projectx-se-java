@@ -100,7 +100,7 @@ public final class GameWindow implements Screen.Host {
     /** F12 : capture de l'image affichée (taille d'origine 640×576) dans {@code screenshots/}. */
     private void screenshot() {
         try {
-            java.nio.file.Path dir = java.nio.file.Path.of("screenshots");
+            java.nio.file.Path dir = java.nio.file.Path.of(System.getProperty("user.home"), ".projectx", "screenshots");
             java.nio.file.Files.createDirectories(dir);
             String name = "px-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png";
             BufferedImage copy;

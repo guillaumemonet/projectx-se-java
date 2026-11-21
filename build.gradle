@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'px'
-version = '0.1-SNAPSHOT'
+version = '0.1.0'
 
 java {
     toolchain {
@@ -63,4 +63,52 @@ tasks.register('extractAssets', JavaExec) {
     mainClass = 'px.tools.ExtractAssets'
     if (adfDir) systemProperty 'px.adf', adfDir
     args adfDir ?: '', layout.buildDirectory.dir('assets').get().asFile.absolutePath
+}
+
+// ---------------------------------------------------------------- distribution (jpackage)
+// gradle release : application autonome (runtime Java inclus, ProjectX.exe) dans
+// build/distributions/ProjectX-<version>-<os>.zip. Les disquettes sont téléchargées au premier lancement.
+def osTag = os.isWindows() ? 'windows' : os.isMacOsX() ? 'macos' : 'linux'
+def jpackageDir = layout.buildDirectory.dir('jpackage')
+
+tasks.register('jpackageInput', Sync) {
+    group = 'distribution'
+    from tasks.named('jar')
+    from configurations.runtimeClasspath
+    into jpackageDir.map { it.dir('input') }
+}
+
+tasks.register('jpackageImage', Exec) {
+    group = 'distribution'
+    description = 'Application autonome (jpackage --type app-image)'
+    dependsOn 'jpackageInput'
+    def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }.get().metadata.installationPath.asFile
+    def input = jpackageDir.get().dir('input').asFile
+    def dest = jpackageDir.get().dir('image').asFile
+    inputs.dir(input)
+    outputs.dir(dest)
+    doFirst { delete dest }
+    executable = new File(jdk, 'bin/jpackage' + (os.isWindows() ? '.exe' : ''))
+    args '--type', 'app-image',
+         '--name', 'ProjectX',
+         '--app-version', project.version,
+         '--vendor', 'projectx-java',
+         '--description', "Project X Special Edition '93 (Team 17) en Java",
+         '--input', input,
+         '--main-jar', tasks.named('jar').get().archiveFileName.get(),
+         '--main-class', 'px.Main',
+         // modules du runtime : AWT/Swing, son, HTTP(S) pour le téléchargement, Unsafe pour LWJGL
+         '--add-modules', 'java.base,java.desktop,java.net.http,java.logging,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.localedata,jdk.zipfs',
+         '--jlink-options', '--strip-debug --no-man-pages --no-header-files',
+         '--java-options', '-Dfile.encoding=UTF-8',
+         '--dest', dest
+}
+
+tasks.register('release', Zip) {
+    group = 'distribution'
+    description = "Archive de l'application autonome, prête à publier"
+    dependsOn 'jpackageImage'
+    from(jpackageDir.map { it.dir('image') })
+    archiveFileName = "ProjectX-${project.version}-${osTag}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
 }

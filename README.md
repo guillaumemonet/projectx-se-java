@@ -56,6 +56,19 @@ Images rendues par le programme (émulation du jeu d'origine), à la résolution
 
 ## Démarrage rapide
 
+### Version prête à jouer (Windows)
+
+Télécharger `ProjectX-<version>-windows.zip` dans les
+[Releases](https://github.com/guillaumemonet/projectx-java/releases), le décompresser et lancer
+**`ProjectX.exe`**. Java est inclus, rien à installer. Les disquettes sont téléchargées au premier
+lancement (connexion Internet nécessaire une fois).
+
+Sur un portable à deux cartes graphiques, ajouter `ProjectX.exe` dans Paramètres Windows → Système →
+Affichage → Graphiques → « Hautes performances » (le jeu le signale au démarrage s'il tourne sur la
+puce intégrée).
+
+### Depuis les sources
+
 Prérequis : **Java 21** (JDK). Gradle n'est pas nécessaire, le wrapper est fourni.
 
 ```bash
@@ -94,13 +107,14 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
+./gradlew release                  # application autonome (jpackage) → build/distributions/*.zip
 ```
 
 Les options se combinent, par exemple :
 `./gradlew run -Ppx.stage=4 -Ppx.craft=2 -Ppx.plasma -Ppx.invincible`.
 
 Fichiers locaux : disquettes dans `~/.projectx/adf`, meilleurs scores dans `~/.projectx/hiscores.json`,
-captures (F12) dans `screenshots/`.
+captures (F12) dans `~/.projectx/screenshots`.
 
 ## Commandes
 
@@ -114,7 +128,7 @@ captures (F12) dans `screenshots/`.
 | P | — | pause |
 | Échap | quitter | abandonner (le jeu termine l'étape lui-même) |
 | F11 ou Alt+Entrée | plein écran | plein écran |
-| F12 | capture d'écran | capture d'écran |
+| F12 | capture (`~/.projectx/screenshots`) | capture |
 
 Saisie du nom au tableau des scores : lettres (selon la disposition du clavier, AZERTY compris),
 chiffres, espace, Retour arrière ; Entrée ou Ctrl pour valider.
