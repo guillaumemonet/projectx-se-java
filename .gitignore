@@ -14,9 +14,9 @@ out/
 # Données du jeu : jamais dans le dépôt (téléchargées au premier lancement)
 *.adf
 *.ADF
-adf/
+/adf/
 
 # Sorties locales
-screenshots/
+/screenshots/
 hiscores.json
 *.log
