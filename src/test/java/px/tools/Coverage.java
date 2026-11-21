@@ -1,0 +1,141 @@
+package px.tools;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import px.data.ProjectXData;
+import px.disk.AdfDownload;
+import px.game.AmigaBus;
+import px.game.Campaign;
+import px.game.OriginalLevel;
+
+/**
+ * Couverture d'exécution d'une étape (outil de traduction) : fait tourner le code d'origine avec un
+ * joueur automatique, note chaque instruction exécutée et chaque point d'entrée (cible d'un saut ou
+ * d'un appel, entrée d'interruption), puis écrit un listing par hunk qui ne contient que le code
+ * vivant, avec le nombre d'exécutions et les appelants de chaque routine.
+ *
+ * <p>Usage : {@code Coverage <index d'étape 0-8> <trames> <dossier de sortie>}.
+ */
+public final class Coverage {
+
+    private final OriginalLevel level;
+    private final int[] count = new int[AmigaBus.RAM_SIZE];
+    /** entrée → (appelant → nombre) */
+    private final Map<Integer, Map<Integer, Integer>> entries = new TreeMap<>();
+    private final java.util.BitSet calls = new java.util.BitSet(AmigaBus.RAM_SIZE);
+    private int prev = -1;
+
+    Coverage(OriginalLevel level) {
+        this.level = level;
+        level.cpu.tracer = this::step;
+    }
+
+    private void step(int pc) {
+        if (pc >= 0 && pc < count.length) count[pc]++;
+        if (prev >= 0 && (pc < prev + 2 || pc > prev + 10)) {
+            int op = level.bus.read16(prev);
+            if (op == 0x4e75 || op == 0x4e73 || op == 0x4e77) { prev = pc; return; }   // retour : pas une entrée
+            entries.computeIfAbsent(pc, k -> new TreeMap<>()).merge(prev, 1, Integer::sum);
+            if ((op & 0xff00) == 0x6100 || (op & 0xffc0) == 0x4e80) calls.set(pc);   // bsr / jsr
+        }
+        prev = pc;
+    }
+
+    /** nom d'une adresse : hN_xxxx dans un hunk, ldr_xxxx dans la mémoire du chargeur */
+    String name(int a) {
+        int[] base = level.base;
+        for (int i = base.length - 1; i >= 0; i--) {
+            if (a >= base[i] && a < base[i] + 0x80000 && (i == base.length - 1 || a < base[i + 1]))
+                return String.format("h%d_%x", i, a - base[i]);
+        }
+        if (a >= 0 && a < OriginalLevel.LOW_MEMORY) return String.format("ldr_%x", a);
+        return null;
+    }
+
+    void write(Path dir, String tag) throws IOException {
+        Files.createDirectories(dir);
+        Disasm68k dis = new Disasm68k(level.bus.ram, a -> (a >= 0 && a < AmigaBus.RAM_SIZE && a < 0xdff000) ? name(a) : null);
+        int[] base = level.base;
+        int routines = 0, executed = 0;
+        for (int h = 0; h <= base.length; h++) {
+            int from = h < base.length ? base[h] : 0, to = h < base.length ? (h + 1 < base.length ? base[h + 1] : from + 0x80000) : OriginalLevel.LOW_MEMORY;
+            String file = h < base.length ? tag + "_h" + h + ".s" : tag + "_chargeur.s";
+            try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(dir.resolve(file), StandardCharsets.UTF_8))) {
+                int a = from, gap = 0, lines = 0;
+                while (a < to && a < count.length) {
+                    if (count[a] == 0) { a += 2; gap += 2; continue; }
+                    if (gap > 0) {
+                        // petit trou au milieu du code vivant : branche jamais prise, on la montre (marquée ·)
+                        if (gap <= 64) {
+                            for (int g = a - gap; g < a; ) {
+                                Disasm68k.Insn gi = dis.one(g);
+                                if (gi.length() <= 0 || g + gi.length() > a) break;
+                                out.printf("· %-10s %9s  %s%n", name(g), "-", gi.text());
+                                g += gi.length();
+                            }
+                        } else out.printf("                                   ; … %d octets non exécutés%n", gap);
+                        gap = 0;
+                    }
+                    Map<Integer, Integer> callers = entries.get(a);
+                    if (callers != null && !callers.isEmpty()) {
+                        out.println();
+                        StringBuilder sb = new StringBuilder();
+                        int shown = 0;
+                        for (var e : callers.entrySet()) {
+                            if (shown++ == 6) { sb.append(" …"); break; }
+                            sb.append(' ').append(name(e.getKey()) != null ? name(e.getKey()) : String.format("$%x", e.getKey()));
+                        }
+                        boolean sub = calls.get(a);
+                        if (sub) routines++;
+                        out.printf("%s:%s   ; %s%s%n", name(a), sub ? "  ; ROUTINE" : "", "depuis", sb);
+                    }
+                    Disasm68k.Insn in = dis.one(a);
+                    out.printf("  %-10s %9d  %s%n", name(a), count[a], in.text());
+                    executed++;
+                    lines++;
+                    a += in.length();
+                }
+                if (lines == 0) out.println("; rien d'exécuté");
+            }
+        }
+        System.out.printf("[couverture] %s : %d instructions distinctes, %d routines → %s%n", tag, executed, routines, dir.toAbsolutePath());
+    }
+
+    public static void main(String[] args) throws Exception {
+        int stage = Integer.parseInt(args[0]);
+        int frames = Integer.parseInt(args[1]);
+        Path out = Path.of(args[2]);
+        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        Campaign c = new Campaign(data, 1, 0, 0, 1);
+        c.skipTo(stage);
+        OriginalLevel g = c.startStage();
+        g.setInvincible(true);
+        Coverage cov = new Coverage(g);
+        AutoPlayer pilot = new AutoPlayer();
+        for (int f = 0; f < frames && !g.finished; f++) {
+            pilot.drive(g.bus, f);
+            g.runFrame();
+        }
+        System.out.println("[couverture] étape " + stage + " : " + g.frame + " trames" + (g.finished ? " (étape terminée)" : ""));
+        cov.write(out, "etape" + stage);
+    }
+
+    /** Joueur automatique déterministe : balayage vertical, va-et-vient, tir, activation d'améliorations. */
+    public static final class AutoPlayer {
+        public void drive(AmigaBus b, int f) {
+            int ph = f % 400;
+            b.up = ph < 60;
+            b.down = ph >= 200 && ph < 260;
+            b.right = ph >= 100 && ph < 130;
+            b.left = ph >= 300 && ph < 330;
+            b.fire = (f >= 150 && f < 160) || (f > 300 && f % 6 < 3);
+            if (f % 500 == 250) b.keyDown(0x40);
+            if (f % 500 == 255) b.keyUp(0x40);
+        }
+    }
+}

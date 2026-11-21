@@ -28,11 +28,30 @@ def lwjglNatives = os.isWindows() ? 'natives-windows'
         : 'natives-linux'
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     implementation platform("org.lwjgl:lwjgl-bom:$lwjglVersion")
     for (m in ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl']) {
         implementation "org.lwjgl:$m"
         runtimeOnly "org.lwjgl:$m::$lwjglNatives"
     }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    maxHeapSize = '2g'
+    testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat 'full' }
+}
+
+// gradle coverage -Pstage=0 -Pframes=8000 : listing du code d'origine réellement exécuté (outil de traduction)
+tasks.register('coverage', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.Coverage'
+    maxHeapSize = '2g'
+    args(project.findProperty('stage') ?: '0', project.findProperty('frames') ?: '8000',
+         layout.buildDirectory.dir('disasm').get().asFile.absolutePath)
 }
 
 application {

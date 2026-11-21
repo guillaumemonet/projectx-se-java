@@ -272,8 +272,12 @@ public final class M68000 {
     // ------------------------------------------------------------------ exécution
 
     /** Exécute une instruction. */
+    /** outils de mise au point (couverture, traces) : appelé avec l'adresse de chaque instruction exécutée */
+    public java.util.function.IntConsumer tracer;
+
     public void step() {
         if (stopped) return;
+        if (tracer != null) tracer.accept(pc);
         opPc = pc;
         int op = fetch16();
         instructions++;

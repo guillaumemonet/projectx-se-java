@@ -293,6 +293,30 @@ chargés au-dessus. Ses propres routines préparent la partie : `$efe`/`$f50` in
 - **Vaisseaux du joueur** : sprites matériels attachés (16 couleurs), 3 vaisseaux × 5 images 32×22.
 - **Bruitages** : entrées de 18 octets (adresse, longueur, volume, période, durée).
 
+## Réécriture en Java (en cours)
+
+Objectif : remplacer le code 68000 émulé par du Java, **à l'identique** (trajectoires, cadences,
+collisions, scores), étape par étape. L'émulateur ne servira plus qu'aux tests, comme **oracle**.
+
+Méthode, pour chaque routine du jeu :
+
+1. **Couverture** — `./gradlew coverage -Pstage=0 -Pframes=40000` fait tourner l'étape avec un joueur
+   automatique et écrit dans `build/disasm/` le listing du code **réellement exécuté**, avec le nombre
+   d'exécutions de chaque instruction, les appelants de chaque routine et les branches jamais prises
+   (marquées `·`). Le niveau 1 entier : 6 103 instructions, 217 routines.
+2. **Traduction** dans `px.engine`, avec l'arithmétique exacte du 68000 (mots 16 bits, débordements,
+   divisions).
+3. **Test de parité** (`./gradlew test`) : la version Java part de l'état du jeu d'origine
+   (`px.oracle.Probe` lit la mémoire émulée), reçoit les mêmes commandes, et doit donner les mêmes valeurs
+   à chaque trame.
+
+Organisation d'une trame du niveau 1 : la boucle principale tourne à 25 Hz (une trame sur deux) ;
+l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le décor ; le VBL lit la manette.
+
+| Système | Routines d'origine | Java | Parité |
+|---|---|---|---|
+| Déplacement du vaisseau (inertie, butées, défilement vertical, tremblement quand il est touché) | `h0_4500`, `h0_4640`, `h0_4a70` | `PlayerMotion` | identique sur 5 700 trames |
+
 ## Données du jeu et mentions
 
 *Project X* est © 1992-1993 **Team 17 Software**. Ce dépôt ne contient **aucune** donnée du jeu
