@@ -44,6 +44,17 @@ public final class Level1 {
      */
     public boolean runObject(int routine, int obj) {
         try {
+            object(routine, obj);
+            return true;
+        } catch (Untranslated u) {
+            untranslated = u.getMessage();
+            return false;
+        }
+    }
+
+    /** Routine d'objet ; {@link Untranslated} si elle n'est pas traduite. */
+    void object(int routine, int obj) {
+        {
             switch (routine - h0) {
                 case 0x5786 -> enemyShot(obj);
                 case 0x861e -> driftLeft(obj);
@@ -78,13 +89,248 @@ public final class Level1 {
                 case 0x9a5c -> gunship(obj);
                 case 0x9b3e -> gunshipCharge(obj);
                 case 0x9bca -> gunshipBack(obj);
-                default -> { untranslated = String.format("h0_%x", routine - h0); return false; }
+                default -> throw new Untranslated(String.format("h0_%x", routine - h0));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ systèmes de la trame
+
+    /**
+     * Routine de la boucle principale, de l'interruption Copper ou du VBL : exécute sa traduction et
+     * renvoie vrai, ou faux si elle n'est pas (entièrement) traduite.
+     */
+    public boolean system(int routine) {
+        try {
+            int r = routine - h0;
+            switch (r) {
+                case 0x4d84 -> objectLoop();
+                case 0x5de6 -> scroll();
+                case 0x5e82 -> columnStep();
+                case 0x4500 -> steer();
+                case 0x4640 -> movePlayer();
+                case 0x4a70 -> statusBlits();
+                case 0xafe -> {
+                    int a0 = m.l(h0 + 0x2ea);
+                    if (a0 != 0) { m.l(h0 + 0x2ea, 0); call(a0, 0); }
+                }
+                case 0x4dce -> { if (m.l(h0 + 0x4dec) != 0) throw new Untranslated("h0_4dd8"); }
+                default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
+                        : routine >= h2 ? String.format("h2_%x", routine - h2)
+                        : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
             }
             return true;
         } catch (Untranslated u) {
             untranslated = u.getMessage();
             return false;
         }
+    }
+
+    /** {@code h0_4d84} : routine de chaque objet, puis marque les entrées d'affichage libres. */
+    void objectLoop() {
+        for (int i = 0; i < 16; i++) {
+            int obj = m.l(h0 + SLOTS + 4 * i);
+            if (obj != 0) object(m.l(obj), obj);
+        }
+        for (int i = 0; i < 16; i++) {
+            int e = m.l(h0 + DISPLAY_FREE + 4 * i);
+            if (e != 0) m.w(e, -1);
+        }
+    }
+
+    /**
+     * {@code h0_5de6} : une trame sur deux, le décor avance ({@code h0_2a4}) et le réglage fin
+     * (BPLCON1) change ; à chaque trame, pointeurs des 5 plans dans les deux parties de la liste Copper.
+     */
+    void scroll() {
+        m.w(h0 + 0x2b0, ~m.w(h0 + 0x2b0));
+        boolean step = m.w(h0 + 0x2b0) != 0;
+        if (step && m.w(h0 + 0x29c) != 0) {
+            m.w(h0 + 0x2a4, m.w(h0 + 0x2a4) + 1);
+            m.w(h0 + 0x2a8, m.w(h0 + 0x2a8) + 1);
+        }
+        int x = m.uw(h0 + 0x2a4);
+        int d0 = m.l(h0 + 0x2b2) + m.l(h0 + 0x2b6) + (x >>> 3);
+        int d6 = d0;
+        for (int i = 0; i < 5; i++, d0 += 0x3980) {
+            m.w(h2 + 0x23aae + 8 * i + 6, d0);
+            m.w(h2 + 0x23aae + 8 * i + 2, d0 >>> 16);
+        }
+        d6 += 0x3028;
+        for (int i = 0; i < 5; i++, d6 += 0x3980) {
+            m.w(h2 + 0x23dae + 8 * i + 6, d6);
+            m.w(h2 + 0x23dae + 8 * i + 2, d6 >>> 16);
+        }
+        if (!step) return;
+        int d2 = ~x & 0xf;
+        d2 |= d2 << 4;
+        m.w(h2 + 0x23aac, d2);
+        m.w(h2 + 0x23d2c, d2);
+    }
+
+    /** structure du joueur 1 ; sprite du vaisseau (deux moitiés de 16 pixels) */
+    static final int PLAYER = 0x6f4, SHIP_SPRITE = 0x14d88, SHIP_SPRITE2 = 0x14da4;
+
+    /**
+     * {@code h0_4500} (VBL) : la manette (ou la démo) accélère le vaisseau, sinon il freine ; une fois
+     * toutes les reload + 1 trames ; vitesse bornée. Voir {@link px.engine.PlayerMotion#steer}.
+     */
+    void steer() {
+        if (m.w(h0 + 0x29e) == 0) return;
+        int p = h0 + PLAYER;
+        int joy = m.uw(m.l(p + 8)) & 0x303;
+        if (m.l(h0 + 0x2d8) != 0) joy = m.uw(h0 + 0x12ac);
+        m.w(p + 0x2c, m.w(p + 0x2c) - 1);
+        if (m.w(p + 0x2c) >= 0) return;
+        m.w(p + 0x2c, m.w(p + 0x28));
+        short d1 = m.w(p + 0x24);
+        boolean d2 = false, d3 = false;
+        int vx = p + 0x18, vy = p + 0x1c;
+        switch (joy) {
+            case 0x100 -> { m.w(vy, m.w(vy) - d1); d2 = true; }
+            case 0x103 -> { m.w(vy, m.w(vy) - d1); m.w(vx, m.w(vx) + d1); }
+            case 0x003 -> { m.w(vx, m.w(vx) + d1); d3 = true; }
+            case 0x002 -> { m.w(vx, m.w(vx) + d1); m.w(vy, m.w(vy) + d1); }
+            case 0x001 -> { m.w(vy, m.w(vy) + d1); d2 = true; }
+            case 0x301 -> { m.w(vy, m.w(vy) + d1); m.w(vx, m.w(vx) - d1); }
+            case 0x300 -> { if (m.w(h0 + 0x1f24) == 0) { m.w(vx, m.w(vx) - d1); d3 = true; } }
+            case 0x200 -> { m.w(vx, m.w(vx) - d1); m.w(vy, m.w(vy) - d1); }
+            default -> { d2 = true; d3 = true; }
+        }
+        // freinage : h0_45f8 / h0_45c6 / h0_45da
+        while (true) {
+            if (d2) {
+                d2 = false;
+                if (m.w(vx) != 0) m.w(vx, m.w(vx) > 0 ? m.w(vx) - d1 : m.w(vx) + d1);
+                if (d3) {
+                    if (m.w(vy) != 0) { m.w(vy, m.w(vy) > 0 ? m.w(vy) - d1 : m.w(vy) + d1); d3 = false; }
+                    break;
+                }
+                continue;
+            }
+            if (d3) {
+                if (m.w(vy) != 0) { m.w(vy, m.w(vy) > 0 ? m.w(vy) - d1 : m.w(vy) + d1); d3 = false; }
+            }
+            break;
+        }
+        clampSpeed(vx, m.w(p + 0x20));
+        clampSpeed(vy, m.w(p + 0x20));
+    }
+
+    /** {@code h0_4600} : |v| ≤ max (le mot est réécrit quand il atteint la borne). */
+    private void clampSpeed(int field, short max) {
+        short v = m.w(field);
+        if (v < 0) {
+            short neg = (short) -max;
+            if ((short) (v - neg) < 0) m.w(field, neg);
+        } else if ((short) (v - max) >= 0) m.w(field, max);
+    }
+
+    /**
+     * {@code h0_4640} (interruption Copper) : bouclier, position du vaisseau, butées, décalage vertical
+     * du décor (y/6), position dans le monde, mots de contrôle des deux sprites.
+     */
+    void movePlayer() {
+        if (m.w(h0 + 0x75c) == 0 && m.w(h0 + 0x29e) == 0) return;
+        shieldTimer();
+        int p = h0 + PLAYER, s = h0 + SHIP_SPRITE;
+        m.w(s, m.w(s) + m.w(p + 0x18));
+        m.w(p + 6, m.w(p + 6) + m.w(p + 0x1c));
+        short minY = m.w(h0 + 0x463e);
+        if ((short) (minY - m.w(p + 6)) >= 0) m.w(p + 6, minY);
+        if ((short) (m.w(p + 6) - 0xf8) >= 0) m.w(p + 6, 0xf8);
+        int y = m.uw(p + 6);
+        int q = divu(y, 6);
+        short d1 = (short) (y + (short) q);
+        m.w(p + 4, d1);
+        m.l(h0 + 0x2b6, (q & 0xffff) * 0x2e);
+        m.w(p, m.w(s));
+        m.w(p, m.w(p) + m.w(h0 + 0x2a4));
+        m.w(s + 2, m.w(p + 6));
+        if (m.w(s + 2) < 0) m.w(s + 2, 0);
+        if (m.uw(s + 2) > 0xf9) m.w(s + 2, 0xf9);
+        if (m.w(s) < 0) m.w(s, 0);
+        if (m.uw(s) > 0x12e) m.w(s, 0x12e);
+        m.l(h0 + SHIP_SPRITE2, m.l(s));
+        m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 0x10);
+        spriteControl(s);
+        spriteControl(h0 + SHIP_SPRITE2);
+    }
+
+    /** {@code h0_4710} : décompte du bouclier (+$58) ; à 1, il s'éteint ; à $4b, annonce. */
+    void shieldTimer() {
+        int p = h0 + PLAYER;
+        if (m.w(p + 0x58) == 0) return;
+        m.w(p + 0x58, m.w(p + 0x58) - 1);
+        if (m.w(p + 0x58) == 1) {
+            m.w(p + 0x56, 0);
+            int a1 = h3 + 0x564d6;
+            for (int k = 0; k < 6; k++) m.l(a1 + 0x2e * k, 0);
+            for (int k = 0; k < 6; k++) m.w(a1 + 4 + 0x2e * k, 0);
+            return;
+        }
+        if (m.w(p + 0x58) != 0x4b) return;
+        if (m.w(h0 + 0x3b8e) == 0) return;
+        m.w(h0 + 0x3b8e, 0);
+        m.w(h0 + 0x37b4, 0);                                              // h0_36f6 : annonce
+        m.l(h0 + 0x37b6, 0);
+        m.l(h0 + 0x3790, h0 + 0x3802);
+        m.l(h0 + 0x378c, 0);
+    }
+
+    /**
+     * {@code h0_14c98} : mots de contrôle d'un sprite matériel d'après sa position (+0 x, +2 y,
+     * +4 hauteur ; +6 sprite attaché, dont les pointeurs suivent ; +$10 animation).
+     */
+    void spriteControl(int a0) {
+        int a1 = m.l(a0 + 8);
+        if (m.l(a0 + 0x10) != 0) throw new Untranslated("h0_14d3a (sprite animé)");
+        m.w(a1 + 0xe, m.w(a1 + 0xe) & 0x80);
+        int d0 = (m.w(a0) + 0x78) & 0xffff;
+        if ((d0 & 1) != 0) m.w(a1 + 0xe, m.w(a1 + 0xe) | 1);
+        d0 >>>= 1;
+        m.b(a1 + 0xb, d0);
+        short y = m.w(a0 + 2);
+        if (y == 0xf4) y = 0xf5;
+        y += 0x1c;
+        short y2 = (short) (y + m.w(a0 + 4));
+        if ((short) (y2 - 0x100) >= 0) { y2 -= 0x100; m.b(a1 + 0xf, m.u8(a1 + 0xf) | 2); }
+        m.b(a1 + 0xe, y2);
+        if ((short) (y - 0x100) >= 0) { y -= 0x100; m.b(a1 + 0xf, m.u8(a1 + 0xf) | 4); }
+        m.b(a1 + 0xa, y);
+        if (m.w(a0 + 6) == 0) return;
+        m.w(a1 + 0x1a, m.w(a1 + 0xa));
+        m.w(a1 + 0x1e, m.w(a1 + 0xe));
+        int ptr = (m.uw(a1 + 2) << 16) | m.uw(a1 + 6);
+        ptr += m.w(a0 + 4) * 4 + 8;
+        m.w(a1 + 0x16, ptr);
+        m.w(a1 + 0x12, ptr >>> 16);
+    }
+
+    /**
+     * {@code h0_4a70} : tremblement du vaisseau touché ({@code h0_754}) et recopie au blitter de la
+     * barre d'état (4 blocs de $542 : 21 lignes × 2 mots).
+     */
+    void statusBlits() {
+        m.custom(0x96, 0x8400);
+        m.customL(0x64, 0);
+        m.customL(0x40, 0x9f00000);
+        m.customL(0x44, -1);
+        int a0 = m.l(h0 + 0x4b5a);
+        if (m.w(h0 + 0x754) != 0) {
+            m.w(h0 + 0x6fa, m.w(h0 + 0x6fa) - 2);
+            m.w(h0 + 0x4b5e, ~m.w(h0 + 0x4b5e));
+            if (m.w(h0 + 0x4b5e) != 0) m.w(h0 + 0x6fa, m.w(h0 + 0x6fa) + 4);
+            m.w(h0 + 0x754, 0);
+        }
+        int a1 = m.l(h0 + 0xb58e) + 0x48;
+        for (int k = 0; k < 4; k++) {
+            if (k > 0) { a0 += 0x58; a1 += 0xfc; }
+            m.customL(0x50, a0);
+            m.customL(0x54, a1);
+            m.custom(0x58, 0x542);
+        }
+        m.custom(0x96, 0x400);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */

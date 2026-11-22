@@ -20,6 +20,8 @@ public final class Mem {
     /** suivi des écritures (outils de test) */
     public java.util.function.IntConsumer writes;
     public Chips chips = (r, v) -> { };
+    /** lecture d'un registre des puces (manette, faisceau…) */
+    public java.util.function.IntUnaryOperator chipRead = r -> 0;
 
     public Mem(byte[] ram) {
         this.ram = ram;
@@ -31,11 +33,13 @@ public final class Mem {
 
     /** mot signé */
     public short w(int a) {
+        if ((a & 0xfff000) == 0xdff000) return (short) chipRead.applyAsInt(a & 0x1fe);
         return (short) (((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff));
     }
 
     /** mot non signé */
     public int uw(int a) {
+        if ((a & 0xfff000) == 0xdff000) return chipRead.applyAsInt(a & 0x1fe) & 0xffff;
         return ((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff);
     }
 
@@ -62,5 +66,11 @@ public final class Mem {
     /** écriture d'un registre des puces ({@code $DFFxxx}) */
     public void custom(int reg, int v) {
         chips.write(reg & 0x1fe, v & 0xffff);
+    }
+
+    /** écriture longue dans les puces (deux mots, poids fort d'abord) */
+    public void customL(int reg, int v) {
+        custom(reg, v >>> 16);
+        custom(reg + 2, v);
     }
 }
