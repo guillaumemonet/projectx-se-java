@@ -319,6 +319,7 @@ l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le déco
 | Système | Routines d'origine | Java | Parité |
 |---|---|---|---|
 | Déplacement du vaisseau (inertie, butées, défilement vertical, tremblement quand il est touché) | `h0_4500`, `h0_4640`, `h0_4a70` | `PlayerMotion` | identique sur 5 700 trames |
+| Défilement du décor, lecture de la carte (une case par trame, codes d'apparition), départ du niveau | `h0_5de6`, `h0_5e82`, `h0_603e` | `Scroller` | identique sur 7 700 trames (4 810 cases, 806 codes) |
 
 ## Données du jeu et mentions
 
