@@ -115,6 +115,21 @@ public final class Level1 {
                     if (a0 != 0) { m.l(h0 + 0x2ea, 0); call(a0, 0); }
                 }
                 case 0x4dce -> { if (m.l(h0 + 0x4dec) != 0) throw new Untranslated("h0_4dd8"); }
+                case 0x94 -> { }                                          // rts (VBL : routine h0_288 vide)
+                case 0x12b4 -> { if (m.w(h0 + 0x2dc) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
+                case 0x120c -> { if (m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1216 (démo)"); }
+                case 0x1328 -> { if (m.w(h0 + 0x75c) != 0) throw new Untranslated("h0_1332 (vaisseau détruit)"); }
+                case 0x1f26 -> { if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1f38 (démo)"); }
+                case 0x400a -> { if (m.w(h0 + 0x2cc) != 0) throw new Untranslated("h0_4014 (triche)"); }
+                case 0xc1bc -> { if (m.w(h0 + PLAYER + 0x44) != 0) throw new Untranslated("h0_cfa0"); }
+                case 0x1e78 -> wiggle();
+                case 0x1f02 -> recoil();
+                case 0x1f94 -> { if (m.w(h0 + 0x1fa6) != 0) m.w(h0 + 0x1fa6, m.w(h0 + 0x1fa6) - 1); }
+                case 0x1fc6 -> weaponPanelDelay();
+                case 0x1fde -> speechEnd();
+                case 0x3620 -> swapScreens();
+                case 0x3736 -> speechQueue();
+                case 0x14eda -> stars();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -331,6 +346,90 @@ public final class Level1 {
             m.custom(0x58, 0x542);
         }
         m.custom(0x96, 0x400);
+    }
+
+    /** {@code h0_1e78} (VBL) : allers-retours rapides gauche-droite de la manette (compteur {@code h0_2c6}). */
+    void wiggle() {
+        m.l(h0 + 0x2be, m.l(h0 + 0x2be) - 1);
+        m.l(h0 + 0x2c2, m.l(h0 + 0x2c2) - 1);
+        int d0 = m.uw(m.l(h0 + 0x6fc)) & 0x303;
+        if (d0 == 0x103 || d0 == 0x3 || d0 == 0x2) {
+            m.l(h0 + 0x2c2, 2);
+            if (m.l(h0 + 0x2be) < 0) return;
+            m.l(h0 + 0x2c6, m.l(h0 + 0x2c6) + 1);
+            m.l(h0 + 0x2c2, -1);
+        } else if (d0 == 0x301 || d0 == 0x300 || d0 == 0x200) {
+            m.l(h0 + 0x2be, 2);
+            if (m.l(h0 + 0x2c2) < 0) return;
+            m.l(h0 + 0x2c6, m.l(h0 + 0x2c6) + 1);
+            m.l(h0 + 0x2be, -1);
+        }
+    }
+
+    /** {@code h0_1f02} (VBL) : recul du vaisseau (+2 px par trame pendant {@code h0_1f24} trames). */
+    void recoil() {
+        if (m.w(h0 + 0x1f24) == 0) return;
+        m.w(h0 + 0x1f24, m.w(h0 + 0x1f24) - 1);
+        if (m.w(h0 + 0x1f24) == 0) { m.l(h0 + 0xde34, 0); return; }
+        m.w(h0 + SHIP_SPRITE, m.w(h0 + SHIP_SPRITE) + 2);
+    }
+
+    /** {@code h0_1fc6} (VBL) : affichage différé de l'arme dans le panneau. */
+    void weaponPanelDelay() {
+        if (m.w(h0 + 0x43a6) == 0) return;
+        m.w(h0 + 0x43a6, m.w(h0 + 0x43a6) - 1);
+        if (m.w(h0 + 0x43a6) != 0) return;
+        weaponPanel();
+    }
+
+    /** {@code h0_437a} : image de l'arme du joueur 1 (+$30) dans le panneau : pointeur de plan dans la liste Copper. */
+    void weaponPanel() {
+        int d0 = (short) ((m.uw(h0 + PLAYER + 0x30) * 0x114) & 0xffff);
+        int d1 = h2 + 0x94aa + d0;
+        m.w(h2 + 0x23c82 + 6, d1);
+        m.w(h2 + 0x23c82 + 2, d1 >>> 16);
+    }
+
+    /** {@code h0_1fde} (VBL) : fin de voix : 4 trames après, voie 2 rendue aux bruitages. */
+    void speechEnd() {
+        if (m.w(h0 + 0x2448) == 0) return;
+        m.l(h0 + 0x2018, m.l(h0 + 0x2018) + 1);
+        if (m.l(h0 + 0x2018) - 4 < 0) return;
+        m.w(h0 + 0x37b4, 0);
+        m.w(h0 + 0x2448, 0);
+        m.l(h0 + 0x2018, 0);
+        m.custom(0x9a, 0x200);
+    }
+
+    /** {@code h0_3620} (Copper) : écran prêt : bascule du double tampon ({@code h0_2b2}). */
+    void swapScreens() {
+        if (m.w(h0 + 0x3650) == 0) return;
+        m.w(h0 + 0x3650, 0);
+        if (m.w(h0 + 0x364e) == 0) return;
+        m.w(h0 + 0x364e, 0);
+        m.l(h0 + 0x2b2, m.l(h0 + 0xd740));
+    }
+
+    /** {@code h0_3736} (VBL) : file des annonces vocales. */
+    void speechQueue() {
+        if (m.l(h0 + 0x37b6) != 0) m.l(h0 + 0x37b6, m.l(h0 + 0x37b6) - 1);
+        if (m.l(h0 + 0x378c) != 0) { m.l(h0 + 0x378c, m.l(h0 + 0x378c) - 1); return; }
+        int a0 = m.l(h0 + 0x3790);
+        if (m.l(a0) == 0) { m.w(h0 + 0x37b4, 0); return; }
+        throw new Untranslated("h0_3760 (annonce suivante)");
+    }
+
+    /** {@code h0_14eda} (Copper) : étoiles du fond : trois plans à vitesses 1/2, 1/2 et 2 (sprites). */
+    void stars() {
+        int a0 = h2 + 0x22065;
+        int n = (m.l(h0 + 0x14e32) & 0xffff) + 1;
+        m.w(h0 + 0x14e36, ~m.w(h0 + 0x14e36));
+        boolean all = m.w(h0 + 0x14e36) != 0;
+        for (int i = 0; i < n; i++, a0 += 0x18) {
+            if (all) m.b(a0, m.u8(a0) - 1);
+            m.b(a0 + 8, m.u8(a0 + 8) - 1);
+            m.b(a0 + 0x10, m.u8(a0 + 0x10) - 2);
+        }
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */

@@ -327,6 +327,7 @@ l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le déco
 | Défilement du décor, lecture de la carte (une case par trame, codes d'apparition), départ du niveau | `h0_5de6`, `h0_5e82`, `h0_603e` | `Scroller` | identique sur 7 700 trames (4 810 cases, 806 codes) |
 | Objets du niveau 1 : création, tirs ennemis visés, trajectoires, explosions et capsules de bonus, canonnier, épave, boss ; hasard ; bruitages | 33 routines d'objets (`h0_4e2e`, `h0_5658`, `h0_365c`, `h0_2514`…) | `l1.Level1` sur `Mem` | 76 699 appels identiques, octet pour octet (niveau complet) |
 | Colonnes de carte (cases recopiées dans les écrans), répartiteur des 64 codes d'apparition, initialisation des ennemis, fin de niveau, voix digitalisées, éclair de couleurs | `h0_5e82`, `h0_60d6`, `h0_2244`, `h0_15362`… | `l1.Level1` | 30 771 appels identiques (niveau complet) |
+| Trame : boucle des objets, défilement et pointeurs de plans, manette, déplacement du vaisseau et sprites, barre d'état, étoiles, double tampon, annonces vocales… | 23 routines de la boucle principale, du Copper et du VBL | `l1.Level1` | identiques sur tout le niveau (`FrameParityTest`) ; 15 restent à traduire |
 
 ## Données du jeu et mentions
 
