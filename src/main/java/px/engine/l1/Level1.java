@@ -88,6 +88,9 @@ public final class Level1 {
                 case 0x9a18 -> gunshipArrive(obj);
                 case 0x9a5c -> gunship(obj);
                 case 0x9b3e -> gunshipCharge(obj);
+                case 0x5d10 -> shard(obj);
+                case 0x8ca0 -> swarm(obj);
+                case 0x8d16 -> swarmFall(obj);
                 case 0x9bca -> gunshipBack(obj);
                 default -> throw new Untranslated(String.format("h0_%x", routine - h0));
             }
@@ -114,7 +117,7 @@ public final class Level1 {
                     int a0 = m.l(h0 + 0x2ea);
                     if (a0 != 0) { m.l(h0 + 0x2ea, 0); call(a0, 0); }
                 }
-                case 0x4dce -> { if (m.l(h0 + 0x4dec) != 0) throw new Untranslated("h0_4dd8"); }
+                case 0x4dce -> deferred();
                 case 0x94 -> { }                                          // rts (VBL : routine h0_288 vide)
                 case 0x12b4 -> { if (m.w(h0 + 0x2dc) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
                 case 0x120c -> { if (m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1216 (démo)"); }
@@ -428,8 +431,16 @@ public final class Level1 {
         if (m.l(h0 + 0x37b6) != 0) m.l(h0 + 0x37b6, m.l(h0 + 0x37b6) - 1);
         if (m.l(h0 + 0x378c) != 0) { m.l(h0 + 0x378c, m.l(h0 + 0x378c) - 1); return; }
         int a0 = m.l(h0 + 0x3790);
-        if (m.l(a0) == 0) { m.w(h0 + 0x37b4, 0); return; }
-        throw new Untranslated("h0_3760 (annonce suivante)");
+        int d0 = m.l(a0);
+        if (d0 == 0) { m.w(h0 + 0x37b4, 0); return; }
+        m.l(h0 + 0x378c, m.l(a0 + 4));
+        m.l(h0 + 0x3790, m.l(h0 + 0x3790) + 8);
+        if (m.w(h0 + 0x37b4) != 0) {                                     // h0_2548 : voix forcée sur la voie 2
+            m.b(h0 + 0x2512, 0xff);
+            play(d0, 2);
+        } else {
+            sound(d0, 2);
+        }
     }
 
     /** {@code h0_14eda} (Copper) : étoiles du fond : trois plans à vitesses 1/2, 1/2 et 2 (sprites). */
@@ -747,6 +758,7 @@ public final class Level1 {
     short r0, r1, r2, r3;
 
     void hit(int routine, int obj, int shot, int a0) {
+        if (TRACE) System.out.printf("[coup] h0_%x objet h0_%x tir %x a0 %x%n", routine - h0, obj - h0, shot, a0);
         switch (routine - h0) {
             case 0x94 -> { }
             case 0x7f12, 0x7f70 -> { flash(obj); int p = m.l(obj + 0x50); if (p != 0) m.w(m.l(p + 0x1e) + 4, -1); simpleHit(obj, shot); }
@@ -1485,6 +1497,105 @@ public final class Level1 {
         m.custom(0x96, 0x400);
     }
 
+    static final boolean TRACE = Boolean.getBoolean("px.trace");
+
+    /**
+     * Valeur de d1 à l'entrée de la routine système en cours (reste de la routine précédente) :
+     * le code d'origine s'en sert sans l'avoir posée ({@code h0_64fa}).
+     */
+    public int entryD1;
+
+    /**
+     * {@code h0_4dce} : appel différé ({@code h0_4dec}), posé par un coup fatal (vague suivante, fin
+     * du boss) ; fait quand l'écran est vide d'ennemis.
+     */
+    void deferred() {
+        if (m.l(h0 + 0x4dec) == 0) return;
+        if (enemiesRemain()) return;
+        int a0 = m.l(h0 + 0x4dec);
+        m.l(h0 + 0x4dec, 0);
+        switch (a0 - h0) {
+            case 0x626c -> spawn(4);
+            case 0x6714 -> spawn(20);
+            case 0x64f6 -> afterBoss(entryD1);
+            default -> throw new Untranslated(String.format("h0_%x (appel différé)", a0 - h0));
+        }
+    }
+
+    /**
+     * {@code h0_64f6} : après le boss, quand l'écran est vide : vague de 9 ennemis {@code h0_792e}
+     * (leur position vient de la trajectoire ; celle de la création est un reste de registres).
+     */
+    void afterBoss(int d1) {
+        if (enemiesRemain()) return;
+        m.w(h0 + 0x8c9e, 0);
+        m.w(h0 + 0x8c58, 0);
+        m.l(h0 + 0x8c5a, h0 + 0x8c5e);
+        nextWave();
+        m.w(h0 + MAX_OBJECTS, 9);
+        int d0 = 0;
+        for (int i = 0; i < 9; i++) {
+            int r = create((short) d0, (short) d1, h0 + 0x792e, 0);
+            d0 = r < 0 ? 0xffff : 0;
+        }
+    }
+
+    /** {@code h0_8c0c} : ennemi de la vague : trajectoire {@code h0_8d48} décalée de $10 à chaque fois, image suivante. */
+    void swarmInit(int obj) {
+        int a1 = m.l(obj + 0x1e);
+        int a2 = h0 + 0x8d48;
+        m.l(obj + 0x42, a2);
+        a2 += m.l(h0 + 0x8c9a);
+        m.l(h0 + 0x8c9a, m.l(h0 + 0x8c9a) + 0x10);
+        m.l(obj + 0x3e, a2);
+        m.l(a1 + 0x2a, m.l(m.l(h0 + 0x8c5a)));
+        m.l(h0 + 0x8c5a, m.l(h0 + 0x8c5a) + 4);
+        m.w(obj + 0x46, 0x118);
+        m.w(obj + 0x48, m.w(h0 + 0x8c58));
+        m.w(h0 + 0x8c58, m.w(h0 + 0x8c58) + 0xc);
+    }
+
+    /** {@code h0_8ca0} : ennemi de la vague : trajectoire ; au signal {@code h0_8c9e}, il tombe ({@code h0_8d16}). */
+    void swarm(int obj) {
+        if (m.w(h0 + 0x8c9e) != 0) {
+            m.l(obj, h0 + 0x8d16);
+            m.w(obj + 0x46, random(0x19));
+            m.w(obj + 0x14, 0);
+            show(obj);
+            return;
+        }
+        short d1 = (short) (scrollX() + m.w(obj + 0x46));
+        if (m.w(obj + 0x46) > 0) {
+            m.w(obj + 0x48, m.w(obj + 0x48) - 3);
+            if (m.w(obj + 0x48) < 0) {
+                m.w(obj + 0x46, m.w(obj + 0x46) - 6);
+                m.w(obj + 0x48, -1);
+            }
+        }
+        pathXY(obj, d1, 0x18);
+        show(obj);
+    }
+
+    /** {@code h0_8d16} : chute après un délai au hasard. */
+    void swarmFall(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+            m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+            if ((short) (m.w(obj + 0x1c) - 0x120) >= 0) { remove(obj); return; }
+        }
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + 1);
+        show(obj);
+    }
+
+    /** {@code h0_5d10} : éclat d'explosion. */
+    void shard(int obj) {
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) { explosionEnd(obj); return; }
+        show(obj);
+    }
+
     /** dernière branche non traduite rencontrée (outils de test) */
     public String untranslated;
 
@@ -1699,6 +1810,8 @@ public final class Level1 {
             case 0xa0d4 -> bossPartInit(obj, x, 0xa6de, 0x144, -0x16);
             case 0xa114 -> bossPartInit(obj, x, 0xa6de, 0x138, -0x11);
             case 0xa154 -> bossPartInit(obj, x, 0xa78e, 0x13c, -0xb);
+            case 0x5d30 -> { picture(obj, 0x14a16); m.w(obj + 0x46, 0x10); }
+            case 0x8c0c -> swarmInit(obj);
             case 0x99ee -> {                                             // canonnier de fin de niveau
                 m.l(h0 + 0x9c66, obj);
                 m.w(obj + 0x36, 8);
@@ -2060,6 +2173,11 @@ public final class Level1 {
     void explosion(int obj) {
         m.w(obj + 0x46, m.w(obj + 0x46) - 1);
         if (m.w(obj + 0x46) >= 0) { show(obj); return; }
+        explosionEnd(obj);
+    }
+
+    /** {@code h0_5dba} : fin d'explosion : capsule de bonus si l'objet en porte une ou s'il termine sa vague. */
+    void explosionEnd(int obj) {
         if (m.w(obj + 0x14) != 0) { remove(obj); return; }
         if (m.w(obj + 0x16) != 0) { dropPod(obj); return; }
         int wave = m.l(obj + 0x54);                                       // compteur de la vague
@@ -2450,6 +2568,11 @@ public final class Level1 {
             if (voice == 2 && m.l(h0 + 0x378c) != 0) return;
             m.w(h0 + 0x2512, 0);
         }
+        play(n, voice);
+    }
+
+    /** {@code h0_256a} : joue le son {@code n} (numéro, ou adresse d'un descripteur au-delà de $c8) sur la voie. */
+    void play(int n, int voice) {
         stopVoice(voice);
         if (n > 0xc8) throw new Untranslated("h0_258a (son décrit par pointeur)");
         int a0 = h0 + SOUNDS + (n & 0xffff) * 0x12;
@@ -2636,7 +2759,7 @@ public final class Level1 {
             case 11 -> { m.w(h0 + MAX_OBJECTS, 0xa); create((short) (scrollX() - 0x80), 0x30, h0 + 0x7682, 0); }
             case 12 -> bossArrives();
             case 13 -> m.w(h0 + BOSS_DYING, 1);
-            case 14 -> { if (enemiesRemain()) return; throw new Untranslated("h0_64fa (vague $792e)"); }
+            case 14 -> afterBoss(0);                                     // d1 = 0 après la copie des cases
             case 15 -> m.w(h0 + 0x8c9e, 1);
             case 16 -> { m.w(h0 + MAX_OBJECTS, 9); create(x, y, h0 + 0x7a12, 0); }
             case 17 -> column17(x);

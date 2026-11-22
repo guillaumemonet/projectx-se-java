@@ -53,7 +53,7 @@ tasks.register('coverage', JavaExec) {
     maxHeapSize = '2g'
     systemProperties System.properties.findAll { it.key.startsWith('px.') }
     args(project.findProperty('stage') ?: '0', project.findProperty('frames') ?: '8000',
-         layout.buildDirectory.dir('disasm').get().asFile.absolutePath)
+         layout.buildDirectory.dir('disasm').get().asFile.absolutePath, project.findProperty('upgrades') ?: '')
 }
 
 application {

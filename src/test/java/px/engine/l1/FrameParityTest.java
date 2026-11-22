@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.Test;
 import px.data.ProjectXData;
 import px.disk.AdfDownload;
 import px.game.Campaign;
@@ -27,6 +26,7 @@ class FrameParityTest {
         {0, 0x93e, 0x944}, {0, 0x944, 0x94a}, {0, 0x94a, 0x950}, {0, 0x950, 0x956}, {0, 0x956, 0x95a},
         {0, 0x95a, 0x960}, {0, 0x960, 0x964}, {0, 0x964, 0x968}, {0, 0x968, 0x96c}, {0, 0x96c, 0x972},
         {0, 0x972, 0x976}, {0, 0x976, 0x97a}, {0, 0x97a, 0x97e}, {0, 0x97e, 0x982},
+        {0, 0xad0, 0xad4},                                            // touche Espace : amélioration
         // interruption Copper
         {2, 0x23e, 0x244}, {2, 0x244, 0x24a}, {2, 0x252, 0x258}, {2, 0x258, 0x25e}, {2, 0x25e, 0x264},
         {2, 0x264, 0x26a}, {2, 0x272, 0x278}, {2, 0x278, 0x27e},
@@ -36,11 +36,15 @@ class FrameParityTest {
         {2, 0x1f0, 0x1f6}, {2, 0x21c, 0x21e}, {2, 0x21e, 0x224}, {2, 0x224, 0x22a},
     };
 
-    @Test
-    void level1FrameSystemsWriteExactlyWhatTheOriginalWrites() throws Exception {
+    /** améliorations activées tour à tour par le pilote (curseur de la barre, puis Espace) */
+    static final int[] UPGRADES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 5, 6, 7, 8, 4};
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}")
+    @org.junit.jupiter.params.provider.ValueSource(ints = {0, 1, 2})
+    void level1FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
-        OriginalLevel g = new Campaign(data, 1, 0, 0, 1).startStage();
+        OriginalLevel g = new Campaign(data, 1, craft, craft, 1).startStage();
         g.setInvincible(true);
         Probe o = new Probe(g);
         Level1[] l1 = new Level1[1];
@@ -48,16 +52,17 @@ class FrameParityTest {
         List<RoutineOracle.Site> sites = new ArrayList<>();
         for (int[] s : SITES) {
             int call = o.at(s[0], s[1]);
-            sites.add(new RoutineOracle.Site("", call, o.at(s[0], s[2]), () -> target(g, call), () -> 0,
+            sites.add(new RoutineOracle.Site("", call, o.at(s[0], s[2]), () -> target(g, call), () -> g.cpu.d[1],
                     (mem, target, arg) -> {
                         if (l1[0] == null) l1[0] = new Level1(mem, g.base);
+                        l1[0].entryD1 = arg;
                         boolean ok = l1[0].system(target);
                         if (!ok) reasons.merge(l1[0].untranslated, 1, Integer::sum);
                         return ok;
                     }));
         }
         RoutineOracle oracle = new RoutineOracle(g, sites, true);
-        Coverage.AutoPlayer pilot = new Coverage.AutoPlayer();
+        Coverage.AutoPlayer pilot = new Coverage.AutoPlayer(g, UPGRADES);
         int frames = Integer.getInteger("px.parityFrames", 32000);
         for (int f = 0; f < frames && !g.finished && oracle.mismatch == null; f++) {
             oracle.frame = f;
@@ -69,6 +74,7 @@ class FrameParityTest {
             if (e.getValue().compared > 0) done.append(' ').append(e.getKey()).append('=').append(e.getValue().compared);
             if (e.getValue().skipped > 0) todo.append(' ').append(e.getKey()).append('=').append(e.getValue().skipped);
         }
+        System.out.println("[parité] vaisseau " + craft + ", " + g.frame + " trames");
         System.out.println("[parité] trame : identiques :" + done);
         System.out.println("[parité] trame : à traduire :" + todo);
         System.out.println("[parité] trame : branches : " + reasons);

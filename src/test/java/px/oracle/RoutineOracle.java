@@ -74,6 +74,7 @@ public final class RoutineOracle {
             Call c = stack.peek();
             if (c == null || depth != c.depth) return;
             if (a >= c.sp - 0x2000 && a < c.sp) return;                 // pile
+            if (a >= OriginalLevel.EXIT - 0x6000) return;                // piles (dont celle des interruptions)
             c.before.putIfAbsent(a, g.bus.ram[a]);
         };
         g.bus.customWrite = (r, v) -> {

@@ -137,12 +137,14 @@ public final class Coverage {
         int frames = Integer.parseInt(args[1]);
         Path out = Path.of(args[2]);
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
-        Campaign c = new Campaign(data, 1, 0, 0, 1);
+        int craft = Integer.getInteger("px.craft", 0);
+        Campaign c = new Campaign(data, 1, craft, craft, 1);
         c.skipTo(stage);
         OriginalLevel g = c.startStage();
         g.setInvincible(true);
         Coverage cov = new Coverage(g);
-        AutoPlayer pilot = new AutoPlayer();
+        AutoPlayer pilot = args.length > 3 && !args[3].isBlank() ? new AutoPlayer(g, java.util.Arrays.stream(args[3].split(",")).mapToInt(Integer::parseInt).toArray())
+                : new AutoPlayer();
         for (int f = 0; f < frames && !g.finished; f++) {
             pilot.drive(g.bus, f);
             g.runFrame();
@@ -154,7 +156,27 @@ public final class Coverage {
 
     /** Joueur automatique déterministe : balayage vertical, va-et-vient, tir, activation d'améliorations. */
     public static final class AutoPlayer {
+        /** curseur de la barre d'améliorations ({@code h0_6f4+$30}), posé avant chaque Espace ; 0 = laissé au jeu */
+        private final int[] cursor;
+        private int next;
+        private OriginalLevel level;
+
+        public AutoPlayer() {
+            this.cursor = new int[0];
+        }
+
+        /** Joueur qui active tour à tour les améliorations données (indices du curseur, 1-9). */
+        public AutoPlayer(OriginalLevel level, int... cursor) {
+            this.level = level;
+            this.cursor = cursor;
+        }
+
         public void drive(AmigaBus b, int f) {
+            if (cursor.length > 0 && f % 500 == 249) {
+                int a = level.base[0] + 0x6f4 + 0x30, v = cursor[next++ % cursor.length];   // hors processeur : pas une écriture du jeu
+                level.bus.ram[a] = (byte) (v >> 8);
+                level.bus.ram[a + 1] = (byte) v;
+            }
             int ph = f % 400;
             b.up = ph < 60;
             b.down = ph >= 200 && ph < 260;
