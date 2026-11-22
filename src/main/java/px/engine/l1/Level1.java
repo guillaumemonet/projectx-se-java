@@ -140,6 +140,8 @@ public final class Level1 {
                 case 0x15414 -> fadeStep();
                 case 0x155e4 -> fadeSmooth();
                 case 0x1582c -> fadeOut();
+                case 0x2bb8 -> music();
+                case 0x2c92 -> musicNotes();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -1089,6 +1091,171 @@ public final class Level1 {
     void copperCopy() {
         int src = h2 + (m.w(h0 + 0x2ba) != 0 ? 0x2382e : 0x23716);
         for (int i = 0; i < 0x118; i += 4) m.l(h2 + 0x23afa + i, m.l(src + i));
+    }
+
+    // ------------------------------------------------------------------ musique
+
+    /** état des 4 voies de la musique ({@code h0_2ff4}, $20 octets par voie) ; morceau ({@code h2_17408}) */
+    static final int MUSIC = 0x2ff4, SONG = 0x17408;
+
+    /**
+     * {@code h0_2bb8} (interruption Copper) : lecteur de musique. Chaque trame : glissement de période
+     * et registres son de chaque voie (sauf celles prises par un bruitage) ; tous les {@code h0_307a}
+     * pas, nouvelle ligne du morceau ({@code h0_2d58}) et, à la VBL suivante, départ des notes
+     * ({@code h0_2c92}). Le code d'origine garde ses registres en mémoire d'un appel à l'autre
+     * ({@code h0_2b78} → {@code h0_2c52}) : ils sont reproduits ici tels quels.
+     */
+    void music() {
+        if (m.w(h0 + 0x286) == 0) return;
+        int[] d = new int[8], a = new int[7];
+        for (int i = 0; i < 8; i++) d[i] = m.l(h0 + 0x2b78 + 4 * i);
+        for (int i = 0; i < 7; i++) a[i] = m.l(h0 + 0x2b78 + 32 + 4 * i);
+        a[0] = h0 + MUSIC;
+        for (int v = 0; v < 4; v++, a[0] += 0x20) {
+            if (m.w(h0 + 0x2440 + 2 * v) != 0) continue;                 // voie prise par un bruitage
+            int reg = 0xa0 + 0x10 * v;
+            int d4 = (byte) m.u8(a[0] + 0xc);
+            d[4] = (d[4] & 0xffff0000) | (d4 & 0xffff);
+            m.w(a[0], m.w(a[0]) + (short) d4);
+            m.custom(reg + 6, m.w(a[0]));
+            m.customL(reg, m.l(a[0] + 4));
+            m.custom(reg + 4, m.w(a[0] + 8));
+        }
+        d[0] = 0xffff;                                                     // dbf terminé
+        a[1] = 0xdff0a0 + 0x40;
+        m.b(h0 + 0x3079, m.u8(h0 + 0x3079) - 1);
+        if (m.u8(h0 + 0x3079) != 0) return;
+        m.b(h0 + 0x3079, m.u8(h0 + 0x307a));
+        musicRow(d, a);
+        m.custom(0x96, m.uw(h0 + 0x3080));
+        m.l(h0 + 0x288, h0 + 0x2c92);
+        for (int i = 0; i < 8; i++) m.l(h0 + 0x2c52 + 4 * i, d[i]);
+        for (int i = 0; i < 7; i++) m.l(h0 + 0x2c52 + 32 + 4 * i, a[i]);
+    }
+
+    /** {@code h0_2d58} : ligne suivante du morceau : notes, instruments, effets 1 (volume), 6, 7 (saut). */
+    private void musicRow(int[] d, int[] a) {
+        m.w(h0 + 0x3080, 0);
+        a[0] = h2 + SONG;
+        int a3 = 0xdff0a0;
+        d[0] = 3;
+        d[7] = (d[7] & 0xffff0000) | 1;
+        a[1] = h0 + MUSIC;
+        for (int v = 0; v < 4; v++) {
+            if (m.w(h0 + 0x2440 + 2 * v) == 0) {
+                d[1] = (m.uw(h0 + 0x3074) << 4) & 0xffff;
+                d[2] = d[0] << 2;
+                d[1] += d[2];
+                d[1] += 0x200;
+                d[2] = (d[2] & 0xffff0000) | m.uw(a[0] + (short) d[1]);
+                m.b(h0 + 0x3077, m.u8(a[0] + (short) d[1] + 2));
+                m.b(h0 + 0x3078, m.u8(a[0] + (short) d[1] + 3));
+                d[2] = (d[2] & 0xffff0000) | ((d[2] - 1) & 0xffff);
+                d[2] = (d[2] & 0xffff) * 0x30;
+                d[3] = (m.uw(a[0] + 0x1e) << 4) & 0xffff;
+                d[3] += d[2];
+                d[4] = 0x200 | m.u8(h0 + 0x3076);
+                d[4] += d[3];
+                a[2] = d[4] + a[0];
+                d[3] = m.u8(a[2]);
+                if (d[3] != 0) {
+                    d[3] = (d[3] + m.u8(h0 + 0x3078)) & 0xff;
+                    d[3] = ((short) (byte) d[3]) & 0xffff;
+                    a[4] = h2 + 0x1736c;
+                    d[3] = (d[3] << 1) & 0xffff;
+                    m.w(a[1], m.w(a[4] + (short) d[3] - 2));
+                    if ((byte) d[5] < 0xe) {
+                        m.b(a[1], m.u8(a[1]) | 0x80);
+                        m.b(a[1] + 2, 0xff);
+                    }
+                    d[3] &= 0xffff0000;
+                    d[3] = (d[3] & 0xffffff00) | ((m.u8(a[2] + 1) >>> 4) & 0xf);
+                    if ((d[3] & 0xff) == 0) d[3] = (d[3] & 0xffffff00) | m.u8(a[1] + 3);
+                    d[4] = (d[4] & 0xffffff00) | (m.u8(a[2] + 1) & 0xf);
+                    d[4] = (d[4] & 0xffffff00) | (m.u8(a[2] + 2) & 0xf);
+                    m.b(a[1] + 3, d[3]);
+                    m.w(h0 + 0x3080, m.uw(h0 + 0x3080) | (d[7] & 0xffff));
+                }
+                d[4] &= 0xffff0000;
+                d[3] = (d[3] & 0xffff0000) | (m.u8(a[2] + 1) & 0xf);
+                d[4] = (d[4] & 0xffffff00) | m.u8(a[2] + 2);
+                int fx = d[3] & 0xff, arg = d[4] & 0xff;
+                if (fx == 1) {
+                    m.custom((a3 & 0x1fe) + 8, d[4] & 0xffff);
+                    m.b(a[1] + 2, arg);
+                }
+                if (fx == 6) m.b(a[1] + 0x1b, arg);
+                if (fx == 7) {
+                    m.b(h0 + 0x307f, arg);
+                    m.b(h0 + 0x307e, 0xff);
+                }
+            }
+            a3 += 0x10;
+            a[1] += 0x20;
+            d[7] = (d[7] & 0xffff0000) | ((d[7] << 1) & 0xffff);
+            d[0] = (d[0] & 0xffff0000) | ((d[0] - 1) & 0xffff);
+        }
+        a[3] = a3;
+        if (m.u8(h0 + 0x307e) != 0) {
+            m.b(h0 + 0x307e, 0);
+            m.b(h0 + 0x3076, 0);
+            m.b(h0 + 0x3075, m.u8(h0 + 0x307f));
+            return;
+        }
+        m.b(h0 + 0x3076, m.u8(h0 + 0x3076) + 3);
+        if (m.u8(h0 + 0x3076) != 0x30) return;
+        m.b(h0 + 0x3076, 0);
+        m.w(h0 + 0x3074, m.w(h0 + 0x3074) + 1);
+        a[0] = h2 + SONG;
+        d[1] = (d[1] & 0xffff0000) | m.uw(a[0] + 0x1e);
+        if ((short) d[1] == m.w(h0 + 0x3074)) m.w(h0 + 0x3074, 0);
+    }
+
+    /** {@code h0_2c92} (VBL après une nouvelle ligne) : départ des notes marquées (bit 15 de la période). */
+    void musicNotes() {
+        m.l(h0 + 0x288, h0 + 0x94);
+        int a2 = h0 + MUSIC, reg = 0xa0;
+        int d1 = 1;
+        for (int v = 0; v < 4; v++, a2 += 0x20, reg += 0x10) {
+            if ((m.u8(a2) & 0x80) != 0) d1 = startNote(a2, reg, d1);
+            d1 = (d1 << 1) & 0xffff;
+        }
+    }
+
+    /** {@code h0_2f5c} : échantillon de l'instrument, longueur, volume, boucle ; DMA de la voie. */
+    private int startNote(int a2, int reg, int d1) {
+        m.b(a2, m.u8(a2) & 0x7f);
+        m.custom(reg + 6, m.w(a2));
+        int instr = m.u8(a2 + 3);
+        int a3 = h2 + SONG, d7 = (instr << 5) + 0x18;
+        int d4 = m.l(h2 + 0x173cc + (short) (instr << 2) - 4);
+        if (d4 != 0) {
+            m.customL(reg, d4);
+            m.custom(reg + 4, m.w(a3 + (short) d7));
+            m.custom(reg + 8, m.u8(a2 + 2) * 0x101);                     // move.b → octet bas de AUDxVOL
+            if (m.u8(a2 + 2) == 0xff) m.custom(reg + 8, m.w(a3 + (short) d7 + 6));
+            m.w(a2 + 8, m.w(a3 + (short) d7 + 4));
+            int d6 = m.uw(a3 + (short) d7 + 2);
+            d4 += d6;
+            d6 = (d6 & 0xffff) >>> 1;
+            m.l(a2 + 4, d4);
+            if (m.w(a2 + 8) != 1) {
+                if ((d6 & 0xffff) != 0) {
+                    d6 = (d6 + m.w(a2 + 8)) & 0xffff;
+                    m.custom(reg + 4, d6);
+                } else {
+                    m.custom(reg + 4, m.w(a2 + 8));
+                    m.customL(reg, m.l(a2 + 4));
+                }
+                d1 = (d1 + 0x8000) & 0xffff;
+                m.custom(0x96, d1);
+                return d1;
+            }
+        }
+        m.l(a2 + 4, h0 + 0x2ff2);
+        d1 = (d1 + 0x8000) & 0xffff;
+        m.custom(0x96, d1);
+        return d1;
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
