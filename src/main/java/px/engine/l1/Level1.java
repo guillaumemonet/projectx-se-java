@@ -142,6 +142,7 @@ public final class Level1 {
                 case 0x1582c -> fadeOut();
                 case 0x2bb8 -> music();
                 case 0x2c92 -> musicNotes();
+                case 0xd490 -> drawObjects();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -1256,6 +1257,232 @@ public final class Level1 {
         d1 = (d1 + 0x8000) & 0xffff;
         m.custom(0x96, d1);
         return d1;
+    }
+
+    // ------------------------------------------------------------------ affichage des objets (bobs)
+
+    private static int setw(int reg, int v) {
+        return (reg & 0xffff0000) | (v & 0xffff);
+    }
+
+    /** {@code h0_d490} (boucle principale) : objets dessinés au blitter dans l'écran caché, puis bascule demandée. */
+    void drawObjects() {
+        drawBobs(h0 + 0xddc8, h3 + 0x1fc22, h3 + 0x31ba2, 0x3980);
+        m.w(h0 + 0x364e, -1);
+    }
+
+    /**
+     * {@code h0_d8bc} : double tampon : écrans alternés ({@code h0_d4bc}) et, pour chaque entrée
+     * d'affichage, deux zones de sauvegarde ($32 octets d'écart). Passe 1 : on remet le décor sous
+     * chaque objet (5 plans). Passe 2, de la dernière entrée à la première : animation, coordonnées
+     * à l'écran, découpe aux quatre bords, puis dessin masqué (normal ; +4 &gt; 0 : 3 plans masqués et
+     * 2 plans pleins ; +4 &lt; 0 : silhouette, une fois).
+     */
+    void drawBobs(int list, int screenA, int screenB, int planeSize) {
+        int d0 = screenA, d1 = screenB, d2 = 0, d3 = planeSize;
+        m.w(h0 + 0xd4bc, ~m.w(h0 + 0xd4bc));
+        if (m.w(h0 + 0xd4bc) != 0) { int t = d0; d0 = d1; d1 = t; d2 = 0x32; }
+        m.l(h0 + 0xd740, d0);
+        d1 = ((m.uw(h0 + 0x2a4) & 0xfff0) >>> 3) + 2;
+        d0 += d1;
+        int a5 = h0 + 0xd4c0;
+        m.custom(0x96, 0x8400);
+        m.customL(0x44, -1);
+        m.customL(0x40, 0x9f00000);
+        int a0 = list + 4;
+        int d4, d5 = 0, d6, d7;
+        // passe 1 : décor remis
+        do {
+            int a2 = m.l(a0) + d2;
+            a0 += 4;
+            d6 = m.l(a2 + 0x12);
+            if (d6 == 0) continue;
+            d5 = setw(d5, m.w(a2 + 0x20));
+            m.custom(0x66, m.w(a2 + 0x28));
+            m.custom(0x64, m.w(a2 + 0x28));
+            d4 = d6 - d0;
+            d7 = m.l(a2 + 6) + d4 + d1;
+            for (int p = 0; p < 5; p++) {
+                if (p > 0) { d6 += d3; d7 += d3; }
+                m.customL(0x50, d7);
+                m.customL(0x54, d6);
+                m.custom(0x58, d5);
+            }
+        } while (m.l(a0) != 0);
+        // passe 2 : objets dessinés
+        d7 = 0;
+        int a1, a3, a4;
+        do {
+            d6 = 0;
+            a0 -= 4;
+            int a2 = m.l(a0);
+            d4 = setw(0, ((m.uw(h0 + 0x2a4) & 0xfff0) + 0x10));
+            m.w(a2, m.w(a2) - (short) d4);
+            m.l(a2 + 0x32, m.l(a2));
+            if (m.l(a2 + 0x2a) != 0) {
+                d4 = m.l(a2 + 0x2a);
+                m.l(a2 + 0x2a, 0);
+                m.l(a2 + 0xa, d4);
+                d4 -= 8;
+                m.l(a2 + 0x18, d4);
+                m.w(a2 + 0x1c, 0);
+            }
+            m.w(a2 + 0x1c, m.w(a2 + 0x1c) - 1);
+            if (m.w(a2 + 0x1c) < 0) {
+                m.l(a2 + 0x18, m.l(a2 + 0x18) + 8);
+                a3 = m.l(a2 + 0x18);
+                if (m.l(a3) < 0) { a3 = m.l(a2 + 0xa); m.l(a2 + 0x18, a3); }
+                m.w(a2 + 0x1c, m.w(a3 + 6));
+            }
+            m.l(a2 + 0x4a, m.l(a2 + 0x18));
+            a2 += d2;
+            a3 = m.l(m.l(a2 + 0x18));
+            a1 = d0;
+            m.l(a2 + 0x20, m.l(a3 + 0x1a));
+            m.l(a2 + 0x24, m.l(a3 + 0x1e));
+            m.w(a2 + 0x28, m.w(a3 + 0x22));
+            d7 = setw(d7, m.w(a2) + m.w(a3 + 8));
+            a4 = m.l(a3 + 0x24);
+            m.l(a2 + 0x12, 0);
+            d6 = setw(d6, d7);
+            d6 = setw(d6, (short) d6 + m.w(a3 + 4));
+            d6 = setw(d6, (short) d6 - 0x170);
+            if ((short) d6 >= 0) {                                        // déborde à droite
+                if ((short) ((short) d7 - 0x160) >= 0) continue;
+                d5 = setw(d5, m.w(a3 + 4) - (short) d6);
+                d5 = setw(d5, (d5 & 0xffff) >>> 4);
+                d6 = setw(d6, m.uw(a3 + 4) >>> 4);
+                d6 = setw(d6, (short) d6 - (short) d5);
+                d6 = setw(d6, (d6 & 0xffff) << 1);
+                m.w(a2 + 0x28, m.w(a2 + 0x28) + (short) d6);
+                m.w(a2 + 0x26, m.w(a2 + 0x26) + (short) d6);
+                d1 = setw(d1, m.w(a3 + 0x1a) & 0xffc0);
+                d1 = setw(d1, (short) d1 + (short) d5);
+                m.w(a2 + 0x20, d1);
+            }
+            d5 = setw(d5, 0);
+            d6 = setw(d6, d7);
+            if ((short) d6 < 0) {                                         // déborde à gauche
+                d1 = setw(d1, (short) d7 + m.w(a3 + 4));
+                if ((short) ((short) d1 - 0x10) < 0) continue;
+                d6 = setw(d6, -(short) d6);
+                d1 = setw(d1, d6);
+                d6 = setw(d6, (d6 & 0xffff) >>> 4);
+                m.w(a2 + 0x20, m.w(a2 + 0x20) - (short) d6);
+                d6 = setw(d6, (d6 & 0xffff) << 1);
+                d6 = (short) d6;                                          // ext.l
+                m.l(a2 + 0x22, m.l(a2 + 0x22) + d6);
+                a4 += d6;
+                m.w(a2 + 0x28, m.w(a2 + 0x28) + (short) d6);
+                m.w(a2 + 0x26, m.w(a2 + 0x26) + (short) d6);
+                d6 = setw(d6, 0xf);
+                d1 = setw(d1, d1 & 0xf);
+                d6 = setw(d6, (short) d6 - (short) d1);
+                d7 = setw(d7, 0x160);
+                d7 = setw(d7, (short) d7 + (short) d6);
+                d5 = setw(d5, 2);
+                d7 = setw(d7, (short) d7 + 1);
+            }
+            d7 = setw(d7, (d7 & 0xffff) >>> 3);
+            a1 += d7;
+            d7 = setw(d7, m.w(a2 + 2) + m.w(a3 + 0xa));
+            d6 = setw(d6, (short) d7 + m.w(a3 + 6));
+            d6 = setw(d6, (short) d6 - 0x140);
+            if ((short) d6 >= 0) {                                        // déborde en bas
+                if ((short) ((short) d6 - m.w(a3 + 6)) >= 0) continue;
+                d1 = setw(d1, m.w(a2 + 0x20));
+                m.w(a2 + 0x20, m.w(a2 + 0x20) & 0x3f);
+                d1 = setw(d1, (d1 & 0xffff) >>> 6);
+                d1 = setw(d1, (short) d1 - (short) d6);
+                d1 = setw(d1, (d1 & 0xffff) << 6);
+                m.w(a2 + 0x20, m.w(a2 + 0x20) | (d1 & 0xffff));
+            }
+            if ((short) d7 < 0) {                                         // déborde en haut
+                d6 = setw(d6, d7);
+                d6 = setw(d6, -(short) d6);
+                if ((short) ((short) d6 - m.w(a3 + 6)) >= 0) continue;
+                d5 = setw(d5, d1);
+                d1 = setw(d1, m.w(a2 + 0x20));
+                m.w(a2 + 0x20, m.w(a2 + 0x20) & 0x3f);
+                d1 = setw(d1, (d1 & 0xffff) >>> 6);
+                d1 = setw(d1, (short) d1 - (short) d6);
+                d1 = setw(d1, (d1 & 0xffff) << 6);
+                m.w(a2 + 0x20, m.w(a2 + 0x20) | (d1 & 0xffff));
+                d1 = setw(d1, m.w(a3 + 0x14));
+                d1 = (d1 & 0xffff) * (d6 & 0xffff);
+                d1 = (short) d1;                                          // ext.l
+                m.l(a2 + 0x22, m.l(a2 + 0x22) + d1);
+                a4 += d1;
+                d1 = setw(d1, d5);
+            } else {
+                d7 = (short) d7;                                          // ext.l
+                d7 = setw(d7, (short) d7 + (short) d7);
+                d7 = setw(d7, (short) d7 - (short) d5);
+                d7 = setw(d7, m.w(a5 + (short) d7));
+                a1 += d7;
+            }
+            m.l(a2 + 0x12, a1);
+            d5 = setw(d5, m.w(a2 + 0x20));
+            d6 = setw(d6, m.w(a2) + m.w(a3 + 8));
+            d6 = (d6 << 16) | (d6 >>> 16);                                // swap
+            d6 >>>= 4;
+            m.custom(0x42, d6);
+            d6 = setw(d6, (d6 & 0xffff) | 0xfca);
+            m.custom(0x40, d6);
+            m.customL(0x44, 0xffff0000);
+            m.custom(0x60, m.w(a2 + 0x28));
+            m.custom(0x66, m.w(a2 + 0x28));
+            m.custom(0x62, m.w(a2 + 0x26));
+            m.custom(0x64, m.w(a2 + 0x26));
+            d1 = m.l(a2 + 0x22);
+            d4 = m.l(a3 + 0x16);
+            short mode = m.w(a2 + 4);
+            if (mode == 0) {
+                for (int p = 0; p < 5; p++) {
+                    if (p > 0) { a1 += d3; d1 += d4; }
+                    m.customL(0x48, a1);
+                    m.customL(0x54, a1);
+                    m.customL(0x4c, d1);
+                    m.customL(0x50, a4);
+                    m.custom(0x58, d5);
+                }
+            } else if (mode > 0) {
+                for (int p = 0; p < 3; p++) {
+                    m.customL(0x48, a1);
+                    m.customL(0x54, a1);
+                    m.customL(0x4c, d1);
+                    m.customL(0x50, a4);
+                    m.custom(0x58, d5);
+                    a1 += d3;
+                    if (p < 2) d1 += d4;
+                }
+                m.custom(0x42, 0);
+                d6 = setw(d6, (d6 & 0xf000) | 0xd0c);
+                m.custom(0x40, d6);
+                m.custom(0x62, m.w(a2 + 0x28));
+                for (int p = 0; p < 2; p++) {
+                    if (p > 0) a1 += d3;
+                    m.customL(0x50, a4);
+                    m.customL(0x54, a1);
+                    m.customL(0x4c, a1);
+                    m.custom(0x58, d5);
+                }
+            } else {
+                m.w(a2 + 4, ~m.w(a2 + 4));
+                d6 = setw(d6, (d6 & 0xf000) | 0xdfc);
+                m.custom(0x40, d6);
+                m.custom(0x42, 0);
+                m.custom(0x62, m.w(a2 + 0x28));
+                for (int p = 0; p < 5; p++) {
+                    m.customL(0x50, a4);
+                    m.customL(0x4c, a1);
+                    m.customL(0x54, a1);
+                    m.custom(0x58, d5);
+                    a1 += d3;
+                }
+            }
+        } while (m.l(a0 - 4) != 0);
+        m.custom(0x96, 0x400);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
