@@ -41,15 +41,16 @@ class FrameParityTest {
 
     /** parties : vaisseau, améliorations activées tour à tour (vide = toutes) */
     @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}, améliorations {1}")
-    @org.junit.jupiter.params.provider.CsvSource({"0, ''", "1, ''", "2, ''", "0, 3 manuel", "2, 3 2 manuel"})
+    @org.junit.jupiter.params.provider.CsvSource({"0, ''", "1, ''", "2, ''", "0, 3 manuel", "2, 3 2 manuel", "1, 1 2 mortel"})
     void level1FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft, String upgrades) throws Exception {
         boolean manual = upgrades != null && upgrades.contains("manuel");     // tir manuel : PLASMA chargé possible
-        String list = upgrades == null ? "" : upgrades.replace("manuel", "").trim();
+        boolean mortal = upgrades != null && upgrades.contains("mortel");     // le vaisseau peut être détruit
+        String list = upgrades == null ? "" : upgrades.replace("manuel", "").replace("mortel", "").trim();
         int[] cursor = list.isEmpty() ? UPGRADES : java.util.Arrays.stream(list.split(" ")).mapToInt(Integer::parseInt).toArray();
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
         OriginalLevel g = new Campaign(data, 1, craft, craft, 1, !manual).startStage();
-        g.setInvincible(true);
+        if (!mortal) g.setInvincible(true);
         Probe o = new Probe(g);
         Level1[] l1 = new Level1[1];
         java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();

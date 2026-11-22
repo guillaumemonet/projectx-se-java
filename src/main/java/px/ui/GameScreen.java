@@ -23,6 +23,8 @@ public final class GameScreen implements Screen {
     private final px.data.ProjectXData data;
     private final px.game.Campaign campaign;
     private final OriginalLevel game;
+    /** niveau 1 joué par le moteur Java ({@code -Dpx.java=true}) */
+    private final px.engine.l1.Level1Runner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
     private boolean up, down, left, right, fire, leaving;
@@ -38,6 +40,8 @@ public final class GameScreen implements Screen {
         this.campaign = campaign;
         this.game = campaign.startStage();
         if (game == null) throw new IllegalStateException("fichiers de l'étape " + campaign.stage() + " absents");
+        runner = Boolean.getBoolean("px.java") && campaign.stage() == 1 ? new px.engine.l1.Level1Runner(game) : null;
+        if (runner != null) System.out.println("[px] niveau 1 : moteur Java");
         if (Boolean.getBoolean("px.invincible")) {
             boolean ok = game.setInvincible(true);
             System.out.println(ok ? "[px] mode invincible" : "ATTENTION : invincibilité introuvable dans cette étape");
@@ -104,7 +108,7 @@ public final class GameScreen implements Screen {
         bus.fire = fire;
         if (error == null && !game.finished) {
             try {
-                game.runFrame();
+                if (runner != null) runner.frame(); else game.runFrame();
                 pushAudio();
             } catch (RuntimeException ex) {
                 error = ex.getMessage();
@@ -121,6 +125,7 @@ public final class GameScreen implements Screen {
             fader.to(0);
         }
         if (leaving && fader.done()) {
+            if (runner != null) System.out.println("[px] " + runner.summary());
             if (game.finished) {
                 var outcome = campaign.finishStage(game);
                 host.setScreen(Stages.after(host, data, campaign, outcome, back));

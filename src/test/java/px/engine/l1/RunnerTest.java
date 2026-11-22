@@ -1,0 +1,66 @@
+package px.engine.l1;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import org.junit.jupiter.api.Test;
+import px.data.ProjectXData;
+import px.disk.AdfDownload;
+import px.game.Campaign;
+import px.game.OriginalLevel;
+import px.tools.Coverage;
+
+/**
+ * Le niveau 1 joué par le moteur Java ({@link Level1Runner}) à côté du 68000, mêmes commandes : à
+ * chaque trame, l'état du jeu (défilement, vaisseau, score, objets) doit être le même.
+ */
+class RunnerTest {
+
+    @Test
+    void level1PlayedInJavaMatchesTheOriginal() throws Exception {
+        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
+        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        OriginalLevel ref = new Campaign(data, 1, 1, 1, 1).startStage();
+        OriginalLevel jav = new Campaign(data, 1, 1, 1, 1).startStage();
+        ref.setInvincible(true);
+        jav.setInvincible(true);
+        Level1Runner runner = new Level1Runner(jav);
+        Coverage.AutoPlayer p1 = new Coverage.AutoPlayer(ref, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        Coverage.AutoPlayer p2 = new Coverage.AutoPlayer(jav, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        int frames = Integer.getInteger("px.parityFrames", 32000);
+        int h0r = ref.base[0], h0j = jav.base[0];
+        int[][] watch = {{0x2a4, 2}, {0x6f4, 8}, {0x764, 4}, {0x14d88, 4}, {0x502c, 0x580}, {0x4fec, 0x40}};
+        String first = null;
+        int f = 0;
+        for (; f < frames && !ref.finished && !jav.finished; f++) {
+            p1.drive(ref.bus, f);
+            p2.drive(jav.bus, f);
+            ref.runFrame();
+            runner.frame();
+            if (first == null && Boolean.getBoolean("px.dump") && f == Integer.getInteger("px.dumpFrame", 200)) {
+                StringBuilder sb = new StringBuilder("[moteur] différences trame " + f + " (java " + runner.javaFrames + ") :");
+                int n = 0;
+                for (int a = 0; a < 0x60000 && n < 60; a++)
+                    if (ref.bus.ram[h0r + a] != jav.bus.ram[h0j + a]) { sb.append(String.format(" %x:%02x/%02x", a, ref.bus.ram[h0r + a] & 0xff, jav.bus.ram[h0j + a] & 0xff)); n++; }
+                System.out.println(sb);
+            }
+            if (first == null) {
+                for (int[] w : watch) {
+                    for (int k = 0; k < w[1]; k++) {
+                        if (ref.bus.ram[h0r + w[0] + k] != jav.bus.ram[h0j + w[0] + k]) {
+                            first = String.format("trame %d : h0_%x (+%d) original %02x, java %02x", f, w[0] + k, k,
+                                    ref.bus.ram[h0r + w[0] + k] & 0xff, jav.bus.ram[h0j + w[0] + k] & 0xff);
+                            break;
+                        }
+                    }
+                    if (first != null) break;
+                }
+            }
+        }
+        System.out.println("[moteur] " + f + " trames ; " + runner.summary());
+        System.out.println("[moteur] première différence : " + first);
+        assertTrue(runner.javaFrames > f / 2, "le moteur Java doit jouer la plupart des trames");
+        assertEquals(null, first);
+    }
+}

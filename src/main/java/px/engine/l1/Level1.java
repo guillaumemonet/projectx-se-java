@@ -1508,6 +1508,13 @@ public final class Level1 {
     public int entryD1;
 
     /**
+     * Attente de n trames au milieu d'un tour de boucle principale : une routine très longue sur le
+     * 68000 (décompression) dure plusieurs trames pendant lesquelles les interruptions continuent ;
+     * le moteur ({@link Level1Runner}) fait passer ces trames. Sans moteur : rien.
+     */
+    public java.util.function.IntConsumer frameWait = n -> { };
+
+    /**
      * {@code h0_4dce} : appel différé ({@code h0_4dec}), posé par un coup fatal (vague suivante, fin
      * du boss) ; fait quand l'écran est vide d'ennemis.
      */
@@ -2333,6 +2340,7 @@ public final class Level1 {
     void endOfLevelGraphics() {
         unpack(h0 + 0x22226, h3 + 0x6c22);
         buildMask();
+        frameWait.accept(8);                                             // durée sur le 68000 : 8 trames
         m.w(h0 + 0x2ee, 1);
     }
 
@@ -2370,6 +2378,150 @@ public final class Level1 {
             m.custom(0x58, d2);
         }
         m.custom(0x96, 0x400);
+    }
+
+    // ------------------------------------------------------------------ interruption audio
+
+    /**
+     * {@code h0_20e2} (interruption audio, vecteur $70) : voix en flux : le tampon de $100 octets qui
+     * vient d'être joué ({@code h3_0} / {@code h3_100}, en alternance) est rempli avec la suite de
+     * l'échantillon ; en fin d'échantillon, la voie 2 est rendue silencieuse.
+     */
+    public void audioInterrupt() {
+        if ((m.uw(0xdff01e) & 0x400) != 0) {
+            int a0 = h0 + 0x2432, a1 = h3;
+            int left = m.l(a0 + 2);
+            if (left < 0) {
+                m.customL(0xc0, h3 + 0x200);
+                m.custom(0xc4, 1);
+                m.custom(0xc8, 0);
+                m.custom(0x9a, 0x200);
+                m.w(h0 + 0x2448, 0);
+            } else {
+                m.w(a0, ~m.w(a0));
+                if (m.w(a0) != 0) a1 += 0x100;
+                m.customL(0xc0, a1);
+                int a2 = m.l(a0 + 6);
+                m.l(a0 + 6, m.l(a0 + 6) + 0x100);
+                m.l(a0 + 2, m.l(a0 + 2) - 0x100);
+                if (m.l(a0 + 2) >= 0) {
+                    for (int i = 0; i < 0x100; i += 4) m.l(a1 + i, m.l(a2 + i));
+                } else {                                                   // h0_21b4 : dernier morceau
+                    int d0 = (left & 0xffff) >>> 1;
+                    m.custom(0xc4, d0);
+                    d0 = (d0 + d0) & 0xffff;
+                    for (int chunk = 0; chunk < 8; chunk++) {
+                        for (int i = 0; i < 32; i += 4) m.l(a1 + chunk * 32 + i, m.l(a2 + chunk * 32 + i));
+                        if (chunk == 7) break;
+                        d0 = (d0 - 32) & 0xffff;
+                        if ((short) d0 < 0) break;
+                    }
+                }
+            }
+            m.l(h0 + 0x2018, 0);
+        }
+        m.custom(0x9c, 0x200);
+    }
+
+    /** {@code h2_23e} : interruption Copper (ligne $F0). */
+    public void copperInterrupt() {
+        music();
+        stars();
+        if (m.w(h0 + 0x2bc) == 0) {
+            movePlayer();
+            statusSprites();
+            sideLasers();
+            swapScreens();
+            if (m.w(h0 + 0x28c) != 0) {
+                scroll();
+                columnStep();
+            }
+        }
+        m.custom(0x9c, 0x10);
+    }
+
+    /** {@code h2_17e} : VBL. */
+    public void verticalBlank() {
+        m.w(h0 + 0x298, -1);
+        m.w(h0 + 0x27e, ~m.w(h0 + 0x27e));
+        if (m.w(h0 + 0x27e) != 0) {
+            m.w(h0 + 0x282, -1);
+            m.w(h0 + 0x3650, 1);
+        }
+        if (m.w(h0 + 0x290) == 1) keyboard();
+        if (m.w(h0 + 0x28c) != 0) {
+            steer();
+            speechQueue();
+            if (m.w(h0 + 0x1fa6) != 0) m.w(h0 + 0x1fa6, m.w(h0 + 0x1fa6) - 1);
+            if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1f38 (démo)");
+            recoil();
+            wiggle();
+        }
+        fadeStep();
+        fadeSmooth();
+        fadeOut();
+        weaponPanelDelay();
+        m.w(h0 + 0x290, m.w(h0 + 0x290) + 1);
+        if ((short) (m.w(h0 + 0x290) - 2) >= 0) {
+            m.w(h0 + 0x290, 0);
+            m.w(h0 + 0x294, 1);
+        }
+        int next = m.l(h0 + 0x288);
+        if (next == h0 + 0x2c92) musicNotes();
+        else if (next != h0 + 0x94) throw new Untranslated(String.format("h0_%x (VBL)", next - h0));
+        soundUpdate();
+        speechEnd();
+        m.custom(0x9c, 0x20);
+    }
+
+    /**
+     * Une itération de la boucle principale ({@code h0_930}-{@code h0_a44}), quand la VBL l'a
+     * libérée. Renvoie 0 pour continuer, 1 si la boucle se termine ({@code rts}), 2 pour Échap
+     * ({@code jmp h0_70}).
+     */
+    public int mainIteration() {
+        if (m.w(h0 + 0x2b0) == 0) m.w(h0 + 0x2b0, -1);
+        for (int r : new int[]{0xb4e2, 0x12b4, 0x120c, 0xc0d0, 0x1328, 0x4d84, 0x47b8, 0x4a70, 0xede, 0xd490,
+                0x181c, 0x400a, 0x4dce, 0xafe}) {
+            if (!system(h0 + r)) throw new Untranslated(untranslated);
+        }
+        if (m.l(h0 + 0x2e0) >= 0) {
+            m.l(h0 + 0x2e0, m.l(h0 + 0x2e0) - 1);
+            if (m.l(h0 + 0x2e0) == 0) {                                    // h0_b6e : fin du niveau
+                m.l(h0 + 0x2e0, -1);
+                m.w(h0 + 0x774, 1);
+                m.w(h0 + 0x2a2, 1);
+                return 1;
+            }
+        }
+        if (m.w(h0 + 0x2a2) != 0) return 1;
+        if (m.l(h0 + 0x2d8) != 0) return 0;
+        boolean activate = m.l(h0 + 0x2c6) - 4 >= 0;
+        if (!activate) {
+            switch (m.u8(h0 + 0x27c)) {
+                case 0x40 -> activate = true;
+                case 0x45 -> {                                             // Échap : abandon
+                    m.w(h0 + 0x28c, 0);
+                    return 2;
+                }
+                case 0x20, 0x42, 0x50, 0x19, 0x21, 0x59 -> throw new Untranslated(String.format("touche $%x", m.u8(h0 + 0x27c)));
+                default -> activate = (m.cia(0xbfe001) & 0x40) == 0 || (m.uw(0xdff016) & 0x400) == 0
+                        || (m.uw(0xdff016) & 0x4000) == 0 || (m.uw(0xdff016) & 0x400) == 0;   // btst #6 sur l'octet haut = bit 14
+            }
+        }
+        if (activate) {
+            m.l(h0 + 0x2c6, 0);
+            activateUpgrade();
+        }
+        return 0;
+    }
+
+    /** {@code h0_904} : début de chaque tour de la boucle principale (avant l'attente de la VBL). */
+    public void mainPreamble() {
+        m.custom(0x9a, 0xc000);
+        m.b(h0 + 0x27c, 0);
+        m.w(h0 + 0x28c, 1);
+        m.w(h0 + 0x294, 0);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */

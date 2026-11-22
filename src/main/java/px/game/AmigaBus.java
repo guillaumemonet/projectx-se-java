@@ -159,6 +159,11 @@ public final class AmigaBus implements Bus {
     private boolean ciaKeyPending;
 
     /** Touche enfoncée (code clavier Amiga brut, ex. $40 = Espace, $19 = P). */
+    /** Interruptions demandées et autorisées (0 si le bit maître d'INTENA est coupé). */
+    public int pendingInterrupts() {
+        return (intena & 0x4000) != 0 ? intreq & intena : 0;
+    }
+
     public synchronized void keyDown(int code) {
         ciaSdr = ~(code << 1) & 0xff;
         ciaKeyPending = true;

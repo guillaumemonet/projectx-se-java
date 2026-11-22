@@ -141,7 +141,7 @@ public final class Coverage {
         Campaign c = new Campaign(data, 1, craft, craft, 1, !"false".equals(System.getProperty("px.autofire")));
         c.skipTo(stage);
         OriginalLevel g = c.startStage();
-        g.setInvincible(true);
+        if (!Boolean.getBoolean("px.mortal")) g.setInvincible(true);
         Coverage cov = new Coverage(g);
         AutoPlayer pilot = args.length > 3 && !args[3].isBlank() ? new AutoPlayer(g, java.util.Arrays.stream(args[3].split(",")).mapToInt(Integer::parseInt).toArray())
                 : new AutoPlayer();
