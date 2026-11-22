@@ -6,7 +6,7 @@ import px.data.ProjectXData;
 import px.ui.GameWindow;
 import px.ui.GlWindow;
 import px.ui.Team17Screen;
-import px.ui.TitleScreen;
+import px.ui.MenuScreen;
 
 /**
  * Project X (Team 17, 1993) — remake Java. Tout est lu au démarrage dans les ADF d'origine.
@@ -45,17 +45,17 @@ public final class Main {
         px.ui.Screen first;
         String stage = System.getProperty("px.stage");
         if (stage != null && !stage.isBlank()) first = directStart(window, data, stage);
-        else if (skip) first = new TitleScreen(window, data);
+        else if (skip) first = new MenuScreen(window, data);
         else if (data.team17Exe != null) {
             // le vrai programme du logo (hires entrelacé, fondus) ; puis l'écran titre
-            first = new px.ui.ProgramScreen(window, data.team17Exe.data(), null, 30 * 50, true, () -> new TitleScreen(window, data));
+            first = new px.ui.ProgramScreen(window, data.team17Exe.data(), null, 30 * 50, true, () -> new MenuScreen(window, data));
         } else first = new Team17Screen(window, data);
         if (gl != null) gl.start(first); else awt.start(first);
     }
 
     /** {@code -Dpx.stage=…} : partie lancée directement à une étape (développement), retour au titre ensuite. */
     private static px.ui.Screen directStart(px.ui.Screen.Host window, ProjectXData data, String stage) {
-        TitleScreen title = new TitleScreen(window, data);
+        MenuScreen title = new MenuScreen(window, data);
         int index = px.game.Campaign.stageIndex(stage);
         if (index < 0) {
             System.err.println("ATTENTION : étape « " + stage + " » inconnue (1-5, b1-b3, fin) : écran titre");

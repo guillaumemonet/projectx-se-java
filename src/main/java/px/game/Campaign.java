@@ -40,18 +40,36 @@ public final class Campaign {
      *                   chargeur, +4 PLASMA, +1 MISSILE et le PLASMA comme arme active)
      */
     public Campaign(ProjectXData data, int players, int craftP1, int craftP2, int startLevel) {
+        this(data, withChoices(Hiscores.lowMemory(data), players, craftP1, craftP2, startLevel));
+    }
+
+    /** Mémoire du chargeur (bloc du menu) avec les choix donnés, sans passer par le menu. */
+    private static byte[] withChoices(byte[] image, int players, int craftP1, int craftP2, int startLevel) {
+        putLong(image, MENU_BLOCK, players);
+        putLong(image, MENU_BLOCK + 0x04, 0);
+        putLong(image, MENU_BLOCK + 0x2c, 0);        // pas de démo
+        putLong(image, MENU_BLOCK + 0x30, 0);        // pas de mode arcade
+        putLong(image, MENU_BLOCK + 0x38, craftP1);
+        putLong(image, MENU_BLOCK + 0x3c, craftP2);
+        putLong(image, MENU_BLOCK + 0x4c, startLevel - 1);
+        return image;
+    }
+
+    /**
+     * Partie lancée par le menu d'origine : {@code low} est la mémoire du chargeur telle que le menu
+     * l'a laissée (bloc {@link #MENU_BLOCK} rempli : joueurs, vaisseaux, niveau, tir automatique,
+     * arcade ; meilleurs scores).
+     */
+    public static Campaign fromMenu(ProjectXData data, byte[] low) {
+        return new Campaign(data, low.clone());
+    }
+
+    private Campaign(ProjectXData data, byte[] image) {
         this.data = data;
-        this.players = players;
-        byte[] image = Hiscores.lowMemory(data);      // chargeur + meilleurs scores de la session
+        this.players = Bytes.s32(image, MENU_BLOCK) == 2 ? 2 : 1;
+        int startLevel = Math.max(1, Math.min(3, Bytes.s32(image, MENU_BLOCK + 0x4c) + 1));
         OriginalLevel m = new OriginalLevel(null, image);
         AmigaBus b = m.bus;
-        b.write32(MENU_BLOCK, players);
-        b.write32(MENU_BLOCK + 0x04, 0);           // pas de mode arcade
-        b.write32(MENU_BLOCK + 0x2c, 0);           // pas de démo
-        b.write32(MENU_BLOCK + 0x30, 0);
-        b.write32(MENU_BLOCK + 0x38, craftP1);
-        b.write32(MENU_BLOCK + 0x3c, craftP2);
-        b.write32(MENU_BLOCK + 0x4c, startLevel - 1);
         m.call(INIT_P1, 0);
         m.call(INIT_P2, 0);
         if (startLevel > 1) {                       // chargeur $3192 / $31c6

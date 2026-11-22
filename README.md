@@ -9,9 +9,9 @@ d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement
 disquettes (ADF) sont téléchargées, vérifiées, puis tout est lu et décodé au démarrage.
 
 Le code 68000 du jeu tourne dans un émulateur écrit pour l'occasion (processeur, Copper, blitter,
-sprites, son) : logo Team 17, intros animées, les 5 niveaux, les 3 bonus, l'écran de fin et le tableau
-des meilleurs scores sont ceux de 1993. Le menu, l'enchaînement de la partie, la fenêtre, la cadence et
-la sauvegarde des scores sont en Java.
+sprites, son) : logo Team 17, titre et menu, intros animées, les 5 niveaux, les 3 bonus, l'écran de fin
+et le tableau des meilleurs scores sont ceux de 1993. L'enchaînement de la partie, la fenêtre, la
+cadence et la sauvegarde des scores sont en Java.
 
 > **Étape suivante** : une réécriture complète en Java (logique de jeu et rendu), qui consommera les
 > assets extraits en formats modernes (PNG, JSON, WAV, MOD) ; l'émulateur servira de référence pour
@@ -121,12 +121,12 @@ captures (F12) dans `~/.projectx/screenshots`.
 | Touche | Menu | En jeu |
 |---|---|---|
 | Flèches | choisir | déplacer le vaisseau |
-| Entrée, Espace, Ctrl | valider | — |
+| Ctrl, X, Entrée, Espace | tir (valider) | — |
 | Ctrl ou X | — | tir |
 | Espace | — | activer l'amélioration désignée par le curseur |
 | S | — | afficher / cacher la barre des améliorations |
 | P | — | pause |
-| Échap | quitter | abandonner (le jeu termine l'étape lui-même) |
+| Échap | annuler LOAD / SAVE HISCORE ; maintenu 1 s : quitter | abandonner (le jeu termine l'étape lui-même) |
 | F11 ou Alt+Entrée | plein écran | plein écran |
 | F12 | capture (`~/.projectx/screenshots`) | capture |
 
@@ -135,10 +135,13 @@ chiffres, espace, Retour arrière ; Entrée ou Ctrl pour valider.
 
 ## Ce qui fonctionne
 
-- **Démarrage** : logo Team 17 (le programme d'origine, hires entrelacé), écran titre et musique
-  « px.bladswede remix! ».
-- **Menu** (en Java) : 1 ou 2 joueurs, niveau de départ (1-3, avec le bonus d'armes du chargeur),
-  choix du vaisseau, tir automatique ; tableau des scores après 20 s d'inactivité.
+- **Démarrage** : logo Team 17 (le programme d'origine, hires entrelacé), puis le titre d'origine sur
+  la musique « px.bladswede remix! » : arrivée des lettres « PROJECT X », générique qui défile (tir
+  pour passer).
+- **Menu** (le programme d'origine, appelé avec le bloc `$3c88` du chargeur) : 1 ou 2 joueurs, niveau
+  de départ (1-3, avec le bonus d'armes du chargeur), options (fenêtre de choix du vaisseau avec son
+  image et ses caractéristiques, mode arcade, tir automatique, LOAD / SAVE HISCORE sur le fichier des
+  scores) ; tableau des scores quand on attend. Les choix sont gardés d'une partie à l'autre.
 - **Partie complète**, enchaînée comme le chargeur d'origine : niveau 1, niveau 2, bonus, niveau 3,
   bonus, niveau 4, bonus, niveau 5, fin. Chaque niveau commence par son intro animée (musique
   « pxloader »). Scores, vies et armes passent d'une étape à l'autre.

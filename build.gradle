@@ -111,7 +111,7 @@ tasks.register('jpackageImage', Exec) {
     args '--type', 'app-image',
          '--name', 'ProjectX',
          '--app-version', project.version,
-         '--vendor', 'projectx-java',
+         '--vendor', 'projectx-se-java',
          '--description', "Project X Special Edition '93 (Team 17) en Java",
          '--input', input,
          '--main-jar', tasks.named('jar').get().archiveFileName.get(),
@@ -130,4 +130,13 @@ tasks.register('release', Zip) {
     from(jpackageDir.map { it.dir('image') })
     archiveFileName = "ProjectX-${project.version}-${osTag}.zip"
     destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+
+// gradle menuProbe -Pkeys="300:d,320:F" : exécute le menu d'origine et enregistre des images (build/menuprobe)
+tasks.register('menuProbe', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.MenuProbe'
+    args(layout.buildDirectory.dir('menuprobe').get().asFile.absolutePath, project.findProperty('keys') ?: '',
+         project.findProperty('frames') ?: '600', project.findProperty('every') ?: '25')
 }

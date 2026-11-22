@@ -37,7 +37,7 @@ public final class Team17Screen implements Screen {
     public void update() {
         fader.update();
         if (!leaving && fader.done() && ++hold >= HOLD_FRAMES) leave();
-        if (leaving && fader.done()) host.setScreen(new TitleScreen(host, data));
+        if (leaving && fader.done()) host.setScreen(new MenuScreen(host, data));
     }
 
     private void leave() {
