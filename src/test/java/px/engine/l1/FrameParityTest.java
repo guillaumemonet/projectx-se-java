@@ -18,7 +18,7 @@ import px.tools.Coverage;
  * l'interruption Copper et du VBL est rejoué en Java et comparé octet par octet. Le bilan donne, par
  * routine, le nombre d'appels identiques et ceux qui restent à traduire.
  */
-class FrameParityTest {
+public class FrameParityTest {
 
     /** points d'appel (hunk, adresse du jsr/bsr, adresse suivante) */
     static final int[][] SITES = {
@@ -87,7 +87,7 @@ class FrameParityTest {
     }
 
     /** Cible d'un jsr/bsr au moment de l'appel. */
-    static int target(OriginalLevel g, int pc) {
+    public static int target(OriginalLevel g, int pc) {
         int op = g.bus.read16(pc);
         if (op == 0x4eb9) return g.bus.read32(pc + 2);
         if (op == 0x4e90) return g.cpu.a[0];

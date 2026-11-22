@@ -175,3 +175,11 @@ tasks.register('scanFilter', JavaExec) {
     mainClass = 'px.tools.ScanFilter'
     args((project.findProperty('run') ?: '').split(' ').findAll { it })
 }
+
+// gradle disLevel -Pat="1 0 e8a6 40" : désassemblage d'une étape (étape hunk adresse nombre)
+tasks.register('disLevel', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.DisLevel'
+    args((project.findProperty('at') ?: '1 0 0 40').split(' '))
+}

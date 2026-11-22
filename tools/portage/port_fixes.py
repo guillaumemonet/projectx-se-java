@@ -1,0 +1,259 @@
+"""Corrections à la main de Level2.java engendré par port.py (là où le niveau 2 diffère du niveau 1).
+
+Usage : port_fixes.py Level2.java — chaque correction doit s'appliquer exactement une fois.
+  FIXES   : remplacements de texte ;
+  METHODS : méthodes remplacées en entier (repérées par leur signature, corps par appariement d'accolades).
+"""
+import sys
+
+FIXES = [
+    # h0_389e : plafonds des améliorations (h0_800…) et numéros des annonces vocales du niveau 2
+    ("d7 = m.uw(h0 + 0x800); d6 = 0x1c; d5 = 0x20;", "d7 = m.uw(h0 + 0x800); d6 = 0x1b; d5 = 0x20;"),
+    ("cap = 0x8f4; d7 = upgradeEnd(", "cap = 0x800; d7 = upgradeEnd("),
+    ("d7 = m.uw(h0 + 0x802); d6 = 0x2c; d5 = 0x20;", "d7 = m.uw(h0 + 0x802); d6 = 0x27; d5 = 0x20;"),
+    ("upgradeEnd(p, h0 + 0x640, 0x20, 0x2b,", "upgradeEnd(p, h0 + 0x640, 0x20, 0x29,"),
+    ("upgradeEnd(p, h0 + 0x644, 0x30, 0x2d,", "upgradeEnd(p, h0 + 0x644, 0x30, 0x28,"),
+    ("upgradeEnd(p, h0 + 0x648, 0x30, 0x24,", "upgradeEnd(p, h0 + 0x648, 0x30, 0x23,"),
+    ("upgradeEnd(p, h0 + 0x64c, 0x24, 0x21,", "upgradeEnd(p, h0 + 0x64c, 0x24, 0x20,"),
+    ("upgradeEnd(p, h0 + 0x650, 0x20, 0x22,", "upgradeEnd(p, h0 + 0x650, 0x20, 0x21,"),
+    ("upgradeEnd(p, h0 + 0x652, 0x30, 0x23,", "upgradeEnd(p, h0 + 0x652, 0x30, 0x22,"),
+    # h0_3bcc : le bouclier ne dépend pas de h0_685e au niveau 2 ; annonce h0_383e
+    ("if (m.w(h0 + 0x6ea4) != 0 || m.w(p + 0x56) != 0) return;", "if (m.w(p + 0x56) != 0) return;"),
+    ("speakNow(h0 + unmapped(0, 0x37ea));", "speakNow(h0 + 0x383e);"),
+    # h0_3e36 : tables des réglages de tirs du niveau 2
+    ("""            case 1 -> { field = 0x3c; table = 0x3e8c; }
+            case 2 -> { field = 0x4c; table = 0x3ea8; }
+            case 3 -> { field = 0x50; table = 0x3ec4; }
+            case 4 -> { field = 0x52; table = 0x3ee0; }""", """            case 1 -> { field = 0x3c; table = 0x3f06; }
+            case 2 -> { field = 0x4c; table = 0x3f22; }
+            case 3 -> { field = 0x50; table = 0x3f3e; }
+            case 4 -> { field = 0x52; table = 0x3f5a; }"""),
+    # h0_f540 : objet en 3 plans masqués : décalage à l'écran retenu dans l'entrée de base (+$1e)
+    ("""            } else if (mode > 0) {
+                for (int p = 0; p < 3; p++) {""", """            } else if (mode > 0) {
+                m.w(a2 - d2 + 0x1e, a1 - d0);                             // h0_f540
+                d7 = 0;
+                for (int p = 0; p < 3; p++) {"""),
+    # h0_4818 : butée droite du vaisseau à $fe quand h0_cd88 est posé (niveau 2)
+    ("        if (m.uw(s) > 0x12e) m.w(s, 0x12e);",
+     "        int maxX = m.w(h0 + 0xcd88) != 0 ? 0xfe : 0x12e;                  // h0_4818\n"
+     "        if (m.uw(s) > maxX) m.w(s, maxX);"),
+    # h0_485e : compteur h0_1c8 décompté avant le bouclier
+    ("""    void shieldTimer() {
+        int p = h0 + PLAYER;""", """    void shieldTimer() {
+        if (m.w(h0 + 0x1c8) != 0) m.w(h0 + 0x1c8, m.w(h0 + 0x1c8) - 1);
+        int p = h0 + PLAYER;"""),
+    # h0_2ed0 : effets de la musique du niveau 2 : 0 ($b), 2 (vitesse), 4/5 (glissement), 8 (pente $c)
+    ("ligne suivante du morceau : notes, instruments, effets 1 (volume), 6, 7 (saut). */",
+     "ligne suivante du morceau : notes, instruments, effets 0, 1 (volume), 2 (vitesse),\n"
+     "     * 4/5 (hauteur), 6, 7 (saut), 8 (glissement par trame). */"),
+    ("""                int fx = d[3] & 0xff, arg = d[4] & 0xff;
+                if (fx == 1) {""", """                int fx = d[3] & 0xff, arg = d[4] & 0xff;
+                if (fx == 0) m.b(a[1] + 0xb, arg);
+                if (fx == 1) {"""),
+    ("""                if (fx == 6) m.b(a[1] + 0x1b, arg);""", """                if (fx == 2) {
+                    m.b(h0 + 0x3139, arg);
+                    m.b(h0 + 0x313a, arg);
+                }
+                if (fx == 4) m.w(a[1], m.w(a[1]) - arg);
+                if (fx == 5) {
+                    m.w(a[1], m.w(a[1]) + arg);
+                    m.b(a[1] + 0xb, 0);
+                }
+                if (fx == 6) m.b(a[1] + 0x1b, arg);"""),
+    ("""                    m.b(h0 + 0x313f, arg);
+                    m.b(h0 + 0x313e, 0xff);
+                }""", """                    m.b(h0 + 0x313f, arg);
+                    m.b(h0 + 0x313e, 0xff);
+                }
+                if (fx == 8) m.b(a[1] + 0xc, arg);"""),
+    # adresses dans une suite de conditions (non reconnue par port.py)
+    ("int seg = n == 6 ? 0xbf88 : n == 5 ? 0xbfc8 : n == 4 ? 0xc008 : n == 3 ? 0xc048 : n == 2 ? 0xc088 : 0;",
+     "int seg = n == 6 ? 0xd88e : n == 5 ? 0xd8ce : n == 4 ? 0xd90e : n == 3 ? 0xd94e : n == 2 ? 0xd98e : 0;"),
+    # h0_ce3e : le niveau 2 recopie $120 octets (niveau 1 : $118)
+    ("partie de liste Copper choisie par {@code h0_1c4}, recopiée ($118 octets).",
+     "partie de liste Copper choisie par {@code h0_1c4}, recopiée ($120 octets)."),
+    ("for (int i = 0; i < 0x118; i += 4) m.l(h2 + 0x27776 + i, m.l(src + i));",
+     "for (int i = 0; i < 0x120; i += 4) m.l(h2 + 0x27776 + i, m.l(src + i));"),
+]
+
+METHODS = {
+    # h0_3f76 : entrées de 16 octets ; le mot +10 va dans les quatre canons (+$28)
+    'private void shotImages(int p)': '''
+    /**
+     * {@code h0_3f76} : images des tirs principaux et latéraux selon l'arme et son niveau (entrées de
+     * 16 octets ; le mot +10 est recopié dans les quatre canons, +$28).
+     */
+    private void shotImages(int p) {
+        int field, table;
+        switch (m.w(p + 0x5c)) {
+            case 1 -> { field = 0x3c; table = 0x4008; }
+            case 2 -> { field = 0x4c; table = 0x4068; }
+            case 3 -> { field = 0x50; table = 0x40d8; }
+            case 4 -> { field = 0x52; table = 0x4108; }
+            default -> { return; }
+        }
+        int d0 = (m.uw(p + field) - 1) & 0xffff;
+        d0 <<= 4;
+        int a = h0 + table + (short) d0;
+        m.l(h0 + 0xe29a, m.l(a));
+        m.l(h0 + 0xe128, m.l(a + 4));
+        int w = m.w(a + 10);
+        for (int g : new int[]{0xd4f6, 0xd536, 0xd576, 0xd5b6}) m.w(h0 + g, w);
+    }''',
+    # h0_643e : table des codes d'apparition propre au niveau 2 (à traduire)
+    'void spawn(int code)': '''
+    /** {@code h0_643e} : répartiteur des codes d'apparition de la carte du niveau 2 (64 entrées). */
+    void spawn(int code) {
+        switch (code) {
+            case 0, 29, 30, 31, 32, 33, 34, 35 -> { }                      // rts
+            default -> throw new Untranslated("code d'apparition " + code + " (niveau 2)");
+        }
+    }''',
+    # h0_6144 : au niveau 2, chaque case recopie aussi son 6e plan dans la carte des collisions (h1_2800)
+    'private void columnStep()': '''
+    /**
+     * {@code h0_6144} : une case de la colonne entrante par trame : recopiée dans les trois écrans
+     * (5 plans), son plan de collision dans {@code h1_2800} ($2e octets par ligne), puis le code
+     * d'apparition de la case.
+     */
+    private void columnStep() {
+        if (m.w(h0 + 0x1a8) == 0) return;
+        m.w(h0 + 0x6426, m.w(h0 + 0x6426) + 1);
+        if (m.uw(h0 + 0x6426) > 0x14) {
+            if (m.w(h0 + 0x6426) != 0x20) return;
+            m.w(h0 + 0x6426, 0);
+            m.l(h0 + 0x642e, 0);
+            m.l(h0 + 0x6432, 0);
+            m.l(h0 + 0x6436, m.l(h0 + 0x6436) + 2);
+            return;
+        }
+        int a0 = m.l(h0 + 0x642a) + m.l(h0 + 0x6432) + m.l(h0 + 0x6436);
+        m.w(h0 + 0x1b8, m.uw(h0 + 0x6426) << 4);
+        m.w(h0 + 0x1b6, scrollX() + 0x160);
+        int word = m.uw(a0);
+        int tile = word & 0x3ff;
+        m.l(h0 + 0x6d4c, a0);
+        int d0 = m.l(h0 + 0x642e) + m.l(h0 + 0x6436);
+        m.l(h0 + 0x633c, d0);
+        int a1 = h3 + 0x1fc22 + d0;
+        m.l(h0 + 0x642e, m.l(h0 + 0x642e) + 0x2e0);
+        m.l(h0 + 0x6432, m.l(h0 + 0x6432) + 0x578);
+        int src = m.l(h1 + (short) (tile * 4));
+        m.l(h0 + 0x6338, src);
+        m.l(h0 + 0x6d50, a1);
+        for (int copy = 0; copy < 3; copy++) {                         // trois écrans
+            for (int plane = 0; plane < 5; plane++) {
+                for (int row = 0; row < 16; row++) m.w(a1 + row * 0x2e, m.w(src + row * 0x28));
+                a1 += 0x3980;
+                src += 0x5000;
+            }
+            src -= 0x19000;
+        }
+        int s2 = m.l(h0 + 0x6338) + 0x19000, c = h1 + 0x2800 + m.l(h0 + 0x633c);
+        for (int row = 0; row < 16; row++) m.w(c + row * 0x2e, m.w(s2 + row * 0x28));
+        if (m.w(h0 + 0x198) == 0) return;
+        int code = word >>> 10;
+        if (code != 0) m.l(h0 + 0x4f7e, 0);
+        spawn(code);
+    }''',
+    # h0_e8c4 : les lasers latéraux du niveau 2 s'arrêtent sur le décor (bitmap h1_2800, $2e octets par ligne)
+    'private void laserUp(int p, int a1)': '''
+    /** {@code h0_e8c4} : laser latéral vers le haut ; arrêté par le décor ({@link #laserScenery}). */
+    private void laserUp(int p, int a1) {
+        m.w(a1 + 4, m.w(a1 + 4) - 0xe);
+        int a2 = m.l(a1 + 8);
+        if ((short) (m.w(a2 + 2) - 0x10) >= 0) {
+            m.w(a2 + 2, m.w(a2 + 2) - 0xe);
+            m.l(a1 + 0x2c, m.l(a1 + 0x2c) - 0x284);
+        } else {
+            m.l(a2, 0x3500005);
+            if ((short) fire != 0 && m.l(h0 + 0xe97e) < 0) {
+                m.l(h0 + 0xe97e, 3);
+                laserStart(p, a1, -0x14);
+                return;
+            }
+        }
+        laserScenery(a1);
+    }''',
+    # h0_e9a0
+    'private void laserDown(int p, int a1)': '''
+    /** {@code h0_e9a0} : laser latéral vers le bas ; arrêté par le décor. */
+    private void laserDown(int p, int a1) {
+        m.w(a1 + 4, m.w(a1 + 4) + 0xe);
+        if ((short) (m.w(a1 + 4) - 0x140) < 0) {
+            int a2 = m.l(a1 + 8);
+            m.w(a2 + 2, m.w(a2 + 2) + 0xe);
+            m.l(a1 + 0x2c, m.l(a1 + 0x2c) + 0x284);
+        } else {
+            m.l(m.l(a1 + 8), 0x3500005);
+            if ((short) fire != 0 && m.l(h0 + 0xea5a) < 0) {
+                m.l(h0 + 0xea5a, 3);
+                laserStart(p, a1, 0x16);
+                return;
+            }
+        }
+        laserScenery(a1);
+    }
+
+    /**
+     * Départ d'un laser latéral ({@code h0_e8f6} / {@code h0_e9d2}) : position du vaisseau, pointeur
+     * dans le décor ({@code h1_2800} + x/16 mots + y × $2e + décalage +$28), sprite du vaisseau.
+     */
+    private void laserStart(int p, int a1, int dy) {
+        m.w(a1 + 0xc, 0);
+        m.w(a1, m.w(p) + 4);
+        m.w(a1 + 4, m.w(p + 4) + dy);
+        int a2 = h1 + 0x2800 + ((m.uw(p) >>> 4) << 1);
+        int lo = (m.uw(p + 4) * 0x2e) & 0xffff;
+        int d6 = ((short) lo & 0xffff0000) | ((lo + m.w(a1 + 0x28)) & 0xffff);     // ext.l puis add.w
+        m.l(a1 + 0x2c, a2 + d6);
+        a2 = m.l(a1 + 8);
+        m.l(a2, m.l(h0 + SHIP_SPRITE));
+        m.w(a2 + 2, m.w(a2 + 2) + dy);
+        m.w(a2, m.w(a2) + 4);
+        fire &= 0xffff0000;
+    }
+
+    /** {@code h0_e962} : laser sur du décor : rangé hors de l'écran (x = $1fe4), sprite effacé. */
+    private void laserScenery(int a1) {
+        if (m.w(m.l(a1 + 0x2c)) == 0) return;
+        m.w(a1, 0x1fe4);
+        m.l(m.l(a1 + 8), 0x3500005);
+    }''',
+}
+
+
+def method_span(s, sig):
+    i = s.find(sig)
+    if i < 0 or s.find(sig, i + 1) >= 0:
+        sys.exit(f'méthode à revoir : {sig}')
+    start = s.rfind('\n', 0, i) + 1
+    # commentaire javadoc juste au-dessus
+    prev = s.rfind('\n', 0, start - 1) + 1
+    while s[prev:start].strip().startswith(('*', '/**')):
+        start = prev
+        prev = s.rfind('\n', 0, start - 1) + 1
+    j = s.index('{', i)
+    depth = 0
+    while True:
+        depth += {'{': 1, '}': -1}.get(s[j], 0)
+        j += 1
+        if depth == 0:
+            return start, j
+
+
+p = sys.argv[1]
+s = open(p, encoding='utf-8', newline='').read()
+nl = '\r\n' if '\r\n' in s else '\n'
+for old, new in FIXES:
+    old, new = old.replace('\n', nl), new.replace('\n', nl)
+    n = s.count(old)
+    if n != 1:
+        sys.exit(f'correction à revoir ({n} occurrences) : {old[:80]}')
+    s = s.replace(old, new)
+for sig, body in METHODS.items():
+    a, b = method_span(s, sig)
+    s = s[:a] + body.strip('\n').replace('\n', nl) + s[b:]
+open(p, 'w', encoding='utf-8', newline='').write(s)
+print(len(FIXES), 'corrections,', len(METHODS), 'méthodes remplacées')

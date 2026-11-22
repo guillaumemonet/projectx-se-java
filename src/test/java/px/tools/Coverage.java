@@ -160,6 +160,14 @@ public final class Coverage {
         private final int[] cursor;
         private int next;
         private OriginalLevel level;
+        /** vaisseau du joueur 1 dans le hunk 0 (niveau 1 : $6f4) */
+        private int player = 0x6f4;
+
+        /** Autre emplacement du vaisseau (le niveau 2 le range en $600). */
+        public AutoPlayer player(int offset) {
+            this.player = offset;
+            return this;
+        }
 
         public AutoPlayer() {
             this.cursor = new int[0];
@@ -173,7 +181,7 @@ public final class Coverage {
 
         public void drive(AmigaBus b, int f) {
             if (cursor.length > 0 && f % 500 == 249) {
-                int a = level.base[0] + 0x6f4 + 0x30, v = cursor[next++ % cursor.length];   // hors processeur : pas une écriture du jeu
+                int a = level.base[0] + player + 0x30, v = cursor[next++ % cursor.length];   // hors processeur : pas une écriture du jeu
                 level.bus.ram[a] = (byte) (v >> 8);
                 level.bus.ram[a + 1] = (byte) v;
             }
