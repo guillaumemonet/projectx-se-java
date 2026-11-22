@@ -53,6 +53,7 @@ public final class Level1Runner {
         };
         this.l = new Level1(m, g.base);
         l.frameWait = n -> { for (int i = 0; i < n; i++) yieldFrame(); };
+        l.framesRun = true;
         this.waitPc1 = g.base[0] + 0x928;
         this.waitPc2 = g.base[0] + 0x92e;
     }

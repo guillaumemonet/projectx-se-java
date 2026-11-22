@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import org.junit.jupiter.api.Test;
 import px.data.ProjectXData;
 import px.disk.AdfDownload;
 import px.game.Campaign;
@@ -17,14 +16,17 @@ import px.tools.Coverage;
  */
 class RunnerTest {
 
-    @Test
-    void level1PlayedInJavaMatchesTheOriginal() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}, invincible {1}")
+    @org.junit.jupiter.params.provider.CsvSource({"1, true", "1, false", "2, false"})
+    void level1PlayedInJavaMatchesTheOriginal(int craft, boolean invincible) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
-        OriginalLevel ref = new Campaign(data, 1, 1, 1, 1).startStage();
-        OriginalLevel jav = new Campaign(data, 1, 1, 1, 1).startStage();
-        ref.setInvincible(true);
-        jav.setInvincible(true);
+        OriginalLevel ref = new Campaign(data, 1, craft, craft, 1).startStage();
+        OriginalLevel jav = new Campaign(data, 1, craft, craft, 1).startStage();
+        if (invincible) {
+            ref.setInvincible(true);
+            jav.setInvincible(true);
+        }
         Level1Runner runner = new Level1Runner(jav);
         Coverage.AutoPlayer p1 = new Coverage.AutoPlayer(ref, 1, 2, 3, 4, 5, 6, 7, 8, 9);
         Coverage.AutoPlayer p2 = new Coverage.AutoPlayer(jav, 1, 2, 3, 4, 5, 6, 7, 8, 9);

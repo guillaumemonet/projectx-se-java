@@ -89,6 +89,8 @@ public final class Level1 {
                 case 0x9a5c -> gunship(obj);
                 case 0x9b3e -> gunshipCharge(obj);
                 case 0x5d10 -> shard(obj);
+                case 0x1514 -> shipPiece(obj);
+                case 0x17c0 -> trail(obj);
                 case 0x8ca0 -> swarm(obj);
                 case 0x8d16 -> swarmFall(obj);
                 case 0x9bca -> gunshipBack(obj);
@@ -121,7 +123,7 @@ public final class Level1 {
                 case 0x94 -> { }                                          // rts (VBL : routine h0_288 vide)
                 case 0x12b4 -> { if (m.w(h0 + 0x2dc) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
                 case 0x120c -> { if (m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1216 (démo)"); }
-                case 0x1328 -> { if (m.w(h0 + 0x75c) != 0) throw new Untranslated("h0_1332 (vaisseau détruit)"); }
+                case 0x1328 -> death();
                 case 0x1f26 -> { if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1f38 (démo)"); }
                 case 0x400a -> { if (m.w(h0 + 0x2cc) != 0) throw new Untranslated("h0_4014 (triche)"); }
                 case 0xc1bc -> sideLasers();
@@ -1514,6 +1516,9 @@ public final class Level1 {
      */
     public java.util.function.IntConsumer frameWait = n -> { };
 
+    /** vrai quand un moteur fait passer les trames ({@link #frameWait}) : les attentes de VBL sont possibles */
+    public boolean framesRun;
+
     /**
      * {@code h0_4dce} : appel différé ({@code h0_4dec}), posé par un coup fatal (vague suivante, fin
      * du boss) ; fait quand l'écran est vide d'ennemis.
@@ -2524,6 +2529,230 @@ public final class Level1 {
         m.w(h0 + 0x294, 0);
     }
 
+    // ------------------------------------------------------------------ destruction du vaisseau
+
+    /**
+     * {@code h0_1328} (boucle principale) : vaisseau détruit ({@code h0_75c}) : au premier tour,
+     * explosion et trois éclats ; ensuite le vaisseau tombe (accélération) en laissant une traînée,
+     * puis se brise en trois morceaux ({@code h0_1514}).
+     */
+    void death() {
+        if (m.w(h0 + 0x75c) == 0 || m.w(h0 + 0x760) != 0) return;
+        m.w(h0 + 0x29e, 0);
+        m.w(h0 + 0x173e, m.w(h0 + 0x173e) + 1);
+        if (m.w(h0 + 0x173e) == 1) { deathStart(); return; }
+        m.w(h0 + 0x13e0, ~m.w(h0 + 0x13e0));
+        if (m.w(h0 + 0x13e0) != 0) m.w(h0 + 0x1726, m.w(h0 + 0x1726) + 1);
+        m.w(h0 + 0x172a, m.w(h0 + 0x172a) - 1);
+        if (m.w(h0 + 0x172a) < 0) {
+            m.w(h0 + 0x1728, m.w(h0 + 0x1728) + 1);
+            m.w(h0 + 0x172a, 6);
+        }
+        m.w(h0 + 0x6fa, m.w(h0 + 0x6fa) + m.w(h0 + 0x1726));
+        m.w(h0 + SHIP_SPRITE, m.w(h0 + SHIP_SPRITE) + m.w(h0 + 0x1728));
+        if ((short) (m.w(h0 + 0x6fa) - 0x100) < 0 && m.w(h0 + 0x75c) != 2) {
+            m.w(h0 + 0x1744, m.w(h0 + 0x6f4));
+            m.w(h0 + 0x1746, m.w(h0 + 0x6fa));
+            for (int a = h0 + 0x1760, i = 0; i < 7; i++, a -= 4) m.l(a, m.l(a - 4));
+            return;
+        }
+        m.w(h0 + 0x75c, 0);                                               // h0_13e2 : le vaisseau se brise
+        m.w(h0 + 0x760, 1);
+        m.w(h0 + 0x4b60, 1);
+        short x = m.w(h0 + 0x6f4), y = m.w(h0 + 0x6f8);
+        int o = m.l(h0 + 0x1734);
+        if (o != 0) {
+            m.l(o, h0 + 0x1514);
+            m.w(o + 0x12, -6); m.w(o + 0x14, 3);
+            m.w(o + 0x1a, x - 4); m.w(o + 0x1c, y - 8);
+            picture(o, 0x14b36);
+            m.w(o + 0x46, 0x10);
+            m.w(h0 + 0x173c, m.w(h0 + 0x173c) + 1);
+        }
+        o = m.l(h0 + 0x1730);
+        if (o != 0) {
+            m.l(o, h0 + 0x1514);
+            m.w(o + 0x1a, m.w(h0 + 0x6f4) + 8); m.w(o + 0x1c, m.w(h0 + 0x6f8) - 0x10);
+            m.w(o + 0x12, 0); m.w(o + 0x14, -6);
+            picture(o, 0x14c0e);
+            m.w(o + 0x46, 0x10);
+            m.w(h0 + 0x173c, m.w(h0 + 0x173c) + 1);
+        }
+        o = m.l(h0 + 0x1738);
+        if (o != 0) {
+            m.l(o, h0 + 0x1514);
+            sound(0x14, 0);
+            m.w(o + 0x1a, m.w(h0 + 0x6f4) + 0x14); m.w(o + 0x1c, m.w(h0 + 0x6f8) - 8);
+            m.w(o + 0x12, 6); m.w(o + 0x14, 3);
+            picture(o, 0x14baa);
+            m.w(o + 0x46, 0x10);
+            m.w(h0 + 0x173c, m.w(h0 + 0x173c) + 1);
+        }
+    }
+
+    /** {@code h0_1558} : début de l'explosion : bruits, panneau effacé, traînée, trois éclats ({@code h0_6a7c}). */
+    private void deathStart() {
+        sound(0x13, 0);
+        sound(0x13, 1);
+        int a0 = m.l(h0 + 0x784);
+        for (int i = 0; i < 0x114; i++) m.b(a0 + i, 0);
+        for (int i = 0; i < 0x114; i++) m.b(h3 + 0x564b2 + i, 0);
+        m.w(h0 + 0x173c, 0);
+        m.w(h0 + 0x1726, -8);
+        m.w(h0 + 0x1728, 0);
+        m.w(h0 + 0x172a, 0);
+        m.w(h0 + 0x70c, 0);
+        m.w(h0 + 0x710, 0);
+        m.l(h0 + 0x1730, 0); m.l(h0 + 0x1734, 0); m.l(h0 + 0x1738, 0);
+        m.l(h0 + 0x172c, h0 + 0x1784);
+        short x = m.w(h0 + 0x6f4), y = m.w(h0 + 0x6fa);
+        for (int i = 0; i < 8; i++) { m.w(h0 + 0x1744 + 4 * i, x); m.w(h0 + 0x1746 + 4 * i, y); }
+        m.custom(0x9a, 0x4000);
+        m.w(h0 + 0x75c, 0);
+        m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) + 3);
+        if ((short) (m.w(h0 + MAX_OBJECTS) - 0x10) >= 0) m.w(h0 + MAX_OBJECTS, 0x10);
+        m.l(h0 + 0x1730, 0); m.l(h0 + 0x1734, 0); m.l(h0 + 0x1738, 0);
+        m.l(h0 + 0x1740, h0 + 0x1744);
+        for (int slot : new int[]{0x1730, 0x1734, 0x1738}) {
+            int obj = create(m.w(h0 + 0x6f4), m.w(h0 + 0x6f8), h0 + 0x6a7c, 0);
+            if (obj < 0) throw new Untranslated("h0_16e0 (place pour les éclats)");
+            m.l(h0 + slot, obj);
+        }
+        m.w(h0 + 0x75c, 1);
+        m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) - 3);
+        m.custom(0x9a, 0xc000);
+    }
+
+    /** {@code h0_1790} : éclat de la traînée : image suivante, position suivante de la traînée. */
+    void trailInit(int obj) {
+        int a2 = m.l(h0 + 0x172c);
+        m.l(m.l(obj + 0x1e) + 0x2a, m.l(a2));
+        m.l(h0 + 0x172c, a2 + 4);
+        m.w(obj + 0x46, 0x10);
+        m.l(obj + 0x3e, m.l(h0 + 0x1740));
+        m.l(h0 + 0x1740, m.l(h0 + 0x1740) + 8);
+    }
+
+    /** {@code h0_17c0} : éclat de la traînée : suit une position passée du vaisseau ; bruits au hasard. */
+    void trail(int obj) {
+        m.l(obj + 0x1a, m.l(m.l(obj + 0x3e) + 4));
+        show(obj);
+        m.l(h0 + 0x13dc, m.l(h0 + 0x13dc) - 1);
+        if (m.l(h0 + 0x13dc) >= 0) return;
+        m.l(h0 + 0x13dc, (short) random(0x10));
+        int n = (short) (random(2) + 0x12);
+        m.w(h0 + 0x181a, ~m.w(h0 + 0x181a));
+        sound(n, m.w(h0 + 0x181a) != 0 ? 1 : 0);
+    }
+
+    /** {@code h0_1514} : morceau du vaisseau ; quand le dernier disparaît : vie suivante ou fin de partie. */
+    void shipPiece(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) {
+            m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+            m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+            show(obj);
+            return;
+        }
+        remove(obj);
+        m.w(h0 + 0x173c, m.w(h0 + 0x173c) - 1);
+        if (m.w(h0 + 0x173c) != 0) return;
+        lifeLost();
+    }
+
+    /** {@code h0_15326} : attend la VBL suivante ({@code h0_298}). */
+    void waitVbl() {
+        if (!framesRun) throw new Untranslated("attente de la VBL hors moteur");
+        while (m.w(h0 + 0x298) == 0) frameWait.accept(1);
+        m.w(h0 + 0x298, 0);
+    }
+
+    /**
+     * {@code h0_aa40} : vie suivante (armes réduites, la boucle principale se termine et le niveau
+     * reprend au dernier point de passage), ou GAME OVER : sprite « GAME OVER », attente de 250
+     * trames ou du tir.
+     */
+    void lifeLost() {
+        if (m.w(h0 + 0x76c) != 0) {
+            respawnWeapons();
+            m.w(h0 + 0x76c, m.w(h0 + 0x76c) - 1);
+            m.w(h0 + 0x2a2, 1);
+            clearPanel();
+            return;
+        }
+        if (m.l(h0 + 0x2d8) == 0) {
+            m.w(h0 + 0x28c, 0);
+            waitVbl();
+            m.w(h0 + 0xd4bc, -1);
+            m.w(h0 + 0x29c, 0);
+            int a0 = h2 + 0x23e12;
+            for (int c : new int[]{0x23a22, 0x23c12, 0x23d42}) {
+                m.w(h2 + c + 2, m.w(a0));
+                m.w(h2 + c + 6, m.w(a0 + 2));
+            }
+            int sprite = h0 + 0xe49c;
+            m.l(sprite + 0x2a, h0 + (m.w(h0 + 0x768) == 1 ? 0x134e2 : 0x134ee));
+            for (int i = 0; i < 2; i++) {
+                m.w(sprite, scrollX() + 0x60);
+                m.w(sprite + 2, (short) divu(m.l(h0 + 0x2b6), 0x2e) + 0x80);
+                drawObjects();
+            }
+            for (int d1 = 0xfa; d1 != 0; d1--) {
+                waitVbl();
+                if (((m.cia(0xbfe001) >>> (m.l(h0 + 0x700) & 7)) & 1) == 0) break;
+            }
+        }
+        m.w(h0 + 0x28c, 1);
+        m.w(h0 + 0x2a2, 1);
+        clearPanel();
+        m.w(h0 + 0x76c, -1);
+    }
+
+    /** {@code h0_ca4} : panneau d'arme effacé ({@code h3_404}, $19e octets). */
+    void clearPanel() {
+        for (int i = 0; i < 0x19e; i++) m.b(h3 + 0x404 + i, 0);
+    }
+
+    /** {@code h0_ab74} : vie suivante : SPEED et armes reviennent un ou deux crans en arrière selon le vaisseau. */
+    void respawnWeapons() {
+        int p = h0 + PLAYER;
+        m.w(p + 0x38, 1);
+        m.w(p + 0x20, 2);
+        int craft = m.l(p + 0x84);
+        if (craft == 0) m.w(p + 0x40, 1);
+        else if (craft == 1) { m.w(p + 0x38, m.w(p + 0x38) + 1); m.w(p + 0x20, m.w(p + 0x20) + 1); }
+        else { m.w(p + 0x38, m.w(p + 0x38) + 2); m.w(p + 0x20, m.w(p + 0x20) + 2); }
+        m.w(p + 0x24, 1);
+        m.w(p + 0x38, m.w(p + 0x20));
+        m.w(p + 0x30, 0);
+        int d0 = entryD0, d1 = entryD1;                                   // restes de registres
+        if (craft == 0) { d0 = 2; d1 = 1; }
+        if (craft == 1) { d0 = 2; d1 = 1; }
+        if (craft == 2) { d0 = 3; d1 = 1; }
+        lowerTo(d0, 0x730);
+        lowerTo(0, 0x734);
+        lowerTo(1, 0x73c);
+        lowerTo(1, 0x738);
+        lowerTo(2, 0x740);
+        lowerTo(1, 0x744);
+        lowerTo(1, 0x746);
+        short w = m.w(p + 0x5c);
+        if (w == 1) return;
+        if (w == 4 && m.w(p + 0x52) == 0) m.w(p + 0x5c, 3);
+        if (m.w(p + 0x5c) == 3 && m.w(p + 0x50) == 0) m.w(p + 0x5c, 2);
+        if (m.w(p + 0x5c) == 2 && m.w(p + 0x4c) == 0) m.w(p + 0x5c, 1);
+    }
+
+    /** {@code h0_acbe} : un cran de moins, sans descendre sous {@code min}. */
+    private void lowerTo(int min, int field) {
+        m.w(h0 + field, m.w(h0 + field) - 1);
+        if ((short) ((short) min - m.w(h0 + field)) < 0) return;
+        m.w(h0 + field, min);
+    }
+
+    /** d0 à l'entrée de la routine système en cours (reste de registres, voir {@link #entryD1}) */
+    public int entryD0;
+
     /** dernière branche non traduite rencontrée (outils de test) */
     public String untranslated;
 
@@ -2739,6 +2968,7 @@ public final class Level1 {
             case 0xa0d4 -> bossPartInit(obj, x, 0xa6de, 0x144, -0x16);
             case 0xa114 -> bossPartInit(obj, x, 0xa6de, 0x138, -0x11);
             case 0xa154 -> bossPartInit(obj, x, 0xa78e, 0x13c, -0xb);
+            case 0x1790 -> trailInit(obj);
             case 0x5d30 -> { picture(obj, 0x14a16); m.w(obj + 0x46, 0x10); }
             case 0x8c0c -> swarmInit(obj);
             case 0x99ee -> {                                             // canonnier de fin de niveau
