@@ -41,6 +41,7 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     maxHeapSize = '2g'
+    systemProperties System.properties.findAll { it.key.startsWith('px.') }
     testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat 'full' }
 }
 
@@ -50,6 +51,7 @@ tasks.register('coverage', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'px.tools.Coverage'
     maxHeapSize = '2g'
+    systemProperties System.properties.findAll { it.key.startsWith('px.') }
     args(project.findProperty('stage') ?: '0', project.findProperty('frames') ?: '8000',
          layout.buildDirectory.dir('disasm').get().asFile.absolutePath)
 }

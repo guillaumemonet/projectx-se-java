@@ -134,6 +134,7 @@ public final class Level1 {
                 case 0x47b8 -> shipAnimation();
                 case 0xb4e2 -> panelBlit();
                 case 0xb7d6 -> statusSprites();
+                case 0x181c -> collisions();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -587,6 +588,311 @@ public final class Level1 {
         d0 += 0xfc;
         m.w(ptrB + 6, d0);
         m.w(ptrB + 2, d0 >>> 16);
+    }
+
+    // ------------------------------------------------------------------ collisions
+
+    /** liste des boîtes de collision des objets ({@code h0_1a9e} : x1, x2, y1, y2, objet ; −1 à la fin) */
+    static final int BOXES = 0x1a9e;
+
+    /**
+     * {@code h0_181c} (boucle principale) : en jeu ({@code h0_2e0} &lt; 0), boîtes des objets, tirs du
+     * joueur contre les ennemis (deux listes de tirs), puis vaisseau contre ennemis, tirs et capsules.
+     */
+    void collisions() {
+        if (m.l(h0 + 0x2e0) >= 0) return;
+        buildBoxes();
+        shotsHit();
+        sideShotsHit();
+        playerHit();
+    }
+
+    /** {@code h0_19e4} : boîtes de chaque objet actif (liste +$c : largeur, hauteur, dx, dy ; mot &lt; 0 à la fin). */
+    void buildBoxes() {
+        int a6 = h0 + BOXES;
+        for (int i = 0; i < 16; i++) {
+            int obj = m.l(h0 + SLOTS + 4 * i);
+            if (obj == 0 || m.w(obj + 0x4e) < 0) continue;
+            int a2 = m.l(obj + 0xc);
+            do {
+                short x1 = (short) (m.w(obj + 0x1a) + m.w(a2 + 4));
+                m.w(a6, x1);
+                m.w(a6 + 2, x1 + m.w(a2));
+                short y1 = (short) (m.w(obj + 0x1c) + m.w(a2 + 6));
+                m.w(a6 + 4, y1);
+                m.w(a6 + 6, y1 + m.w(a2 + 2));
+                m.l(a6 + 8, obj);
+                a6 += 12;
+                a2 += 8;
+            } while (m.w(a2) >= 0);
+        }
+        m.w(a6, -1);
+    }
+
+    /** Recouvrement d'une boîte de la liste avec (x1..x2, y1..y2) : comparaisons signées 16 bits de l'original. */
+    private boolean overlaps(int box, short x1, short x2, short y1, short y2) {
+        short bx1 = m.w(box), bx2 = m.w(box + 2), by1 = m.w(box + 4), by2 = m.w(box + 6);
+        return (short) (bx2 - x1) >= 0 && (short) (bx1 - x2) < 0 && (short) (by2 - y1) >= 0 && (short) (by1 - y2) < 0;
+    }
+
+    /**
+     * {@code h0_18ea} : chaque tir du joueur (structures de sprite, liste {@code h0_1a5e} ou
+     * {@code h0_1a3a}) contre chaque ennemi (état &lt; 1) : routine de coup de l'ennemi (+8), puis le
+     * tir repart de sa position de départ.
+     */
+    void shotsHit() {
+        int a0 = h0 + (m.w(h0 + 0x750) == 4 ? 0x1a3a : 0x1a5e);
+        do {
+            int a1 = m.l(a0);
+            a0 += 4;
+            int a2 = m.l(m.l(m.l(a1 + 8) + 0x18));
+            r0 = (short) (m.w(a1) + m.w(a2 + 8));
+            r2 = (short) (m.w(a1 + 4) + m.w(a2 + 0xa));
+            r1 = (short) (r0 + m.w(a2 + 4));
+            r3 = (short) (r2 + m.w(a2 + 6));
+            for (int box = h0 + BOXES; m.w(box) >= 0; box += 12) {
+                if (!overlaps(box, r0, r1, r2, r3)) continue;
+                int obj = m.l(box + 8);
+                if ((short) (m.w(obj + 0x4e) - 1) >= 0) continue;
+                if (m.w(h0 + 0x750) != 4 && m.l(h0 + 0x44fc) - m.l(h0 + 0x704) < 0) continue;
+                hit(m.l(obj + 8), obj, a1, a0);
+                m.w(a1, m.w(a1 + 0x18));
+                m.w(a1 + 4, m.w(a1 + 0x1a));
+            }
+        } while (m.l(a0) != 0);
+    }
+
+    /** {@code h0_1986} : seconde liste de tirs ({@code h0_1a8a}, boîtes 16×16). */
+    void sideShotsHit() {
+        int a0 = h0 + 0x1a8a;
+        do {
+            int a1 = m.l(a0);
+            a0 += 4;
+            r0 = m.w(a1);
+            r2 = m.w(a1 + 4);
+            r1 = (short) (r0 + 0x10);
+            r3 = (short) (r2 + 0x10);
+            for (int box = h0 + BOXES; m.w(box) >= 0; box += 12) {
+                if (!overlaps(box, r0, r1, r2, r3)) continue;
+                int obj = m.l(box + 8);
+                int sprite = m.l(a1 + 8);
+                m.w(sprite, 0x1fe4);
+                hit(m.l(obj + 8), obj, a1, sprite);
+                m.w(a1, 0x1fe4);
+            }
+        } while (m.l(a0) != 0);
+    }
+
+    /**
+     * {@code h0_1838} : le vaisseau (boîte 16×8 décalée de (12, 8)) contre les objets : capsule
+     * (état 1) ramassée, tir ennemi (état 2) qui blesse, ennemi (état &lt; 1) qui fait trembler et blesse.
+     */
+    void playerHit() {
+        short x1 = (short) (m.w(h0 + PLAYER) + 4 + 8), y1 = (short) (m.w(h0 + PLAYER + 4) + 4 + 4);
+        short x2 = (short) (x1 + 0x10), y2 = (short) (y1 + 8);
+        for (int box = h0 + BOXES; m.w(box) >= 0; box += 12) {
+            if (!overlaps(box, x1, x2, y1, y2)) continue;
+            int obj = m.l(box + 8);
+            if ((short) (m.w(obj + 0x4e) - 1) < 0) {
+                m.w(h0 + 0x754, -1);
+                if (m.w(h0 + 0x74a) != 0 || m.w(h0 + 0x2ce) != 0) return;
+                m.w(h0 + 0x758, m.w(h0 + 0x758) - 1);
+                if (m.w(h0 + 0x758) >= 0) return;
+                m.w(h0 + 0x75c, 1);
+                return;
+            }
+            if (m.w(obj + 0x4e) == 1) pickUp(obj, h0 + PLAYER);
+            else shotHitsPlayer(obj);
+        }
+    }
+
+    /** {@code h0_5874} : tir ennemi sur le vaisseau : bouclier −$44 ; le tir disparaît. */
+    void shotHitsPlayer(int obj) {
+        if (m.w(h0 + 0x74a) != 0 || m.w(h0 + 0x2ce) != 0) return;
+        m.w(h0 + 0x758, m.w(h0 + 0x758) - 0x44);
+        if (m.w(h0 + 0x758) < 0) m.w(h0 + 0x75c, 1);
+        removeKeepCount(obj);
+    }
+
+    /** {@code h0_4d0c} : capsule ramassée par le vaisseau : son 1, l'arme monte d'un cran. */
+    void pickUp(int obj, int by) {
+        if (by != h0 + PLAYER) return;
+        sound(1, 0);
+        m.w(h0 + 0x4d38, m.w(h0 + 0x4d38) - 1);
+        removeNoCount(obj);
+        int p = h0 + PLAYER;
+        if (m.w(p + 0x30) == 9) return;                                   // h0_4020
+        m.w(p + 0x30, m.w(p + 0x30) + 1);
+        weaponPanel();
+        if (m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_404e (mode arcade)");
+    }
+
+    /**
+     * Routine de coup d'un objet (champ +8), appelée quand un tir du joueur le touche : a5 = objet,
+     * a1 = tir, a0 = selon l'appelant.
+     */
+    /**
+     * Registres d0-d3 (mots bas) de l'original pendant les collisions : ils tiennent la boîte du tir,
+     * et les routines de coup les modifient, si bien qu'après un premier coup un tir ne touche en
+     * général plus rien pendant ce passage (comportement d'origine, reproduit).
+     */
+    short r0, r1, r2, r3;
+
+    void hit(int routine, int obj, int shot, int a0) {
+        switch (routine - h0) {
+            case 0x94 -> { }
+            case 0x7f12, 0x7f70 -> { flash(obj); int p = m.l(obj + 0x50); if (p != 0) m.w(m.l(p + 0x1e) + 4, -1); simpleHit(obj, shot); }
+            case 0x7fa0 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4dec, h0 + 0x626c); r0 = (short) (h0 + 0x626c); } }
+            case 0x7fd2 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4dec, h0 + 0x6714); r0 = (short) (h0 + 0x6714); } }
+            case 0x8004 -> { flash(obj); simpleHit(obj, shot); }
+            case 0x801a -> { r0 = 0x10; r2 = 0; sound(0x10, 0); }
+            case 0x802c -> gunshipHit(obj, shot);
+            case 0x827c -> { flash(obj); debrisHit(obj, shot, 0x10, 4); }
+            case 0x8296 -> { flash(obj); debrisHit(obj, shot, 0, 3); }
+            case 0x82b0 -> { flash(obj); debrisHit(obj, shot, 6, 2); }
+            case 0x82ca -> { flash(obj); debrisHit(obj, shot, 8, 1); }
+            case 0x82e4 -> bossHit(shot);
+            case 0x4d0c -> pickUp(obj, shot);
+            default -> throw new Untranslated(String.format("coup h0_%x", routine - h0));
+        }
+    }
+
+    /** {@code h0_5b18} appelé avec d0 = d1 = 0. */
+    int simpleHit(int obj, int shot) {
+        r0 = 0;
+        r1 = 0;
+        return damage(obj, shot, 0, 0, 0, false);
+    }
+
+    /** {@code h0_5b92} appelé avec d0 = 0, d1 = dy, d2 = nombre d'éclats. */
+    int debrisHit(int obj, int shot, int dy, int pieces) {
+        r0 = 0;
+        r1 = (short) dy;
+        r2 = (short) pieces;
+        return damage(obj, shot, 0, dy, pieces, true);
+    }
+
+    /** {@code h0_d760} : l'objet clignote (entrée d'affichage +4). */
+    void flash(int obj) {
+        m.w(m.l(obj + 0x1e) + 4, -1);
+    }
+
+    /** Dégâts d'un tir : +$14 du tir, ×4 pour le PLASMA chargé (image $c65c-$c6ec, au-delà de $3e80). */
+    private int shotDamage(int shot) {
+        short d3 = m.w(shot + 0x14);
+        int a4 = m.l(shot + 8);
+        int anim = m.l(a4 + 0xa);
+        if (anim - (h0 + 0xc65c) >= 0 && Integer.compareUnsigned(anim, h0 + 0xc6ec) <= 0
+                && (short) (m.w(a4 + 0x1c) - 0x3e80) >= 0) d3 = (short) (d3 * 4);
+        return d3;
+    }
+
+    /**
+     * {@code h0_5b18} / {@code h0_5b92} : l'objet perd la vie du tir ; touché : son +$18 ; détruit :
+     * bruit d'explosion, explosion décalée de (dx, dy), +100 points ({@code h0_5c0e}) ou, avec
+     * débris ({@code h0_5b92}), {@code pieces} éclats et +400 points ({@code h0_5c66}).
+     * Renvoie −1 ($ffff) si l'objet est détruit, 0 sinon.
+     */
+    int damage(int obj, int shot, int dx, int dy, int pieces, boolean debris) {
+        if (m.w(obj + 0x4e) != 0) return r0;
+        r3 = (short) shotDamage(shot);
+        m.w(obj + 0x10, m.w(obj + 0x10) - r3);
+        if (m.w(obj + 0x10) >= 0) {
+            int voice = m.w(h0 + 0x5b90) != 0 ? 0 : 1;
+            sound(m.w(obj + 0x18), voice);
+            r2 = (short) voice;
+            r0 = 0;
+            return 0;
+        }
+        r0 = (short) 0xffff;
+        if (debris) {
+            sound(0x14, 1);
+        } else {
+            m.w(h0 + 0x5b8e, ~m.w(h0 + 0x5b8e));
+            int n = m.w(h0 + 0x5b8e) != 0 ? 0x13 : 0x12;
+            m.w(h0 + 0x5b90, ~m.w(h0 + 0x5b90));
+            sound(n, m.w(h0 + 0x5b90) != 0 ? 1 : 0);
+        }
+        m.w(obj + 0x4e, -1);
+        m.l(obj + 0x4a, 0);
+        m.w(obj + 0x14, 0);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + dx);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + dy);
+        m.w(obj + 0x46, 0x10);
+        m.l(obj, h0 + 0x5c4e);
+        picture(obj, 0x14a16);
+        if (!debris) {
+            m.l(h0 + 0x764, m.l(h0 + 0x764) + 0x64);
+            return 0xffff;
+        }
+        m.w(h0 + 0x5d44, 0xfff8);
+        if (pieces == 1) m.w(h0 + 0x5d44, 0);
+        short x = m.w(obj + 0x1a), y = m.w(obj + 0x1c);
+        m.custom(0x9a, 0x4000);
+        for (int i = (short) pieces; ; ) {
+            x += 0x1c;
+            short saved = m.w(h0 + MAX_OBJECTS);
+            m.w(h0 + MAX_OBJECTS, 0x10);                                      // h0_4e14
+            int piece = create(x, y, h0 + 0x5d48, 0);
+            m.w(h0 + MAX_OBJECTS, saved);
+            if (piece >= 0) {
+                m.w(h0 + 0x5d44, -m.w(h0 + 0x5d44));
+                m.w(piece + 0x14, m.w(h0 + 0x5d44));
+            }
+            i = (short) (i - 1);
+            if (i == 0) break;
+        }
+        m.custom(0x9a, 0xc000);
+        m.l(h0 + 0x764, m.l(h0 + 0x764) + 0x190);
+        return 0xffff;
+    }
+
+    /** {@code h0_802c} : le canonnier n'est touché que de face ; détruit : il devient une épave, +5000. */
+    void gunshipHit(int obj, int shot) {
+        short d0 = (short) (m.w(obj + 0x1a) + 8);
+        r0 = d0;
+        r1 = m.w(shot);
+        if ((short) (m.w(shot) - d0) < 0) return;
+        m.w(h0 + 0x8278, m.w(obj + 0x1a));
+        m.w(h0 + 0x827a, m.w(obj + 0x1c));
+        flash(obj);
+        if (m.w(obj + 0x4e) != 0) return;
+        r3 = (short) shotDamage(shot);
+        m.w(obj + 0x10, m.w(obj + 0x10) - r3);
+        if (m.w(obj + 0x10) >= 0) return;
+        r0 = 0x12;
+        r2 = 0;
+        m.w(obj + 0x10, 0x7d00);
+        m.l(obj + 8, h0 + 0x171a);
+        m.l(obj + 0xc, h0 + 0x7e14);
+        m.l(obj + 0x4a, 0);
+        m.w(obj + 0x4e, 1);
+        m.l(obj, h0 + 0x810a);
+        m.l(m.l(obj + 0x1e) + 0xa, h0 + 0xf13e);
+        m.w(h0 + 0x2ee, 0);
+        m.l(h0 + 0x764, m.l(h0 + 0x764) + 0x1388);
+        m.l(h0 + 0x8234, h0 + 0x8238);
+        m.w(h0 + MAX_OBJECTS, 0xf);
+        m.l(h0 + 0x84b8, h0 + 0x84bc);
+        m.w(h0 + 0x2ee, 0);
+        sound(0x12, 0);
+    }
+
+    /** {@code h0_82e4} : cœur du boss touché : les trois parties prennent les dégâts ; une détruite, tout explose. */
+    void bossHit(int shot) {
+        int[] parts = {BOSS_TOP, BOSS_CORE, BOSS_BOTTOM};
+        for (int p : parts) if (m.l(h0 + p) == 0) return;
+        for (int p : parts) flash(m.l(h0 + p));
+        for (int p : parts) debrisHit(m.l(h0 + p), shot, 0xa, 1);
+        boolean any = false;
+        for (int p : parts) if (m.w(m.l(h0 + p) + 0x4e) != 0) { any = true; break; }
+        if (!any) return;
+        for (int p : parts) {
+            int part = m.l(h0 + p);
+            m.w(part + 0x10, 0xf830);
+            debrisHit(part, shot, 0xa, 1);
+        }
+        m.l(h0 + 0x4dec, h0 + 0x64f6);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
