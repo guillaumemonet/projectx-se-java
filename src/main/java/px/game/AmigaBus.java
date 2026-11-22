@@ -24,6 +24,16 @@ public final class AmigaBus implements Bus {
 
     // état matériel simulé
     int intena, intreq;
+    /**
+     * CIA-A PRA, sorties : bit 0 OVL, bit 1 LED d'alimentation. LED allumée (bit à 0) = filtre audio
+     * passe-bas de l'Amiga en service (le niveau 4 l'allume sous l'eau).
+     */
+    int ciaPraOut = 0x03;
+
+    /** Filtre audio « LED » en service. */
+    public boolean audioFilter() {
+        return (ciaPraOut & 2) == 0;
+    }
     /** trame longue (LOF) : alterne à chaque trame quand l'affichage est entrelacé */
     public boolean longFrame = true;
     /** vrai si la dernière image affichée était entrelacée (BPLCON0 bit 2 programmé par le Copper) */
@@ -85,6 +95,7 @@ public final class AmigaBus implements Bus {
         addr &= 0xffffff;
         if (addr < RAM_SIZE) { if (watch >= 0) watched(addr, 1, "cpu"); if (ramWrite != null) ramWrite.accept(addr); ram[addr] = (byte) value; return; }
         if ((addr & 0xfff000) == 0xdff000) { if (customWrite != null) customWrite.accept(addr & 0x1fe, (value & 0xff) * 0x101); writeCustom(addr & 0x1fe, (value & 0xff) * 0x101); return; }
+        if (addr == 0xbfe001) { ciaPraOut = value & 0x03; return; }
         if (traceUnknown && (addr & 0xff0000) != 0xbf0000 && traces++ < 12) System.err.printf("[bus] écriture $%06x (pc $%06x)%n", addr, pcSupplier.getAsInt());
     }
 
@@ -188,7 +199,7 @@ public final class AmigaBus implements Bus {
             return r;
         }
         if (addr == 0xbfe001) {                  // PRA : bit 7 = tir manette 2, bit 6 = bouton souris (0 = appuyé)
-            return (fire ? 0 : 0x80) | 0x40 | 0x3f;
+            return (fire ? 0 : 0x80) | 0x40 | 0x3c | ciaPraOut;
         }
         return 0xff;
     }

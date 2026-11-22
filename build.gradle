@@ -168,3 +168,10 @@ tasks.register('disLoader', JavaExec) {
     mainClass = 'px.tools.DisLoader'
     args((project.findProperty('at') ?: 'ea4 60').split(' '))
 }
+
+tasks.register('scanFilter', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.ScanFilter'
+    args((project.findProperty('run') ?: '').split(' ').findAll { it })
+}

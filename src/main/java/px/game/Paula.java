@@ -12,7 +12,9 @@ package px.game;
  *   <li>à la fin de chaque bloc de LEN mots, elle recharge LC/LEN (éventuellement modifiés) et lève
  *       de nouveau l'interruption ;</li>
  *   <li>période (horloge PAL 3 546 895 Hz / période), volume 0..64 ;</li>
- *   <li>voies 0 et 3 à gauche, 1 et 2 à droite, tenue d'ordre zéro comme le vrai circuit.</li>
+ *   <li>voies 0 et 3 à gauche, 1 et 2 à droite, tenue d'ordre zéro comme le vrai circuit ;</li>
+ *   <li>filtre « LED » (CIA-A PRA bit 1 à 0) : passe-bas de Butterworth à 2 pôles, 3 275 Hz, comme
+ *       sur l'A500 (le niveau 4 l'allume sous l'eau, ce qui assourdit sons et musique).</li>
  * </ul>
  */
 public final class Paula {
@@ -26,6 +28,31 @@ public final class Paula {
     private final int[] current = new int[4];      // octet en cours de lecture (signé)
     private final boolean[] on = new boolean[4];
     private final boolean[] odd = new boolean[4];  // 2e octet du mot
+
+    /** filtres toujours alimentés, pour basculer sans claquement */
+    private final LowPass filterL = new LowPass(), filterR = new LowPass();
+
+    /** Passe-bas de Butterworth à 2 pôles (biquad), fréquence de coupure du filtre LED de l'A500. */
+    private static final class LowPass {
+        private static final double B0, B1, B2, A1, A2;
+        static {
+            double w = Math.tan(Math.PI * 3275.0 / RATE), q = Math.sqrt(2);
+            double n = 1 / (1 + q * w + w * w);
+            B0 = w * w * n;
+            B1 = 2 * B0;
+            B2 = B0;
+            A1 = 2 * (w * w - 1) * n;
+            A2 = (1 - q * w + w * w) * n;
+        }
+        private double x1, x2, y1, y2;
+
+        double next(double x) {
+            double y = B0 * x + B1 * x1 + B2 * x2 - A1 * y1 - A2 * y2;
+            x2 = x1; x1 = x;
+            y2 = y1; y1 = y;
+            return y;
+        }
+    }
 
     Paula(AmigaBus bus) {
         this.bus = bus;
@@ -90,6 +117,8 @@ public final class Paula {
                 int s = current[ch] * vol;
                 if (ch == 0 || ch == 3) l += s; else r += s;
             }
+            double fl = filterL.next(l), fr = filterR.next(r);
+            if (bus.audioFilter()) { l = (int) fl; r = (int) fr; }
             out[offset + 2 * i] = (short) Math.max(-32768, Math.min(32767, l * 2));
             out[offset + 2 * i + 1] = (short) Math.max(-32768, Math.min(32767, r * 2));
         }

@@ -212,7 +212,7 @@ src/main/java/px/
 │   ├── AmigaBus           RAM 2 Mo, registres des puces, CIA (clavier, tir), faisceau vidéo
 │   ├── AmigaDisplay       Copper, plans (lowres/hires/entrelacé, double playfield, EHB), sprites
 │   ├── Blitter            canaux A-D, décalages, masques, minterms, remplissage, BZERO
-│   ├── Paula              4 voies audio DMA, interruptions audio
+│   ├── Paula              4 voies audio DMA, interruptions audio, filtre « LED » (sous l'eau au niveau 4)
 │   ├── OriginalLevel      exécution d'un programme d'origine, trame par trame
 │   ├── Campaign           enchaînement des étapes avec la mémoire du chargeur
 │   └── Hiscores           table des scores (mémoire du chargeur ↔ JSON)
