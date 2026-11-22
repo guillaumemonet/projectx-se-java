@@ -2965,7 +2965,8 @@ public final class Level1 {
         enemyReset();
         unpack(h0 + 0x18176, h3 + 0x6c22);                                // h0_b3c4
         buildMask();
-        frameWait.accept(UNPACK_FRAMES);
+        frameWait.accept(UNPACK_FRAMES + unpackLate);
+        unpackLate = 0;
         m.l(h0 + 0x2e0, -1);
         m.w(h0 + 0x29c, 0); m.w(h0 + 0x173e, 0); m.w(h0 + 0x4b60, 0); m.w(h0 + 0x2a2, 0);
         for (int i = 0; i < 0x28; i++) m.b(h0 + 0x42504 + i, 0);
@@ -2999,6 +3000,11 @@ public final class Level1 {
 
     /** durées sur le 68000 des longues routines de la reprise (mesurées), rendues par le moteur */
     static final int UNPACK_FRAMES = 11, SCROLL_INIT_FRAMES = 1;
+    /**
+     * trame de plus pour le décompactage du premier démarrage : il commence alors au milieu d'une
+     * trame (après {@code h0_d0c6}), non au début, et finit donc une trame plus tard
+     */
+    private int unpackLate;
 
     /** {@code h0_d39e} : vaisseau au point de départ, compteurs remis à zéro. */
     void playerReset(int a0) {
@@ -3303,6 +3309,258 @@ public final class Level1 {
             if (((m.cia(0xbfe001) >>> (m.l(h0 + 0x700) & 7)) & 1) == 0) break;
         }
         m.w(h0 + 0x29c, 1);
+    }
+
+    // ------------------------------------------------------------------ démarrage et sortie du niveau
+
+    /** Attente « ligne 256 » ({@code h0_96} : VHPOSR à $ff puis à 0), fournie par le moteur. */
+    public Runnable lineWait = () -> { throw new Untranslated("attente du faisceau hors moteur"); };
+
+    /** Graine du hasard imposée (outils de test : celle de l'original) ; null : lue au faisceau. */
+    public Runnable seedOverride;
+
+    /**
+     * {@code h0_0}-{@code h0_20} : démarrage du niveau : paramètres du chargeur ({@code a0} = bloc),
+     * carte, interruptions, attentes, tables d'affichage, étoiles, graine du hasard, puis la reprise
+     * commune ({@code h0_26}). Renvoie comme {@link #afterMainLoop} : {@link #RESTART} pour entrer
+     * dans la boucle principale, sinon l'adresse h0 de sortie.
+     */
+    public int levelEntry(int block) {
+        loaderParams(block);
+        m.customL(0x100, 0x200);                                          // h0_15c30
+        m.customL(0x180, 0);
+        m.customL(0x184, 0);
+        if (m.w(h0 + 0xce) == 0) throw new Untranslated("h0_15c56 (lancé hors chargeur)");
+        mapBody(h0 + 0x4252c);
+        m.custom(0x9a, 0x4000);                                           // h2_80 : VBL du niveau
+        m.custom(0x9c, 0x7fff);
+        m.l(h2 + 0xb6, m.l(0x6c));
+        m.l(0x6c, h2 + 0x162);
+        m.custom(0x9a, 0x8030);
+        m.custom(0x9a, 0xc000);
+        waitFrames50();
+        m.custom(0x34, 0xff01);                                           // h0_1fa8 : POTGO
+        m.custom(0x34, 0xff01);
+        waitFrames50();
+        bobTables();                                                      // h0_ae22
+        frameWait.accept(1);                                              // ~0,8 trame sur le 68000
+        starPointers();
+        starsInit();
+        m.l(h0 + 0x44fc, 0x10);                                           // h0_44dc
+        if (m.w(h0 + 0x2f0) != 0) m.l(h0 + 0x44fc, 0x4c4b400);
+        if (seedOverride != null) seedOverride.run();
+        else {
+            int v1 = m.uw(0xdff006) >>> 8, v2 = m.uw(0xdff006) >>> 8;
+            int d0 = ((v1 << 2) & ~0xff) | v2;
+            m.l(h0 + 0x36ee, d0);
+            m.l(h0 + 0x36f2, d0);
+        }
+        tilePointers();
+        m.w(h0 + 0x2e4, 0);
+        m.w(h0 + 0x2e6, 0);
+        m.w(h0 + 0x2e8, 0);
+        // h0_26
+        unpackLate = 1;
+        choosePlayer();
+        if (m.w(h0 + 0x774) != 0) return 0x70;
+        int d1 = levelRestart();
+        m.w(h0 + 0x2ca, 0);
+        shotSettings(h0 + PLAYER, d1);
+        getReady();
+        weaponColours(h0 + PLAYER);
+        return RESTART;
+    }
+
+    /** {@code h0_96} : couleur 0 noire, 50 attentes du faisceau, interruptions ouvertes. */
+    private void waitFrames50() {
+        m.custom(0x180, 0);
+        for (int i = 0; i < 0x32; i++) lineWait.run();
+        m.custom(0x9a, 0x8030);
+        m.custom(0x9a, 0xc000);
+    }
+
+    /** {@code h0_ad82} : paramètres du bloc du chargeur, structures des deux joueurs. */
+    private void loaderParams(int a0) {
+        if (m.l(a0 + 0xc) != 0 || m.w(h0 + 0xce) == 0) throw new Untranslated("h0_ad24 (démo)");
+        m.l(h0 + 0x270, a0);
+        m.w(h0 + 0xd0, m.l(a0 + 8));
+        m.w(h0 + 0x2f0, m.l(a0 + 0x10));
+        m.l(h0 + 0x2d0, m.l(a0 + 0x14));
+        m.l(h0 + 0x2d8, m.l(a0 + 0xc));
+        m.l(h0 + 0x2d4, m.l(a0 + 0x18));
+        copyLongs(m.l(a0), h0 + 0x2f4, 0x80);
+        copyLongs(m.l(a0 + 4), h0 + 0x4f4, 0x80);
+        m.w(h0 + 0x370, 0);
+        m.w(h0 + 0x570, 0);
+        m.l(h0 + 0x374, 0);
+        m.l(h0 + 0x574, 0);
+    }
+
+    /** {@code h0_15bbc} : le corps de la carte (« BODY ») ramené au début du fichier de carte. */
+    private void mapBody(int a0) {
+        int a1 = a0;
+        for (int n = 0x800; n > 0; n--) {
+            int v = m.l(a0);
+            a0 += 4;
+            if (v == 0x424f4459) {
+                int longs = m.l(a0) >>> 2;
+                a0 += 4;
+                for (int i = 0; i < longs; i++, a0 += 4, a1 += 4) m.l(a1, m.l(a0));
+                return;
+            }
+        }
+        throw new Untranslated("h0_15bd0 (carte sans BODY)");
+    }
+
+    /** {@code h0_d0c6} : tables des bobs (images, masques au blitter), décor, liste d'affichage. */
+    private void bobTables() {
+        bobDescriptors(h0 + 0x148d2, h0 + 0x14956, h2 + 0x58ac, h2 + 0x8aac, 0x28, 0xa00);
+        int list = h0 + 0x148d2;                                          // h0_d7fa
+        do { bobFrame(m.l(list), 0x2e); list += 8; } while (m.l(list) >= 0);
+        mask(h2 + 0x58ac, h2 + 0x8aac, 5, 0x140, 0x40);
+        bobDescriptors(h0 + 0x116ae, h0 + 0xe8fe, h3 + 0x6c22, h3 + 0x5a2, 0x28, 0x5000);
+        bobDescriptors(h0 + 0x131c6, h0 + 0x11ada, h2 + 0x152c, h3 + 0x55a2, 0x28, 0x1680);
+        for (int i = 0; i < 0x1680; i += 4) m.l(h3 + 0x55a2 + i, 0);
+        buildMask();
+        mask(h2 + 0x152c, h3 + 0x55a2, 3, 0x140, 0x90);
+        displayList(h0 + 0xddc8, 0x2e);
+    }
+
+    /** {@code h0_d770} : descripteurs d'images (position, taille, plans, masque) depuis une table de mots. */
+    private void bobDescriptors(int a0, int a1, int a2, int a3, int d0, int d1) {
+        do {
+            int a5 = m.l(a0);
+            m.w(a5, m.w(a1));
+            m.w(a5 + 2, m.w(a1 + 2));
+            m.w(a5 + 4, m.w(a1 + 4) + 0x10);
+            m.w(a5 + 6, m.w(a1 + 6));
+            m.w(a5 + 8, m.w(a1 + 8));
+            m.w(a5 + 0xa, m.w(a1 + 0xa));
+            a1 += 12;
+            m.l(a5 + 0x10, a2);
+            m.l(a5 + 0xc, a3);
+            m.w(a5 + 0x14, d0);
+            m.l(a5 + 0x16, d1);
+            a0 += 8;
+        } while (m.l(a0) >= 0);
+    }
+
+    /** {@code h0_d806} : paramètres de blit d'une image (modulos, taille, adresses image et masque). */
+    private void bobFrame(int a3, int d0) {
+        int d7 = m.uw(a3 + 4) >>> 3;
+        int d6 = d7;
+        m.w(a3 + 0x22, (short) d0 - (short) d7);
+        m.w(a3 + 0x20, m.w(a3 + 0x14) - (short) d6);
+        d6 = (d6 & 0xffff) >>> 1;
+        m.w(a3 + 0x1a, ((m.uw(a3 + 6) << 6) + d6) & 0xffff);
+        int prod = m.uw(a3 + 2) * m.uw(a3 + 0x14);
+        int off = (short) (m.uw(a3) >>> 3);
+        prod += off;
+        m.l(a3 + 0x24, prod + m.l(a3 + 0xc));
+        m.l(a3 + 0x1c, prod + m.l(a3 + 0x10));
+    }
+
+    /** {@code h0_d864} : masque : OU des {@code planes} plans au blitter. */
+    private void mask(int a0, int a1, int planes, int width, int height) {
+        m.custom(0x96, 0x8400);
+        m.customL(0x44, -1);
+        m.customL(0x40, 0xdfc0000);
+        int d3 = ((width & 0xffff) >>> 3) * (height & 0xffff);
+        int size = ((height << 6) + (width >>> 4)) & 0xffff;
+        m.customL(0x62, 0);
+        m.custom(0x66, 0);
+        for (int p = 0; p < (planes & 0xff); p++, a0 += d3) {
+            m.customL(0x50, a0);
+            m.customL(0x4c, a1);
+            m.customL(0x54, a1);
+            m.custom(0x58, size);
+        }
+        m.custom(0x96, 0x400);
+    }
+
+    /** {@code h0_d7a8} : table des lignes ($2e octets) et entrées d'affichage prêtes (doubles). */
+    private void displayList(int a0, int d0) {
+        int d3 = 0;
+        for (int i = 0; i < 0x140; i++) {
+            m.w(h0 + 0xd4c0 + 2 * i, d3);
+            d3 = (d3 + d0) & 0xffff;
+        }
+        a0 += 4;
+        do {
+            int a1 = m.l(a0);
+            m.w(a1 + 0x16, 0);
+            int anim = m.l(a1 + 0xa);
+            m.l(a1 + 0x18, anim);
+            m.w(a1 + 0x1c, m.w(anim + 6));
+            for (int i = 0; i < 0x32; i += 2) m.w(a1 + 0x32 + i, m.w(a1 + i));
+            m.w(a1 + 0x1c, m.w(m.l(a1 + 0xa) + 6));
+            int a2 = m.l(a1 + 0xa);
+            do { bobFrame(m.l(a2), d0); a2 += 8; } while (m.l(a2) >= 0);
+            a0 += 4;
+        } while (m.l(a0) != 0);
+    }
+
+    /** {@code h0_14f16} : pointeurs des sprites d'étoiles dans la liste Copper. */
+    private void starPointers() {
+        int d0 = h2 + 0x22064;
+        m.w(h2 + 0x23ae0, d0);
+        m.w(h2 + 0x23adc, d0 >>> 16);
+        d0 = h2 + 0x22044;
+        m.w(h2 + 0x23af0, d0);
+        m.w(h2 + 0x23aec, d0 >>> 16);
+    }
+
+    /** {@code h0_14e38} : étoiles : trois sprites par bande de 2 lignes, x tirés d'une table. */
+    private void starsInit() {
+        int a0 = h2 + 0x22064, a1 = h2 + 0x23644;
+        int d1 = m.uw(h0 + 0x14e30), d2 = (d1 + 0x100) & 0xffff;
+        int n = ((m.l(h0 + 0x14e32) - 3) & 0xffff) + 1;
+        int[] pat = {0x80000000, 0x8000, 0x80008000};
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < 3; k++) {
+                d1 = (d1 & 0xff00) | m.u8(a1++);
+                m.w(a0, d1); m.w(a0 + 2, d2); m.l(a0 + 4, pat[k]);
+                a0 += 8;
+                d1 = (d1 + 0x200) & 0xffff;
+                d2 = (d2 + 0x200) & 0xffff;
+            }
+        }
+        d1 = 0x800;
+        d2 = 0x900 | 0xf;
+        for (int k = 0; k < 3; k++) {
+            d1 = (d1 & 0xff00) | m.u8(a1++);
+            m.w(a0, d1); m.w(a0 + 2, d2); m.l(a0 + 4, pat[k]);
+            a0 += 8;
+            if (k < 2) { d1 = (d1 + 0x800) & 0xffff; d2 = (d2 + 0x800) & 0xffff; }
+        }
+    }
+
+    /** {@code h0_14faa} : table des cases ({@code h1_0}) : 32 × 20 pointeurs dans la planche de cases. */
+    private void tilePointers() {
+        int a0 = h1, d2 = h0 + 0x2948c;
+        for (int row = 0; row < 0x20; row++) {
+            for (int col = 0; col < 0x14; col++, a0 += 4, d2 += 2) m.l(a0, d2);
+            d2 += 0x258;
+        }
+    }
+
+    /**
+     * Sortie du niveau ({@code h0_6a} : fin de partie ; {@code h0_70} : niveau fini ou abandon) :
+     * musique coupée, VBL du chargeur rendue, joueurs rendus au chargeur. Renvoie d7 (touche).
+     */
+    public int levelExit(int at) {
+        if (at == 0x6a) levelReset();
+        musicStop();
+        m.w(h0 + 0x286, 0);                                               // h0_14fd6
+        for (int r : new int[]{0xa8, 0xb8, 0xc8, 0xd8}) m.custom(r, 0);
+        m.custom(0x96, 0xf);
+        if (m.w(h0 + 0xce) == 0) throw new Untranslated("h2_c6 (hors chargeur)");
+        m.custom(0x9a, 0x10);                                             // h2_136
+        m.l(0x6c, m.l(h2 + 0xb6));
+        int a0 = m.l(h0 + 0x270);                                         // h0_ace0
+        copyLongs(h0 + 0x2f4, m.l(a0), 0x80);
+        copyLongs(h0 + 0x4f4, m.l(a0 + 4), 0x80);
+        return m.u8(h0 + 0x27c);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */

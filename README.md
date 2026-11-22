@@ -104,7 +104,7 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
 ./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
 ./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
-./gradlew run -Ppx.java            # niveau 1 joué par le moteur Java réécrit (sans 68000 après le démarrage)
+./gradlew run -Ppx.java            # niveau 1 joué par le moteur Java réécrit (sans 68000, du démarrage à la sortie)
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
@@ -329,6 +329,7 @@ l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le déco
 | Objets du niveau 1 : création, tirs ennemis visés, trajectoires, explosions et capsules de bonus, canonnier, épave, boss ; hasard ; bruitages | 33 routines d'objets (`h0_4e2e`, `h0_5658`, `h0_365c`, `h0_2514`…) | `l1.Level1` sur `Mem` | 76 699 appels identiques, octet pour octet (niveau complet) |
 | Colonnes de carte (cases recopiées dans les écrans), répartiteur des 64 codes d'apparition, initialisation des ennemis, fin de niveau, voix digitalisées, éclair de couleurs | `h0_5e82`, `h0_60d6`, `h0_2244`, `h0_15362`… | `l1.Level1` | 30 771 appels identiques (niveau complet) |
 | Trame complète : objets, défilement, manette, vaisseau, collisions, armes (canons, tirs latéraux, PLASMA chargé, rayon, missiles, lasers), améliorations, score, barre d'état, affichage des objets au blitter, musique, bruitages, voix, clavier, fondus, fin de niveau | les 39 routines de la boucle principale, du Copper et du VBL | `l1.Level1`, `Blitter` | identiques, blits compris, sur 5 parties complètes (3 vaisseaux, toutes les améliorations, tir manuel) |
+| Niveau 1 entier : démarrage (paramètres du chargeur, tables des bobs, étoiles, attentes du faisceau), interruptions Copper/VBL/audio, mort et reprise, fin de niveau, sortie vers le chargeur | `h0_0`…`h0_94`, `h0_904`, `h0_ae8a`, `h2_162`, `h0_20e2` | `l1.Level1Runner` | 100 % des trames en Java, état identique au 68000 à chaque attente de VBL (3 parties complètes, 25 500 trames) |
 
 ## Données du jeu et mentions
 

@@ -28,10 +28,12 @@ class RunnerTest {
             jav.setInvincible(true);
         }
         Level1Runner runner = new Level1Runner(jav);
+        int h0r = ref.base[0], h0j = jav.base[0];
+        // la graine du hasard vient du faisceau (VHPOSR) : on reprend celle de l'original
+        runner.seedOverride(() -> System.arraycopy(ref.bus.ram, h0r + 0x36ee, jav.bus.ram, h0j + 0x36ee, 8));
         Coverage.AutoPlayer p1 = new Coverage.AutoPlayer(ref, 1, 2, 3, 4, 5, 6, 7, 8, 9);
         Coverage.AutoPlayer p2 = new Coverage.AutoPlayer(jav, 1, 2, 3, 4, 5, 6, 7, 8, 9);
         int frames = Integer.getInteger("px.parityFrames", 32000);
-        int h0r = ref.base[0], h0j = jav.base[0];
         int[][] watch = {{0x2a4, 2}, {0x6f4, 8}, {0x764, 4}, {0x14d88, 4}, {0x502c, 0x580}, {0x4fec, 0x40}};
         String first = null;
         int compared = 0;
@@ -73,6 +75,12 @@ class RunnerTest {
         }
         System.out.println("[moteur] " + f + " trames ; " + runner.summary());
         System.out.println("[moteur] trames comparées (au repos) : " + compared + " ; première différence : " + first);
+        if (ref.finished || jav.finished) {
+            System.out.println("[moteur] sortie : original " + ref.finished + " d7=" + (ref.cpu.d[7] & 0xff)
+                    + ", java " + jav.finished + " d7=" + (jav.cpu.d[7] & 0xff));
+            if (first == null && (ref.finished != jav.finished || (ref.cpu.d[7] & 0xff) != (jav.cpu.d[7] & 0xff)))
+                first = "trame " + f + " : sortie du niveau différente";
+        }
         assertTrue(runner.javaFrames > f / 2, "le moteur Java doit jouer la plupart des trames");
         assertEquals(null, first);
     }
