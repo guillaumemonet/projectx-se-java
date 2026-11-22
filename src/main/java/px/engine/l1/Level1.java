@@ -147,6 +147,7 @@ public final class Level1 {
                 case 0x2bb8 -> music();
                 case 0x2c92 -> musicNotes();
                 case 0xd490 -> drawObjects();
+                case 0x381a -> activateUpgrade();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -2086,6 +2087,241 @@ public final class Level1 {
         m.w(a2 + 2, m.w(a2 + 2) + 0x16);
         m.w(a2, m.w(a2) + 4);
         fire &= 0xffff0000;
+    }
+
+    // ------------------------------------------------------------------ barre d'améliorations
+
+    /**
+     * {@code h0_381a} (touche Espace) : active l'amélioration désignée par le curseur (+$30) : 1 SPEED,
+     * 2 GUNS, 3 charge (+$40), 4 SIDE (+$44), 5 BUILD (+$48), 6 PLASMA, 7 MAGMA, 8 rayon, 9 bouclier ;
+     * chacune plafonnée par la table du vaisseau ({@code h0_8f4}…) ; annonce, image « MAX » au plafond.
+     */
+    void activateUpgrade() {
+        int p = h0 + PLAYER;
+        int a6, d5, d6, d7, cap;
+        switch (m.w(p + 0x30)) {
+            case 1 -> {
+                if (m.w(h0 + 0x8f4) == m.w(p + 0x38)) return;
+                m.w(p + 0x38, m.w(p + 0x38) + 1);
+                a6 = h0 + 0x72c; d7 = m.uw(h0 + 0x8f4); d6 = 0x1c; d5 = 0x20;
+                m.w(p + 0x20, m.w(p + 0x38));
+                m.w(p + 0x24, m.w(p + 0x20));
+                m.w(p + 0x28, 0);
+                m.w(h0 + 0x1f24, 0x20);
+                m.l(h0 + 0xe8c2, h0 + 0x1359a);
+                m.l(h0 + 0xde34, h0 + 0xe898);
+                m.w(p + 0x18, 0);
+                cap = 0x8f4; d7 = upgradeEnd(p, a6, d5, d6, d7, cap, 0x38);
+            }
+            case 2 -> {
+                if (m.w(h0 + 0x8f6) == m.w(p + 0x3c)) return;
+                m.w(p + 0x3c, m.w(p + 0x3c) + 1);
+                resetGuns();
+                a6 = h0 + 0x730; d7 = m.uw(h0 + 0x8f6); d6 = 0x2c; d5 = 0x20;
+                m.w(p + 0x5c, 1);
+                firstLevel(p, m.w(p + 0x3c));
+                weaponColours(p);
+                upgradeEnd(p, a6, d5, d6, d7, 0x8f6, 0x3c);
+            }
+            case 3 -> {
+                if (m.w(h0 + 0x8f8) == m.w(p + 0x40)) return;
+                m.w(p + 0x40, m.w(p + 0x40) + 1);
+                upgradeEnd(p, h0 + 0x734, 0x20, 0x2b, m.uw(h0 + 0x8f8), 0x8f8, 0x40);
+            }
+            case 4 -> {
+                if (m.w(h0 + 0x8fa) == m.w(p + 0x44)) return;
+                m.w(h0 + 0x463e, 0x16);
+                m.w(p + 0x44, m.w(p + 0x44) + 1);
+                firstLevel(p, m.w(p + 0x44));
+                m.l(h0 + 0xb58e, h2 + 0xacc);
+                if (m.w(p + 0x44) != 1) m.l(h0 + 0xb58e, h2 + 0xebc);
+                upgradeEnd(p, h0 + 0x738, 0x30, 0x2d, m.uw(h0 + 0x8fa), 0x8fa, 0x44);
+            }
+            case 5 -> {
+                if (m.w(h0 + 0x8fc) == m.w(p + 0x48)) return;
+                m.w(p + 0x48, m.w(p + 0x48) + 1);
+                firstLevel(p, m.w(p + 0x48));
+                upgradeEnd(p, h0 + 0x73c, 0x30, 0x24, m.uw(h0 + 0x8fc), 0x8fc, 0x48);
+            }
+            case 6 -> {
+                if (m.w(h0 + 0x8fe) == m.w(p + 0x4c)) return;
+                m.w(p + 0x4c, m.w(p + 0x4c) + 1);
+                resetGuns();
+                firstLevel(p, m.w(p + 0x4c));
+                m.w(p + 0x5c, 2);
+                weaponColours(p);
+                upgradeEnd(p, h0 + 0x740, 0x24, 0x21, m.uw(h0 + 0x8fe), 0x8fe, 0x4c);
+            }
+            case 7 -> {
+                if (m.w(h0 + 0x900) == m.w(p + 0x50)) return;
+                m.w(p + 0x50, m.w(p + 0x50) + 1);
+                resetGuns();
+                firstLevel(p, m.w(p + 0x50));
+                m.w(p + 0x5c, 3);
+                weaponColours(p);
+                upgradeEnd(p, h0 + 0x744, 0x20, 0x22, m.uw(h0 + 0x900), 0x900, 0x50);
+            }
+            case 8 -> {
+                if (m.w(h0 + 0x902) == m.w(p + 0x52)) return;
+                m.w(p + 0x52, m.w(p + 0x52) + 1);
+                resetBeam();
+                m.w(p + 0x5c, 4);
+                firstLevel(p, m.w(p + 0x52));
+                weaponColours(p);
+                upgradeEnd(p, h0 + 0x746, 0x30, 0x23, m.uw(h0 + 0x902), 0x902, 0x52);
+            }
+            case 9 -> {
+                if (m.w(h0 + 0x685e) != 0 || m.w(p + 0x56) != 0) return;
+                m.w(p + 0x56, m.w(p + 0x56) + 1);
+                speakNow(h0 + 0x37ea);
+                m.w(h0 + 0x3b8e, -1);
+                m.w(p + 0x58, 0x4e2);
+                int d1 = maxIcon(p);
+                upgradeDone(p, -1, 0, 0, 0, d1);
+            }
+            default -> { }
+        }
+    }
+
+    /** Fin commune : au plafond, image « MAX » ({@code h0_3bc6}), puis {@code h0_3b90}. */
+    private int upgradeEnd(int p, int a6, int d5, int d6, int d7, int cap, int field) {
+        int d1 = entryD1;
+        if (m.w(h0 + cap) == m.w(p + field)) d1 = maxIcon(p);
+        upgradeDone(p, d7, a6, d6, d5, d1);
+        return d7;
+    }
+
+    /** {@code h0_3d06} : premier niveau d'une arme : un cran de SPEED en plus. */
+    private void firstLevel(int p, int level) {
+        if ((short) level != 1) return;
+        m.w(p + 0x28, m.w(p + 0x28) + 1);
+        m.w(p + 0x24, 1);
+    }
+
+    /** {@code h0_36f6} : annonce vocale immédiate. */
+    private void speakNow(int a6) {
+        m.w(h0 + 0x37b4, 0);
+        m.l(h0 + 0x37b6, 0);
+        m.l(h0 + 0x3790, a6);
+        m.l(h0 + 0x378c, 0);
+    }
+
+    /** {@code h0_3b90} : annonce, réglages des tirs, images des tirs, curseur remis à zéro. */
+    private void upgradeDone(int p, int d7, int a6, int d6, int d5, int d1) {
+        upgradeAnnounce(d7, a6, d6, d5);
+        shotSettings(p, d1);
+        shotImages(p);
+        m.w(p + 0x30, 0);
+        m.w(h0 + 0x43a6, 4);
+        if (m.u8(h0 + 0x27c) != 0) m.w(h0 + 0x43a6, 1);
+    }
+
+    /** {@code h0_3d1c} : bruit et annonce de l'amélioration (au plafond : son 1, sinon 0 ; SPEED : voix $1c). */
+    private void upgradeAnnounce(int d7, int a6, int d6, int d5) {
+        if (d7 == -1) return;
+        if (a6 == h0 + 0x72c) {
+            sound(1, 1);
+            sound(0x1c, 2);
+            return;
+        }
+        int msg;
+        if (m.w(a6) == 1) {
+            sound(0x10, 1);
+            msg = h0 + 0x37d2;
+        } else {
+            sound((short) d7 == m.w(a6) ? 1 : 0, 1);
+            msg = h0 + 0x37ba;
+        }
+        m.l(msg, d6);
+        m.l(msg + 4, d5);
+        speakNow(msg);
+    }
+
+    /** {@code h0_3dbc} : vitesse des tirs latéraux (+$44) et des tirs selon l'arme et son niveau ; bruit de tir. */
+    private void shotSettings(int p, int d1) {
+        int d0 = m.w(p + 0x44);
+        if (d0 == 1) d1 = setw(d1, 8);
+        if (d0 == 2) d1 = setw(d1, 0x10);
+        for (int a : new int[]{0xbd5c, 0xbd9c, 0xbddc, 0xbe1c, 0xbe5c, 0xbe9c}) m.w(h0 + a, d1);
+        int field, table;
+        switch (m.w(p + 0x5c)) {
+            case 1 -> { field = 0x3c; table = 0x3e8c; }
+            case 2 -> { field = 0x4c; table = 0x3ea8; }
+            case 3 -> { field = 0x50; table = 0x3ec4; }
+            case 4 -> { field = 0x52; table = 0x3ee0; }
+            default -> { return; }
+        }
+        int idx = (short) (2 * (short) (m.w(p + field) - 1));
+        d1 = m.w(h0 + table + idx);
+        int d2 = m.w(h0 + table + 0xe + idx);
+        m.w(h0 + 0x44da, d2);
+        for (int a : new int[]{0xbbdc, 0xbc1c, 0xbc5c, 0xbc9c, 0xbedc, 0xbf1c}) m.w(h0 + a, d1);
+    }
+
+    /** {@code h0_3efc} : images des tirs principaux et latéraux selon l'arme et son niveau. */
+    private void shotImages(int p) {
+        int field, table;
+        switch (m.w(p + 0x5c)) {
+            case 1 -> { field = 0x3c; table = 0x3f72; }
+            case 2 -> { field = 0x4c; table = 0x3fa2; }
+            case 3 -> { field = 0x50; table = 0x3fda; }
+            case 4 -> { field = 0x52; table = 0x3ff2; }
+            default -> { return; }
+        }
+        int d0 = (m.uw(p + field) - 1) & 0xffff;
+        d0 <<= 3;
+        int a = h0 + table + (short) d0;
+        m.l(h0 + 0xc994, m.l(a));
+        m.l(h0 + 0xc822, m.l(a + 4));
+    }
+
+    /** {@code h0_3bc6} : image « MAX » posée au blitter sur l'icône de l'amélioration ; renvoie d1 (source). */
+    private int maxIcon(int p) {
+        m.custom(0x96, 0x8400);
+        m.customL(0x40, 0xdfc0000);
+        m.customL(0x44, -1);
+        m.custom(0x62, 0);
+        m.customL(0x64, 0);
+        int d0 = (short) ((m.uw(p + 0x30) * 0x114) & 0xffff);
+        int d1 = h2 + 0x94ac + d0;
+        m.customL(0x50, d1);
+        m.customL(0x4c, h3 + 0x564b2);
+        m.customL(0x54, h3 + 0x564b2);
+        m.custom(0x58, 0x197);
+        m.custom(0x96, 0x400);
+        return d1;
+    }
+
+    /** {@code h0_c328} : tirs principaux et latéraux rangés hors de l'écran. */
+    void resetGuns() {
+        for (int a : new int[]{0xbbcc, 0xbc0c, 0xbc4c, 0xbc8c, 0xbdcc, 0xbe0c, 0xe7ce, 0xe834}) m.w(h0 + a, 0x190);
+    }
+
+    /** {@code h0_c2a4} : rayon remis à zéro, puis {@link #resetGuns}. */
+    void resetBeam() {
+        m.w(h0 + 0xcaf0, 0x32c8);
+        m.w(h0 + 0xcadc, 0x32c8);
+        m.w(h0 + 0xcade, 0x190);
+        for (int a : new int[]{0xbf48, 0xbf88, 0xbfc8, 0xc008, 0xc048, 0xc088}) {
+            m.w(h0 + a, m.w(h0 + a + 0x18));
+            m.w(h0 + a + 4, m.w(h0 + a + 0x1a));
+        }
+        resetGuns();
+    }
+
+    /** {@code h0_43a8} : couleurs du panneau de l'arme (liste Copper) selon l'arme. */
+    void weaponColours(int p) {
+        int a0 = switch (m.w(p + 0x5c)) {
+            case 1 -> h2 + 0x23e02;
+            case 2 -> h2 + 0x23df6;
+            case 3 -> h2 + 0x23dfa;
+            case 4 -> h2 + 0x23dfe;
+            default -> p;
+        };
+        for (int c : new int[]{0x23a22, 0x23c12, 0x23d42}) {
+            m.w(h2 + c + 2, m.w(a0));
+            m.w(h2 + c + 6, m.w(a0 + 2));
+        }
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
