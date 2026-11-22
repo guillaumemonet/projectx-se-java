@@ -2324,6 +2324,54 @@ public final class Level1 {
         }
     }
 
+    // ------------------------------------------------------------------ fin de niveau
+
+    /**
+     * {@code h0_b3dc} (appel différé de la fin de niveau) : nouvelles images décompressées
+     * ({@code h0_22226} → {@code h3_6c22}), plan de masque refait au blitter, tir rendu possible.
+     */
+    void endOfLevelGraphics() {
+        unpack(h0 + 0x22226, h3 + 0x6c22);
+        buildMask();
+        m.w(h0 + 0x2ee, 1);
+    }
+
+    /**
+     * {@code h0_15016} : décompression « ATN! » (Imploder) : le bloc compressé est recopié à la
+     * destination ((fin / 4 + $40) mots longs), puis décompressé sur place.
+     */
+    void unpack(int src, int dst) {
+        int longs = (m.l(src + 8) >>> 2) + 0x40;
+        for (int i = 0; i < longs * 4; i += 4) m.l(dst + i, m.l(src + i));
+        int end = m.l(dst + 8);
+        byte[] packed = java.util.Arrays.copyOfRange(m.ram, dst, dst + end + 0x32);
+        byte[] out = px.disk.Imploder.decompress(packed, 0);
+        for (int i = 0; i < out.length; i++) m.b(dst + i, out[i]);
+    }
+
+    /** {@code h0_d1cc} : plan {@code h3_5a2} effacé, puis OU des 5 plans de {@code h3_6c22} (masque, h0_d864). */
+    private void buildMask() {
+        for (int i = 0; i < 0x5000; i += 4) m.l(h3 + 0x5a2 + i, 0);
+        int a0 = h3 + 0x6c22, a1 = h3 + 0x5a2;
+        m.custom(0x96, 0x8400);
+        m.customL(0x44, -1);
+        m.customL(0x40, 0xdfc0000);
+        int d1 = 0x140, d2 = 0x200;
+        int d3 = ((d1 & 0xffff) >>> 3) * (d2 & 0xffff);
+        d2 = (d2 << 6) & 0xffff;
+        d1 = (d1 & 0xffff) >>> 4;
+        d2 = (d2 + d1) & 0xffff;
+        m.customL(0x62, 0);
+        m.custom(0x66, 0);
+        for (int plane = 0; plane < 5; plane++, a0 += d3) {
+            m.customL(0x50, a0);
+            m.customL(0x4c, a1);
+            m.customL(0x54, a1);
+            m.custom(0x58, d2);
+        }
+        m.custom(0x96, 0x400);
+    }
+
     /** dernière branche non traduite rencontrée (outils de test) */
     public String untranslated;
 
@@ -2331,6 +2379,7 @@ public final class Level1 {
     void call(int routine, int obj) {
         switch (routine - h0) {
             case 0xa58c -> bossCoreFire(obj);
+            case 0xb3dc -> endOfLevelGraphics();
             default -> throw new Untranslated(String.format("h0_%x (appel)", routine - h0));
         }
     }

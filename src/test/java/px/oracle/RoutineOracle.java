@@ -42,6 +42,8 @@ public final class RoutineOracle {
         final Map<Integer, Byte> before = new LinkedHashMap<>();
         final List<int[]> chips = new ArrayList<>();
         final java.util.ArrayDeque<int[]> ciaReads = new java.util.ArrayDeque<>();
+        /** registres du blitter au moment de l'appel */
+        final int[] blitRegs = g.bus.custom.clone();
 
         Call(Site site) {
             this.site = site;
@@ -67,6 +69,7 @@ public final class RoutineOracle {
     public RoutineOracle(OriginalLevel g, List<Site> sites, boolean statsByTarget) {
         this.g = g;
         this.mem = new Mem(g.bus.ram);
+        mem.blitter = new px.engine.Blitter(mem);
         mem.chipRead = r -> g.bus.read16(0xdff000 | r);
         this.byTarget = statsByTarget;
         for (Site s : sites) byCall.put(s.callPc(), s);
@@ -129,6 +132,7 @@ public final class RoutineOracle {
         mem.writes = a -> javaBefore.putIfAbsent(a, g.bus.ram[a]);
         mem.chips = (r, v) -> chipsJava.add(new int[]{r, v});
         java.util.ArrayDeque<int[]> replay = new java.util.ArrayDeque<>(c.ciaReads);
+        System.arraycopy(c.blitRegs, 0, mem.blitter.reg, 0, mem.blitter.reg.length);
         mem.ciaRead = a -> {
             int[] e = replay.poll();
             if (e == null || e[0] != a) throw new IllegalStateException(String.format("lecture CIA $%x inattendue", a));

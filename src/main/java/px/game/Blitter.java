@@ -44,6 +44,7 @@ public final class Blitter {
     private void wr(int a, int v) {
         if (a >= 0 && a < AmigaBus.RAM_SIZE - 1) {
             if (bus.watch >= 0) bus.watched(a, 2, "blitter");
+            if (bus.ramWrite != null) { bus.ramWrite.accept(a); bus.ramWrite.accept(a + 1); }
             bus.ram[a] = (byte) (v >> 8);
             bus.ram[a + 1] = (byte) v;
         }

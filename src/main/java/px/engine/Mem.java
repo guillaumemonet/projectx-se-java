@@ -20,6 +20,8 @@ public final class Mem {
     /** suivi des écritures (outils de test) */
     public java.util.function.IntConsumer writes;
     public Chips chips = (r, v) -> { };
+    /** blitter qui exécute les blits programmés (null : registres seulement notés) */
+    public Blitter blitter;
     /** lecture d'un registre des puces (manette, faisceau…) */
     public java.util.function.IntUnaryOperator chipRead = r -> 0;
     /** lecture d'un registre des CIA (adresse complète $BFxxxx) */
@@ -68,6 +70,7 @@ public final class Mem {
     /** écriture d'un registre des puces ({@code $DFFxxx}) */
     public void custom(int reg, int v) {
         chips.write(reg & 0x1fe, v & 0xffff);
+        if (blitter != null) blitter.write(reg, v);
     }
 
     /** lecture d'un octet d'un CIA (clavier, manette, port parallèle) */
