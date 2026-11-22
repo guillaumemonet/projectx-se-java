@@ -135,6 +135,7 @@ public final class Level1 {
                 case 0xb4e2 -> panelBlit();
                 case 0xb7d6 -> statusSprites();
                 case 0x181c -> collisions();
+                case 0x28a8 -> soundUpdate();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -893,6 +894,60 @@ public final class Level1 {
             debrisHit(part, shot, 0xa, 1);
         }
         m.l(h0 + 0x4dec, h0 + 0x64f6);
+    }
+
+    /**
+     * {@code h0_28a8} (VBL) : évolution des bruitages sur les 4 voies : durée (+$c ; à zéro la voie
+     * est coupée et la routine s'arrête là), glissement de période (+2/+3/+7, pas de 4, plancher $aa),
+     * glissement de volume (+4/+5/+6, entre 0 et $40).
+     */
+    void soundUpdate() {
+        if (m.w(h0 + 0x286) == 0) return;
+        for (int v = 0; v < 4; v++) {
+            int a0 = h0 + VOICES + v * 0x14;
+            int per = 0xa6 + 0x10 * v, vol = 0xa8 + 0x10 * v;
+            if (m.u8(a0) == 0) continue;
+            if (m.u8(a0 + 1) == 0) {
+                if (m.w(a0 + 0xc) == -1) {
+                    m.custom(per - 2, 2);
+                } else {
+                    m.w(a0 + 0xc, m.w(a0 + 0xc) - 1);
+                    if (m.w(a0 + 0xc) == 0) {
+                        if (m.l(a0 + 0x10) != 0) throw new Untranslated("h0_2914 (suite de sons)");
+                        stopVoice(v);
+                        return;
+                    }
+                }
+            }
+            if (m.u8(a0 + 2) != 0) {
+                if (m.u8(a0 + 7) == 0) {
+                    m.b(a0 + 7, m.u8(a0 + 3));
+                    if ((byte) m.u8(a0 + 3) >= 0) {
+                        m.w(a0 + 8, m.w(a0 + 8) + 4);
+                    } else {
+                        m.b(a0 + 7, -(byte) m.u8(a0 + 7));
+                        if ((short) (m.w(a0 + 8) - 0xaa) > 0) m.w(a0 + 8, m.w(a0 + 8) - 4);
+                    }
+                    m.custom(per, m.w(a0 + 8));
+                }
+                m.b(a0 + 7, m.u8(a0 + 7) - 1);
+            }
+            if (m.u8(a0 + 4) == 0) continue;
+            short level = m.w(a0 + 0xa);
+            if (level <= 0 || (short) (level - 0x40) >= 0) continue;
+            if (m.u8(a0 + 6) == 0) {
+                m.b(a0 + 6, m.u8(a0 + 5));
+                if ((byte) m.u8(a0 + 6) < 0) {
+                    m.b(a0 + 6, -(byte) m.u8(a0 + 6));
+                    m.w(a0 + 0xa, m.w(a0 + 0xa) - 4);
+                    m.custom(vol, m.w(a0 + 0xa));
+                    continue;
+                }
+                m.w(a0 + 0xa, m.w(a0 + 0xa) + 4);
+                m.custom(vol, m.w(a0 + 0xa));
+            }
+            m.b(a0 + 6, m.u8(a0 + 6) - 1);
+        }
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
