@@ -16,13 +16,14 @@ import px.tools.Coverage;
  */
 class RunnerTest {
 
-    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}, invincible {1}")
-    @org.junit.jupiter.params.provider.CsvSource({"1, true", "1, false", "2, false"})
-    void level1PlayedInJavaMatchesTheOriginal(int craft, boolean invincible) throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}, invincible {1}, touches {2}, arcade {3}")
+    @org.junit.jupiter.params.provider.CsvSource({"1, true, false, false", "1, false, false, false", "2, false, false, false",
+            "1, true, true, false", "3, true, false, false", "3, true, false, true"})
+    void level1PlayedInJavaMatchesTheOriginal(int craft, boolean invincible, boolean keys, boolean arcade) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
-        OriginalLevel ref = new Campaign(data, 1, craft, craft, 1).startStage();
-        OriginalLevel jav = new Campaign(data, 1, craft, craft, 1).startStage();
+        OriginalLevel ref = new Campaign(data, 1, craft, craft, 1, true, arcade).startStage();
+        OriginalLevel jav = new Campaign(data, 1, craft, craft, 1, true, arcade).startStage();
         if (invincible) {
             ref.setInvincible(true);
             jav.setInvincible(true);
@@ -41,6 +42,10 @@ class RunnerTest {
         for (; f < frames && !ref.finished && !jav.finished; f++) {
             p1.drive(ref.bus, f);
             p2.drive(jav.bus, f);
+            if (keys) {
+                rareKeys(ref.bus, f);
+                rareKeys(jav.bus, f);
+            }
             ref.runFrame();
             runner.frame();
             if (first == null && Boolean.getBoolean("px.dump") && f == Integer.getInteger("px.dumpFrame", 200)) {
@@ -83,5 +88,21 @@ class RunnerTest {
         }
         assertTrue(runner.javaFrames > f / 2, "le moteur Java doit jouer la plupart des trames");
         assertEquals(null, first);
+    }
+
+    /**
+     * Touches rares : pause (P) relâchée par le tir après 90 trames, pause aussitôt finie (tir tenu),
+     * S, TAB, A, F1, F10.
+     */
+    private static void rareKeys(px.game.AmigaBus b, int f) {
+        int[][] keys = {{1010, 0x19}, {1500, 0x19}, {2000, 0x21}, {2300, 0x21}, {2600, 0x42}, {2900, 0x42},
+                {3200, 0x20}, {3500, 0x20}, {3800, 0x50}, {4100, 0x59}};
+        for (int[] k : keys) {
+            if (f == k[0]) b.keyDown(k[1]);
+            if (f == k[0] + 4) b.keyUp(k[1]);
+        }
+        if (f >= 1008 && f < 1100) b.fire = false;
+        if (f >= 1100 && f < 1104) b.fire = true;
+        if (f >= 1496 && f < 1530) b.fire = true;
     }
 }

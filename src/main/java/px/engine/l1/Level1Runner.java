@@ -59,6 +59,7 @@ public final class Level1Runner {
         this.l = new Level1(m, g.base);
         l.frameWait = n -> { for (int i = 0; i < n; i++) yieldFrame(false); };
         l.lineWait = () -> yieldFrame(true);
+        l.interruptsOn = this::pendingInterrupts;
         l.framesRun = true;
         this.waitPc1 = g.base[0] + 0x928;
         this.waitPc2 = g.base[0] + 0x92e;
@@ -132,7 +133,10 @@ public final class Level1Runner {
         // interruption Copper : seulement si la liste Copper courante la déclenche, à sa ligne
         int copperSlice = copperLine < 0 ? -1 : copperLine * SLICES / OriginalLevel.PAL_LINES + 1;
         for (int slice = 1; slice <= SLICES; slice++) {
-            if (slice == copperSlice) l.copperInterrupt();
+            if (slice == copperSlice) {
+                if (enabled()) l.copperInterrupt();
+                else copperPending = true;                        // INTREQ posé par le Copper, servi plus tard
+            }
             if (slice == LINE256_SLICE) {
                 pastLine256 = true;
                 if (main != null && atLine256) {
@@ -145,8 +149,23 @@ public final class Level1Runner {
             produced = upto;
             if ((bus.pendingInterrupts() & 0x780) != 0 && bus.read32(0x70) == g.base[0] + 0x20e2) l.audioInterrupt();
         }
-        l.verticalBlank();
+        if (enabled()) l.verticalBlank();
+        else vblPending = true;
         g.frame++;
+    }
+
+    /** interruptions Copper et VBL arrivées pendant que le 68000 les masquait (pause) */
+    private boolean copperPending, vblPending;
+
+    private boolean enabled() {
+        return (bus.read16(0xdff01c) & 0x4000) != 0;
+    }
+
+    /** Réouverture des interruptions : niveau 3 en attente, Copper avant VBL (l'audio suit à la fin de la tranche). */
+    private void pendingInterrupts() {
+        if (copperPending) l.copperInterrupt();
+        if (vblPending) l.verticalBlank();
+        copperPending = vblPending = false;
     }
 
     private static final int SLICES = 16;

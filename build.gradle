@@ -160,3 +160,11 @@ tasks.register('traceRegs', JavaExec) {
     systemProperties System.properties.findAll { it.key.startsWith('px.') }
     args((project.findProperty('words') ?: '300 ad0').split(' '))
 }
+
+// gradle disLoader -Pat="ea4 60" : désassemblage du chargeur (outil de traduction)
+tasks.register('disLoader', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.DisLoader'
+    args((project.findProperty('at') ?: 'ea4 60').split(' '))
+}

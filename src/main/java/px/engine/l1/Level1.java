@@ -125,7 +125,7 @@ public final class Level1 {
                 case 0x120c -> { if (m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1216 (démo)"); }
                 case 0x1328 -> death();
                 case 0x1f26 -> { if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1f38 (démo)"); }
-                case 0x400a -> { if (m.w(h0 + 0x2cc) != 0) throw new Untranslated("h0_4014 (triche)"); }
+                case 0x400a -> cheatKey();
                 case 0xc1bc -> sideLasers();
                 case 0xc0d0 -> weapons();
                 case 0x1e78 -> wiggle();
@@ -408,7 +408,11 @@ public final class Level1 {
         int d1 = h2 + 0x94aa + d0;
         m.w(h2 + 0x23c82 + 6, d1);
         m.w(h2 + 0x23c82 + 2, d1 >>> 16);
+        panelD1 = (d1 << 16) | (d1 >>> 16);                              // swap d1
     }
+
+    /** d1 laissé par {@link #weaponPanel} ({@code swap}) */
+    private int panelD1;
 
     /** {@code h0_1fde} (VBL) : fin de voix : 4 trames après, voie 2 rendue aux bruitages. */
     void speechEnd() {
@@ -718,6 +722,7 @@ public final class Level1 {
     void playerHit() {
         short x1 = (short) (m.w(h0 + PLAYER) + 4 + 8), y1 = (short) (m.w(h0 + PLAYER + 4) + 4 + 4);
         short x2 = (short) (x1 + 0x10), y2 = (short) (y1 + 8);
+        entryD1 = setw(entryD1, x2);                                       // d1 laissé à la boucle (h0_ad0)
         for (int box = h0 + BOXES; m.w(box) >= 0; box += 12) {
             if (!overlaps(box, x1, x2, y1, y2)) continue;
             int obj = m.l(box + 8);
@@ -752,7 +757,33 @@ public final class Level1 {
         if (m.w(p + 0x30) == 9) return;                                   // h0_4020
         m.w(p + 0x30, m.w(p + 0x30) + 1);
         weaponPanel();
-        if (m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_404e (mode arcade)");
+        entryD1 = panelD1;
+        demoUpgrade(p);
+    }
+
+    /**
+     * {@code h0_4044} : démo ({@code h0_2d0}, posé seulement par la démo) : quand le curseur atteint le
+     * cran suivant de la suite enregistrée (octets pointés par +$8c, 0 = fin), l'amélioration est prise.
+     */
+    void demoUpgrade(int a0) {
+        if (m.l(h0 + 0x2d0) == 0) return;
+        int a1 = m.l(a0 + 0x8c);
+        if (m.u8(a1) == 0 || m.u8(a1) != (m.w(a0 + 0x30) & 0xff)) return;
+        m.l(a0 + 0x8c, a1 + 1);
+        int saved = entryD1;
+        entryD1 = panelD1;                                                 // d1 de h0_437a
+        activateUpgrade();
+        entryD1 = saved;
+    }
+
+    /** {@code h0_400a} : triche (h0_2cc) : la touche HELP monte l'arme d'un cran. */
+    void cheatKey() {
+        if (m.w(h0 + 0x2cc) == 0 || m.u8(h0 + 0x27c) != 0x5f) return;
+        int p = h0 + PLAYER;
+        if (m.w(p + 0x30) == 9) return;
+        m.w(p + 0x30, m.w(p + 0x30) + 1);
+        weaponPanel();
+        demoUpgrade(p);
     }
 
     /**
@@ -2514,7 +2545,39 @@ public final class Level1 {
                     m.w(h0 + 0x28c, 0);
                     return 2;
                 }
-                case 0x20, 0x42, 0x50, 0x19, 0x21, 0x59 -> throw new Untranslated(String.format("touche $%x", m.u8(h0 + 0x27c)));
+                case 0x20 -> {                                             // A : h0_a5c
+                    m.w(h0 + 0x2f2, 0);
+                    m.w(h0 + 0x2f0, m.w(h0 + 0x2f0) != 0 ? 0 : 1);
+                    m.l(h0 + 0x44fc, 0x10);                               // h0_44dc
+                    if (m.w(h0 + 0x2f0) != 0) m.l(h0 + 0x44fc, 0x4c4b400);
+                    return 0;
+                }
+                case 0x42 -> {                                             // TAB : h0_a82
+                    toggleCopperPart();
+                    m.w(h0 + 0x2e4, m.w(h0 + 0xd00));
+                    m.w(h0 + 0x2e6, m.w(h0 + 0x2ba));
+                    return 0;
+                }
+                case 0x50 -> {                                             // F1 : h0_a48 (triche)
+                    if (m.w(h0 + 0x2cc) != 0) m.w(h0 + 0x2ce, ~m.w(h0 + 0x2ce));
+                    return 0;
+                }
+                case 0x19 -> {                                             // P : h0_1d9e
+                    pause();
+                    return 0;
+                }
+                case 0x21 -> {                                             // S : h0_aa6
+                    m.w(h0 + 0x2ba, ~m.w(h0 + 0x2ba));
+                    copperCopy();
+                    m.w(h0 + 0x2e4, m.w(h0 + 0xd00));
+                    m.w(h0 + 0x2e6, m.w(h0 + 0x2ba));
+                    return 0;
+                }
+                case 0x59 -> {                                             // F10 : h0_ad8, hors chargeur seulement
+                    if (m.w(h0 + 0xce) != 0) return 0;
+                    m.w(h0 + 0x28c, 0);
+                    return 2;
+                }
                 default -> activate = (m.cia(0xbfe001) & 0x40) == 0 || (m.uw(0xdff016) & 0x400) == 0
                         || (m.uw(0xdff016) & 0x4000) == 0 || (m.uw(0xdff016) & 0x400) == 0;   // btst #6 sur l'octet haut = bit 14
             }
@@ -2524,6 +2587,41 @@ public final class Level1 {
             activateUpgrade();
         }
         return 0;
+    }
+
+    /**
+     * Interruptions rouvertes ({@code INTENA $c000}) après les avoir coupées : le moteur lance celles
+     * restées en attente (audio, Copper, VBL), comme le 68000 dès la réouverture.
+     */
+    public Runnable interruptsOn = () -> { throw new Untranslated("interruptions rouvertes hors moteur"); };
+
+    /**
+     * {@code h0_1d9e} : pause : interruptions et trois voies coupées, sprites effacés, « PAUSE » posé
+     * au blitter dans le panneau, puis attente du tir (manette 2) ou de la touche P.
+     */
+    void pause() {
+        m.custom(0x9a, 0x4000);
+        m.custom(0x96, 7);
+        m.w(h0 + 0x28c, 0);
+        m.w(h0 + 0x2bc, 1);
+        for (int i = 0; i < 0x5c; i++) m.l(h3 + 0x404 + 4 * i, 0);
+        m.custom(0x96, 0x8400);
+        m.custom(0x42, 0);
+        m.custom(0x40, ((m.w(h0 + 0x2a4) & 0xf) << 12) | 0x9f0);
+        m.customL(0x44, 0xffff0000);
+        m.custom(0x64, 0);
+        m.custom(0x66, 6);
+        m.customL(0x50, h2 + 0x13ec);
+        m.customL(0x54, h3 + 0x436);
+        m.custom(0x58, 0x214);
+        m.custom(0x96, 0x400);
+        m.b(h0 + 0x27c, 0);
+        if (!framesRun) throw new Untranslated("pause hors moteur");
+        while ((m.cia(0xbfe001) & 0x80) != 0 && m.u8(h0 + 0x27c) != 0x19) frameWait.accept(1);
+        m.w(h0 + 0x28c, 1);
+        m.w(h0 + 0x2bc, 0);
+        m.custom(0x9a, 0xc000);
+        interruptsOn.run();
     }
 
     /** {@code h0_904} : début de chaque tour de la boucle principale (avant l'attente de la VBL). */

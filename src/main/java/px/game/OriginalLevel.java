@@ -249,6 +249,9 @@ public final class OriginalLevel {
                 }
                 if (cpu.stopped) cpu.instructions++;      // STOP : on laisse filer le temps
                 else cpu.step();
+                // niveau 3 resté en attente (masqué) : servi dès que le masque le permet, comme le matériel
+                if ((bus.intreq & bus.intena & 0x30) != 0 && (bus.intena & 0x4000) != 0 && cpu.intMask < 3)
+                    interrupt((bus.intreq & bus.intena & 0x10) != 0 ? 4 : 5);
             }
             int upto = AUDIO_FRAMES * slice / SLICES;
             bus.paula.render(audio, produced * 2, upto - produced);
@@ -304,10 +307,7 @@ public final class OriginalLevel {
 
     private void interrupt(int bit) {
         bus.intreq |= 1 << bit;
-        if (!bus.enabled(bit) || cpu.intMask >= 3) {
-            bus.intreq &= ~(1 << bit);
-            return;
-        }
+        if (!bus.enabled(bit) || cpu.intMask >= 3) return;     // reste en attente dans INTREQ
         boolean wasSup = cpu.supervisor;
         cpu.exception(27, 3);
         int sp = cpu.a[7];

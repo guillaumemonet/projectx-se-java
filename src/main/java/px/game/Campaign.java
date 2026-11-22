@@ -48,6 +48,19 @@ public final class Campaign {
         this(data, autofire(withChoices(Hiscores.lowMemory(data), players, craftP1, craftP2, startLevel), autofire));
     }
 
+    /**
+     * Avec aussi l'option arcade du menu (+$30 du bloc, recopiée en {@code h0_2d4} du niveau : vie des
+     * ennemis divisée par deux).
+     */
+    public Campaign(ProjectXData data, int players, int craftP1, int craftP2, int startLevel, boolean autofire, boolean arcade) {
+        this(data, arcade(autofire(withChoices(Hiscores.lowMemory(data), players, craftP1, craftP2, startLevel), autofire), arcade));
+    }
+
+    private static byte[] arcade(byte[] image, boolean on) {
+        putLong(image, MENU_BLOCK + 0x30, on ? 1 : 0);
+        return image;
+    }
+
     private static byte[] autofire(byte[] image, boolean on) {
         putLong(image, MENU_BLOCK + 0x1c, on ? 1 : 0);
         return image;
