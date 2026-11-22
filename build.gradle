@@ -140,3 +140,11 @@ tasks.register('menuProbe', JavaExec) {
     args(layout.buildDirectory.dir('menuprobe').get().asFile.absolutePath, project.findProperty('keys') ?: '',
          project.findProperty('frames') ?: '600', project.findProperty('every') ?: '25')
 }
+
+// gradle peek -Pargs="300 72f2:28" : mots de la mémoire du niveau 1 (outil de traduction)
+tasks.register('peek', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.Peek'
+    args((project.findProperty('words') ?: '10 72f2').split(' '))
+}

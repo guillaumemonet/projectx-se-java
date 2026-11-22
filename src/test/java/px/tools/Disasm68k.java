@@ -229,7 +229,7 @@ public final class Disasm68k {
                 if (mode == 0x09) return "exg a" + reg + ",a" + r;
                 if (mode == 0x11) return "exg d" + reg + ",a" + r;
             }
-            if ((hi == 9 || hi == 0xd) && opm >= 4 && (m == 0 || m == 1)) return base + "x" + SZ[opm & 3];
+            if ((hi == 9 || hi == 0xd) && opm >= 4 && (m == 0 || m == 1)) return base + "x" + SZ[opm & 3] + (m == 0 ? " d" + r + ",d" + reg : " -(a" + r + "),-(a" + reg + ")");
             int size = opm & 3;
             if (hi == 0xb && opm >= 4) {
                 if (m == 1) return "cmpm" + SZ[size] + " (a" + r + ")+,(a" + reg + ")+";

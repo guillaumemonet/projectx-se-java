@@ -309,6 +309,11 @@ Méthode, pour chaque routine du jeu :
    (marquées `·`). Le niveau 1 entier : 6 103 instructions, 217 routines.
 2. **Traduction** dans `px.engine`, avec l'arithmétique exacte du 68000 (mots 16 bits, débordements,
    divisions).
+Pour les objets, la comparaison se fait **routine par routine** (`RoutineOracle`) : la mémoire du jeu
+est gardée dans la même disposition que l'original (`px.engine.Mem`), chaque appel du code d'origine est
+rejoué en Java sur le même état, et tout ce que les deux écrivent (mémoire et registres son) doit être
+identique.
+
 3. **Test de parité** (`./gradlew test`) : la version Java part de l'état du jeu d'origine
    (`px.oracle.Probe` lit la mémoire émulée), reçoit les mêmes commandes, et doit donner les mêmes valeurs
    à chaque trame.
@@ -320,6 +325,7 @@ l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le déco
 |---|---|---|---|
 | Déplacement du vaisseau (inertie, butées, défilement vertical, tremblement quand il est touché) | `h0_4500`, `h0_4640`, `h0_4a70` | `PlayerMotion` | identique sur 5 700 trames |
 | Défilement du décor, lecture de la carte (une case par trame, codes d'apparition), départ du niveau | `h0_5de6`, `h0_5e82`, `h0_603e` | `Scroller` | identique sur 7 700 trames (4 810 cases, 806 codes) |
+| Objets du niveau 1 : création, tirs ennemis visés, trajectoires, explosions et capsules de bonus, canonnier, épave, boss ; hasard ; bruitages | 33 routines d'objets (`h0_4e2e`, `h0_5658`, `h0_365c`, `h0_2514`…) | `l1.Level1` sur `Mem` | 76 696 appels identiques, octet pour octet (niveau complet) |
 
 ## Données du jeu et mentions
 

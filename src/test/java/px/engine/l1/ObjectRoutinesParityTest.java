@@ -27,14 +27,17 @@ class ObjectRoutinesParityTest {
         g.setInvincible(true);
         Probe o = new Probe(g);
         Level1[] l1 = new Level1[1];
+        java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();
         RoutineOracle oracle = new RoutineOracle(g, o.at(0, 0x4da0), o.at(0, 0x4da2),
                 x -> g.cpu.a[5], x -> g.cpu.a[0],
                 (mem, target, obj) -> {
                     if (l1[0] == null) l1[0] = new Level1(mem, g.base);
-                    return l1[0].runObject(target, obj);
+                    boolean ok = l1[0].runObject(target, obj);
+                    if (!ok) reasons.merge(l1[0].untranslated, 1, Integer::sum);
+                    return ok;
                 });
         Coverage.AutoPlayer pilot = new Coverage.AutoPlayer();
-        int frames = Integer.getInteger("px.parityFrames", 12000);
+        int frames = Integer.getInteger("px.parityFrames", 32000);
         for (int f = 0; f < frames && !g.finished && oracle.mismatch == null; f++) {
             oracle.frame = f;
             pilot.drive(g.bus, f);
@@ -49,6 +52,7 @@ class ObjectRoutinesParityTest {
             else todo.append(' ').append(e.getKey()).append('(').append(e.getValue().skipped).append(')');
         }
         System.out.println("[parité] objets : " + compared + " appels comparés, " + skipped + " non traduits :" + todo);
+        System.out.println("[parité] branches non traduites : " + reasons);
         assertNull(oracle.mismatch);
     }
 }

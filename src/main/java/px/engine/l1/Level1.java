@@ -53,11 +53,48 @@ public final class Level1 {
                 case 0x9e5a -> { enemyFire(obj, 8, 4, 0xc8, 1); flyLeft(obj); }
                 case 0x999e -> pathFiring(obj, 0);
                 case 0x979c -> pathFiring(obj, -0x50);
-                default -> { return false; }
+                case 0x5c4e -> explosion(obj);
+                case 0x4bd4 -> pod(obj);
+                case 0x5904 -> homeXThenY(obj);
+                case 0x59ba -> homeX(obj);
+                case 0x5a10 -> homeY(obj);
+                case 0xa096 -> fall(obj);
+                case 0xa652 -> sinkBossPart(obj);
+                case 0xa69a -> bossShot(obj);
+                case 0x9fee -> carrier(obj);
+                case 0x8a2c -> chaser(obj);
+                case 0xa194 -> bossRise(obj);
+                case 0xa2d2 -> followCore(obj, -0x50);
+                case 0xa2f0 -> followCore(obj, 0x50);
+                case 0xa1dc -> bossPart(obj);
+                case 0xa30e -> bossWait(obj);
+                case 0xa406 -> bossCoreMove(obj);
+                case 0xa504 -> bossCoreLeave(obj);
+                case 0x9cf8 -> bouncer(obj);
+                case 0x9cac -> scrollAway(obj, 0x30);
+                case 0x84cc -> debris(obj);
+                case 0x810a -> wreck(obj);
+                case 0x9a18 -> gunshipArrive(obj);
+                case 0x9a5c -> gunship(obj);
+                case 0x9b3e -> gunshipCharge(obj);
+                case 0x9bca -> gunshipBack(obj);
+                default -> { untranslated = String.format("h0_%x", routine - h0); return false; }
             }
             return true;
         } catch (Untranslated u) {
+            untranslated = u.getMessage();
             return false;
+        }
+    }
+
+    /** dernière branche non traduite rencontrée (outils de test) */
+    public String untranslated;
+
+    /** Routine appelée par adresse ({@code jmp (a1)}, champ +$4a…). */
+    void call(int routine, int obj) {
+        switch (routine - h0) {
+            case 0xa58c -> bossCoreFire(obj);
+            default -> throw new Untranslated(String.format("h0_%x (appel)", routine - h0));
         }
     }
 
@@ -229,8 +266,590 @@ public final class Level1 {
     void init(int routine, int obj, int def) {
         switch (routine - h0) {
             case 0x57d0 -> aimShot(obj);
+            case 0xa05c -> carrierPodInit(obj, def);
+            case 0xa67a -> bossShotInit(obj);
+            case 0x9c6e -> gunshipShotInit(obj);
+            case 0x8412 -> debrisInit(obj);
             default -> throw new Untranslated(String.format("init h0_%x", routine - h0));
         }
+    }
+
+    /** {@code h0_9c6e} : obus du canonnier, part de (canonnier + ($40, $28)), son $e. */
+    void gunshipShotInit(int obj) {
+        int a1 = m.l(obj + 0x1e);
+        m.l(a1 + 0x2a, h0 + 0xf1ce);
+        int parent = m.l(h0 + 0x9c66);
+        m.l(obj + 0x1a, m.l(parent + 0x1a));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + 0x28);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + 0x40);
+        m.l(a1, m.l(obj + 0x1a));
+        sound(0xe, 0);
+    }
+
+    /**
+     * {@code h0_8412} : débris : image suivante d'une liste ({@code h0_84b8}), vitesse au hasard
+     * (3..8, −3..−8), durée $a ; un débris sur cinq fait un bruit ($13-$15, voies 0-2 tour à tour).
+     */
+    void debrisInit(int obj) {
+        int a2 = m.l(obj + 0x1e);
+        int a1 = m.l(h0 + 0x84b8);
+        if (m.l(a1) < 0) { a1 = h0 + 0x84bc; m.l(h0 + 0x84b8, a1); }
+        m.l(a2 + 0x2a, m.l(a1));
+        m.l(h0 + 0x84b8, m.l(h0 + 0x84b8) + 4);
+        short vx = (short) (random(5) + 3);
+        short vy = (short) -(short) (random(5) + 3);
+        m.w(obj + 0x12, vx);
+        m.w(obj + 0x14, vy);
+        m.w(obj + 0x46, 0xa);
+        m.w(h0 + 0x84b6, m.w(h0 + 0x84b6) - 1);
+        if (m.w(h0 + 0x84b6) >= 0) return;
+        m.w(h0 + 0x84b6, 4);
+        int d0 = (short) (random(2) + 0x13);
+        m.w(h0 + 0x84b4, m.w(h0 + 0x84b4) + 1);
+        if ((short) (m.w(h0 + 0x84b4) - 3) >= 0) m.w(h0 + 0x84b4, 0);
+        sound(d0, m.w(h0 + 0x84b4));
+    }
+
+    // ------------------------------------------------------------------ canonnier, épave
+
+    /** {@code h0_9cf8} : tire ; rebondit (le pas vertical double tous les $c pas) ; avance en x. */
+    void bouncer(int obj) {
+        enemyFire(obj, 8, 4, 0xc8, 1);
+        short d0 = m.w(obj + 0x48);
+        m.w(obj + 0x46, m.w(obj + 0x46) + 1);
+        if ((short) (m.w(obj + 0x46) - 0xc) >= 0) {
+            m.w(obj + 0x46, 0);
+            if (d0 != 0) d0 += d0;
+        }
+        m.w(obj + 0x48, d0);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + d0);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        short limit = (short) (scrollX() - 0x20);
+        if ((short) (limit - m.w(obj + 0x1a)) >= 0) { remove(obj); return; }
+        show(obj);
+    }
+
+    /** {@code h0_9cac} : avance en x ; disparaît {@code margin} pixels après le bord gauche. */
+    void scrollAway(int obj, int margin) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        short limit = (short) (scrollX() - margin);
+        if ((short) (limit - m.w(obj + 0x1a)) < 0) { show(obj); return; }
+        remove(obj);
+    }
+
+    /** {@code h0_84cc} : débris, durée +$46. */
+    void debris(int obj) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        show(obj);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) return;
+        remove(obj);
+    }
+
+    /**
+     * {@code h0_810a} : épave qui tombe en diagonale ; à l'image $7cfe, bruit d'explosion (et éclair
+     * des couleurs, pas encore traduit) ; au-delà de l'image $1f40, lâche des débris ({@code h0_6aee})
+     * aux positions d'une table ; disparaît à droite des cases posées ou en bas.
+     */
+    void wreck(int obj) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) - 1);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + 1);
+        int a2 = m.l(obj + 0x1e);
+        m.l(a2, m.l(obj + 0x1a));
+        m.w(h0 + 0x8278, m.w(obj + 0x1a));
+        m.w(h0 + 0x8278, m.w(h0 + 0x8278) - 0x10);
+        m.w(h0 + 0x827a, m.w(obj + 0x1c));
+        if (m.w(a2 + 0x1c) == 0x7cfe) throw new Untranslated("h0_813c (éclair de l'épave)");
+        if ((short) (m.w(a2 + 0x1c) - 0x1f40) >= 0) {
+            int d = create(0, 0, h0 + 0x6aee, 0);
+            if (d >= 0) {
+                int a0 = m.l(h0 + 0x8234);
+                if (m.w(a0) < 0) { a0 = h0 + 0x8238; m.l(h0 + 0x8234, a0); }
+                m.w(d + 0x1a, m.w(a0) + m.w(h0 + 0x8278));
+                m.w(d + 0x1c, m.w(a0 + 2) + m.w(h0 + 0x827a));
+                m.l(h0 + 0x8234, m.l(h0 + 0x8234) + 4);
+            }
+        }
+        short d0 = (short) (m.w(obj + 0x1a) + 0x5c);
+        if ((short) (d0 - m.w(h0 + 0x2ac)) < 0 && (short) (m.w(obj + 0x1c) - 0x110) < 0) return;
+        m.l(h0 + 0x2e0, 2);
+        remove(obj);
+    }
+
+    /** Images du canonnier selon son image d'affichage (+$1c du bloc d'affichage < 4). */
+    private void gunshipFrames(int obj) {
+        if ((short) (m.w(m.l(obj + 0x1e) + 0x1c) - 4) < 0) {
+            m.l(obj + 8, h0 + 0x801a);
+            m.l(obj + 0xc, h0 + 0x7e80);
+        }
+    }
+
+    /** {@code h0_9a18} : le canonnier entre par la droite en tirant. */
+    void gunshipArrive(int obj) {
+        enemyFire(obj, 0x48, 0x30, 3, 2);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) - 2);
+        short d0 = (short) (scrollX() + 0xc8);
+        if ((short) (d0 - m.w(obj + 0x1a)) >= 0) {
+            m.l(obj, h0 + 0x9a5c);
+            m.l(obj + 0x3a, h0 + 0x9b3e);
+        }
+        show(obj);
+    }
+
+    /**
+     * {@code h0_9a5c} : le canonnier se recale sur la hauteur du vaisseau, tire des obus
+     * ({@code h0_72f2}) à l'image $24, et charge tous les 8 recalages.
+     */
+    void gunship(int obj) {
+        if (m.l(m.l(obj + 0x1e) + 0xa) != h0 + 0xf102) enemyFire(obj, 0x48, 0x30, 3, 2);
+        m.w(obj + 0x46, m.w(obj + 0x46) + 1);
+        if ((short) (m.w(obj + 0x46) - 8) >= 0) {
+            if (m.w(m.l(obj + 0x1e) + 0x1c) == 0x24) {
+                m.l(obj + 8, h0 + 0x802c);
+                m.l(obj + 0xc, h0 + 0x7e92);
+                create(0, 0, h0 + 0x72f2, 0);                // position fixée par l'init (h0_9c6e)
+            }
+            int a1 = m.l(obj + 0x1e);
+            m.l(a1 + 0xa, h0 + 0xf102);
+            if ((short) (m.w(a1 + 0x1c) - 4) < 0 || (short) (m.w(obj + 0x46) - 0x30) < 0) { show(obj); return; }
+            m.w(obj + 0x46, 0);
+            m.l(a1 + 0xa, h0 + 0xf17a);
+        }
+        m.w(h0 + 0x9c64, m.w(h0 + 0x9c64) + 1);
+        if ((short) (m.w(h0 + 0x9c64) - 8) >= 0) { gunshipCharge(obj); return; }
+        m.w(obj + 0x34, m.w(h0 + 0x6f8));
+        m.w(obj + 0x34, m.w(obj + 0x34) - 0x22);
+        gunshipFrames(obj);
+        m.l(obj, h0 + 0x5a10);
+        m.l(obj + 0x3a, h0 + 0x9a5c);
+        show(obj);
+    }
+
+    /** {@code h0_9b3e} : le canonnier fonce vers le vaisseau, puis revient ({@code h0_9bca}). */
+    void gunshipCharge(int obj) {
+        enemyFire(obj, 0x48, 0x30, 3, 2);
+        gunshipFrames(obj);
+        m.l(m.l(obj + 0x1e) + 0xa, h0 + 0xf17a);
+        m.w(h0 + 0x9c64, 0);
+        m.w(obj + 0x32, m.w(h0 + 0x6f4));
+        m.w(obj + 0x34, m.w(h0 + 0x6f8));
+        m.w(obj + 0x34, m.w(obj + 0x34) - 0x22);
+        m.l(obj, h0 + 0x5904);
+        m.l(obj + 0x3a, h0 + 0x9bca);
+        gunshipFrames(obj);
+        show(obj);
+    }
+
+    /** {@code h0_9bca} : le canonnier revient se placer à droite ($c8 après le bord gauche). */
+    void gunshipBack(int obj) {
+        enemyFire(obj, 0x48, 0x30, 3, 2);
+        m.w(obj + 0x34, m.w(h0 + 0x6f8));
+        m.w(obj + 0x34, m.w(obj + 0x34) - 0x22);
+        m.w(obj + 0x32, scrollX());
+        m.w(obj + 0x32, m.w(obj + 0x32) + 0xc8);
+        m.l(obj, h0 + 0x5904);
+        m.l(obj + 0x3a, h0 + 0x9a5c);
+        gunshipFrames(obj);
+        show(obj);
+    }
+
+    /**
+     * {@code h0_a05c} : objet lâché par le porteur : vitesse x tirée au hasard (0-2), écrite dans la
+     * <em>définition</em> (comme l'original), son $18.
+     */
+    void carrierPodInit(int obj, int def) {
+        int d0 = random(3);
+        m.w(def + 0x12, d0);
+        m.l(m.l(obj + 0x1e) + 0x2a, h0 + 0xf096);
+        m.w(obj + 0x14, 0);
+        m.w(obj + 0x46, 0);
+        sound(0x18, 1);
+    }
+
+    /** {@code h0_a67a} : tir du boss, son $17. */
+    void bossShotInit(int obj) {
+        m.l(m.l(obj + 0x1e) + 0x2a, h0 + 0xf242);
+        sound(0x17, 1);
+    }
+
+    // ------------------------------------------------------------------ hasard
+
+    /**
+     * {@code h0_365c} : générateur du jeu, état 64 bits en {@code h0_36ee} (d0 puis d1) : octet bas
+     * forcé à (b &amp; $0e) | $20, puis état × $20003 ; renvoie les 32 bits hauts.
+     */
+    int rng() {
+        int lo = m.l(h0 + 0x36ee), hi = m.l(h0 + 0x36f2);
+        lo = (lo & ~0xff) | ((lo & 0x0e) | 0x20);
+        long s = ((long) hi << 32) | Integer.toUnsignedLong(lo);
+        long t = s << 1;
+        s = s + t + (t << 16);
+        m.l(h0 + 0x36ee, (int) s);
+        m.l(h0 + 0x36f2, (int) (s >>> 32));
+        return (int) (s >>> 32);
+    }
+
+    /**
+     * {@code h0_3698} : nombre au hasard dans [0, n] (n + 1 valeurs). En démo ({@code h0_2d8}), relu
+     * dans l'enregistrement ; en enregistrement ({@code h0_2dc}), noté.
+     */
+    int random(int n) {
+        if (m.l(h0 + 0x2d8) != 0) {
+            int a = m.l(h0 + 0x36ea);
+            int d0 = m.w(a);
+            m.l(h0 + 0x36ea, a + 2);
+            return d0;
+        }
+        int d0 = (n & 0xffff0000) | ((n + 1) & 0xffff);
+        int d2 = d0 & 0xffff;
+        if (d2 != 0) {
+            int r = rng() >>> 16;
+            d0 = (int) (Integer.toUnsignedLong(r) % d2);
+        }
+        if (m.w(h0 + 0x2dc) != 0) {
+            int a = m.l(h0 + 0x36ea);
+            m.l(h0 + 0x36ea, a + 2);
+            m.w(a, d0);
+        }
+        return d0;
+    }
+
+    // ------------------------------------------------------------------ explosions, bonus
+
+    /** {@code h0_5c4e} : explosion (décompte +$46) ; à la fin, éventuellement une capsule de bonus. */
+    void explosion(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) { show(obj); return; }
+        if (m.w(obj + 0x14) != 0) { remove(obj); return; }
+        if (m.w(obj + 0x16) != 0) { dropPod(obj); return; }
+        int wave = m.l(obj + 0x54);                                       // compteur de la vague
+        if (m.w(wave) < 0) { remove(obj); return; }
+        m.w(wave, m.w(wave) - 1);
+        if (m.w(wave) != 0) { remove(obj); return; }
+        m.w(wave, m.w(h0 + 0x55ec));
+        dropPod(obj);
+    }
+
+    /** {@code h0_4b62} : l'objet devient une capsule de bonus (3 au plus à la fois, {@code h0_4d38}). */
+    void dropPod(int obj) {
+        if ((short) (m.w(h0 + 0x4d38) - 3) >= 0) { remove(obj); return; }
+        m.l(obj + 0x3e, h0 + 0x4cda);
+        m.l(obj + 0x42, h0 + 0x4cda);
+        m.w(obj + 0x46, m.w(obj + 0x1c));
+        m.l(m.l(obj + 0x1e) + 0x2a, h0 + 0xf08a);
+        m.w(obj + 0x10, 0x7d00);
+        m.l(obj, h0 + 0x4bd4);
+        m.l(obj + 0x4a, 0);
+        m.l(obj + 8, h0 + 0x4d0c);
+        m.l(obj + 0xc, h0 + 0x4d3a);
+        m.w(obj + 0x4e, 1);
+        m.w(h0 + 0x4d38, m.w(h0 + 0x4d38) + 1);
+        m.w(obj + 0x48, 0);
+        if (m.w(h0 + OBJECT_COUNT) == 0) return;
+        m.w(h0 + OBJECT_COUNT, m.w(h0 + OBJECT_COUNT) - 1);
+    }
+
+    /** {@code h0_4bd4} : capsule de bonus qui flotte (table +$3e, $fc00 = reboucler), voix au bout de $80 pas. */
+    void pod(int obj) {
+        m.w(obj + 0x48, m.w(obj + 0x48) + 1);
+        if ((short) (m.w(obj + 0x48) - 0x80) >= 0) {
+            m.w(obj + 0x48, 0xe000);
+            if (m.w(h0 + 0x1fa6) == 0) {
+                sound(0x27, 2);
+                m.w(h0 + 0x1fa6, 0x190);
+            }
+        }
+        m.l(obj + 0x3e, m.l(obj + 0x3e) + 2);
+        int a2;
+        while (m.w(a2 = m.l(obj + 0x3e)) == (short) 0xfc00) m.l(obj + 0x3e, m.l(obj + 0x42));
+        int a1 = m.l(obj + 0x1e);
+        m.w(a1, m.w(obj + 0x1a));
+        short y = (short) (m.w(obj + 0x46) + m.w(a2));
+        m.w(obj + 0x1c, y);
+        m.w(a1 + 2, y);
+        short d0 = (short) (scrollX() - 0x10);
+        if ((short) (d0 - m.w(obj + 0x1a)) < 0) return;
+        m.w(h0 + 0x4d38, m.w(h0 + 0x4d38) - 1);
+        removeNoCount(obj);
+    }
+
+    /** {@code h0_4fb6} : comme {@link #remove} sans toucher au compte des objets. */
+    void removeNoCount(int obj) {
+        m.w(obj + 0x4e, -1);
+        m.l(obj + 0x4a, 0);
+        m.l(obj + 0x50, 0);
+        m.l(obj + 0x2e, 0);
+        m.l(obj + 0x2a, 0);
+        m.l(obj + 0x3a, 0);
+        int slot = m.l(obj + 0x26);
+        m.l(obj + 0x26, 0);
+        m.l(slot, 0);
+        m.l(m.l(obj + 0x22), m.l(obj + 0x1e));
+    }
+
+    // ------------------------------------------------------------------ déplacements vers un point
+
+    /** Pas vers la cible sur un axe (comparaison des positions arrondies à 8) ; vrai si atteinte. */
+    private boolean stepTo(int obj, int targetField, int posField, int speedField) {
+        short d0 = (short) (m.w(obj + targetField) & 0xfff8), d1 = (short) (m.w(obj + posField) & 0xfff8);
+        short diff = (short) (d0 - d1);
+        if (diff < 0) m.w(obj + posField, m.w(obj + posField) - m.w(obj + speedField));
+        else if (diff == 0) return true;
+        else m.w(obj + posField, m.w(obj + posField) + m.w(obj + speedField));
+        return false;
+    }
+
+    /** {@code h0_5904} : vers (+$32, +$34) à (+$36, +$38) par pas ; x atteint → {@code h0_5a10}, y → {@code h0_59ba}. */
+    void homeXThenY(int obj) {
+        if (stepTo(obj, 0x32, 0x1a, 0x36)) m.l(obj, h0 + 0x5a10);
+        show(obj);
+        if (m.w(h0 + 0x29c) != 0) m.w(obj + 0x1a, m.w(obj + 0x1a) + 1);
+        if (stepTo(obj, 0x34, 0x1c, 0x38)) m.l(obj, h0 + 0x59ba);
+        show(obj);
+        chain(obj);
+    }
+
+    /** {@code h0_59ba} : vers x = +$32 ; atteint → routine +$3a. */
+    void homeX(int obj) {
+        if (stepTo(obj, 0x32, 0x1a, 0x36)) m.l(obj, m.l(obj + 0x3a));
+        show(obj);
+        chain(obj);
+    }
+
+    /** {@code h0_5a10} : suit le défilement, vers y = +$34 ; atteint → routine +$3a. */
+    void homeY(int obj) {
+        if (m.w(h0 + 0x29c) != 0) m.w(obj + 0x1a, m.w(obj + 0x1a) + 1);
+        if (stepTo(obj, 0x34, 0x1c, 0x38)) m.l(obj, m.l(obj + 0x3a));
+        show(obj);
+        chain(obj);
+    }
+
+    /** {@code h0_5a74} : routine complémentaire (+$4a), s'il y en a une. */
+    void chain(int obj) {
+        int r = m.l(obj + 0x4a);
+        if (r != 0) call(r, obj);
+    }
+
+    // ------------------------------------------------------------------ ennemis divers
+
+    /** {@code h0_a096} : chute (vy augmente d'un tous les 3 pas), dérive à vx + 3. */
+    void fall(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) + 1);
+        if ((short) (m.w(obj + 0x46) - 3) >= 0) {
+            m.w(obj + 0x46, 0);
+            m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        }
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + (short) (m.w(obj + 0x12) + 3));
+        if ((short) (m.w(obj + 0x1c) - 0x140) >= 0) { remove(obj); return; }
+        show(obj);
+    }
+
+    /**
+     * {@code h0_9fee} : porteur qui longe le haut du décor (y suit le défilement vertical) et lâche un
+     * objet ({@code h0_76f4}) tous les 8 pixels.
+     */
+    void carrier(int obj) {
+        if ((m.w(obj + 0x1a) & 7) == 0)
+            create((short) (m.w(obj + 0x1a) + 0x36), (short) (m.w(obj + 0x1c) + 0x26), h0 + 0x76f4, 0);
+        int d0 = divu(m.l(h0 + 0x2b6), 0x2e);
+        m.w(obj + 0x1c, (short) d0 + 0x18);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        short limit = (short) (scrollX() + 0x170);
+        if ((short) (limit - m.w(obj + 0x1a)) < 0) { remove(obj); return; }
+        show(obj);
+    }
+
+    /**
+     * {@code h0_8a2c} : chasseur : vise le point symétrique du vaisseau ({@code $120 − x}, {@code $130 − y}
+     * à l'écran), accélère de ±1 par pas (vitesse bornée à ±8), tire.
+     */
+    void chaser(int obj) {
+        short d0 = m.w(h0 + 0x6f4);
+        if (m.w(h0 + 0x8a2a) != 0) d0 += 0x400;
+        d0 -= scrollX();
+        m.w(obj + 0x32, (short) (0x120 - d0 + scrollX()));
+        m.w(obj + 0x34, (short) (0x130 - m.w(h0 + 0x6f8)));
+        short d4 = m.w(obj + 0x12), d5 = m.w(obj + 0x14);
+        d4 += (short) (m.w(obj + 0x1a) - m.w(obj + 0x32)) < 0 ? 1 : -1;
+        d5 += (short) (m.w(obj + 0x1c) - m.w(obj + 0x34)) < 0 ? 1 : -1;
+        if ((short) (d4 - 8) >= 0) d4 = 8; else if ((short) (d4 + 8) < 0) d4 = -8;
+        if ((short) (d5 - 8) >= 0) d5 = 8; else if ((short) (d5 + 8) < 0) d5 = -8;
+        m.w(obj + 0x12, d4);
+        m.w(obj + 0x14, d5);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + d4);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + d5);
+        show(obj);
+        short d1 = (short) (scrollX() - 0x50);
+        if ((short) (d1 - m.w(obj + 0x1a)) >= 0) { remove(obj); return; }
+        enemyFire(obj, 0x20, 0x20, 2, 2);
+    }
+
+    // ------------------------------------------------------------------ boss du niveau 1
+
+    /** objets du boss : partie haute, cœur, partie basse ; cible commune ; minuteries */
+    static final int BOSS_TOP = 0xa6d2, BOSS_CORE = 0xa6d6, BOSS_BOTTOM = 0xa6da, BOSS_TARGET = 0xa6c8,
+            BOSS_FIRE_TIMER = 0xa6ce, BOSS_WAIT = 0xa6cc, BOSS_DYING = 0xa650;
+
+    /** {@code h0_a194} : montée du boss, puis attente ({@code h0_a30e}). */
+    void bossRise(int obj) {
+        if ((short) (m.w(obj + 0x46) - 2) >= 0) {
+            m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+            m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+            if (m.w(obj + 0x14) != -2) m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+            show(obj);
+            return;
+        }
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        show(obj);
+        m.l(obj, h0 + 0xa30e);
+    }
+
+    /** {@code h0_a2d2} / {@code h0_a2f0} : partie collée au cœur (±$50 en y). */
+    void followCore(int obj, int dy) {
+        int core = m.l(h0 + BOSS_CORE);
+        m.l(obj + 0x1a, m.l(core + 0x1a));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + dy);
+        show(obj);
+    }
+
+    /** Tir double du boss (deux {@code h0_78bc}, vy = ±2) ; si le second part, la partie clignote. */
+    private void bossTwinShot(int obj) {
+        m.w(h0 + MAX_OBJECTS, 5);
+        int def = h0 + 0x78bc;
+        m.w(def + 0x14, 2);
+        create((short) (m.w(obj + 0x1a) + 0x28), (short) (m.w(obj + 0x1c) + 0xa), def, 0);
+        m.w(def + 0x14, -2);
+        if (create((short) (m.w(obj + 0x1a) + 0x28), (short) (m.w(obj + 0x1c) + 0x25), def, 0) >= 0)
+            m.l(m.l(obj + 0x1e) + 0x2a, h0 + 0xf236);
+    }
+
+    /** Minuterie de tir du boss : à zéro, tir double et nouvelle attente au hasard (0..max). */
+    private void bossFireTimer(int obj, int max) {
+        m.w(h0 + BOSS_FIRE_TIMER, m.w(h0 + BOSS_FIRE_TIMER) - 1);
+        if (m.w(h0 + BOSS_FIRE_TIMER) >= 0) return;
+        m.w(h0 + BOSS_FIRE_TIMER, random(max));
+        bossTwinShot(obj);
+    }
+
+    /** {@code h0_a1dc} : partie haute / basse : tire, suit la trajectoire autour de la cible. */
+    void bossPart(int obj) {
+        bossFireTimer(obj, 0x60);
+        short d1 = m.w(h0 + BOSS_TARGET), d2 = m.w(h0 + BOSS_TARGET + 2);
+        if (m.w(h0 + BOSS_DYING) == 0) {
+            pathXY(obj, d1, d2);
+        } else if (pathXYOnce(obj, d1, d2) != 0) {
+            m.l(m.l(h0 + BOSS_TOP), h0 + 0xa2d2);
+            m.l(m.l(h0 + BOSS_BOTTOM), h0 + 0xa2f0);
+        }
+        show(obj);
+    }
+
+    /** {@code h0_5aec} : comme {@link #pathXY}, mais s'arrête en fin de table (renvoie −1). */
+    int pathXYOnce(int obj, int d1, int d2) {
+        int a1 = m.l(obj + 0x3e);
+        int d3 = m.l(a1);
+        if ((short) d3 == (short) 0xff80) { m.l(obj + 0x3e, m.l(obj + 0x42)); return 0xffff; }
+        m.l(obj + 0x3e, a1 + 4);
+        m.l(obj + 0x1a, d3);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + d1);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + d2);
+        return 0;
+    }
+
+    /** {@code h0_a30e} : attente de $64 pas en avançant, puis le combat commence. */
+    void bossWait(int obj) {
+        m.w(h0 + BOSS_WAIT, m.w(h0 + BOSS_WAIT) + 1);
+        if ((short) (m.w(h0 + BOSS_WAIT) - 0x64) >= 0) {
+            m.l(m.l(h0 + BOSS_TOP), h0 + 0xa1dc);
+            m.l(m.l(h0 + BOSS_BOTTOM), h0 + 0xa1dc);
+            int core = m.l(h0 + BOSS_CORE);
+            m.l(core, h0 + 0xa406);
+            m.l(h0 + BOSS_TARGET, m.l(core + 0x1a));
+            m.w(h0 + BOSS_TARGET, m.w(h0 + BOSS_TARGET) - 0x50);
+            m.w(h0 + BOSS_TARGET + 2, m.w(h0 + BOSS_TARGET + 2) - 0x50);
+        }
+        bossFireTimer(obj, 0x20);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + 1);
+        show(obj);
+    }
+
+    private void bossTargetFrom(int obj) {
+        m.l(h0 + BOSS_TARGET, m.l(obj + 0x1a));
+        m.w(h0 + BOSS_TARGET, m.w(h0 + BOSS_TARGET) - 0x50);
+        m.w(h0 + BOSS_TARGET + 2, m.w(h0 + BOSS_TARGET + 2) - 0x50);
+    }
+
+    /** {@code h0_a406} : le cœur choisit un point au hasard (ou la sortie s'il meurt) et y va. */
+    void bossCoreMove(int obj) {
+        m.w(h0 + 0xa6c4, (short) (random(0xf0) + 0x28 + scrollX()));
+        m.w(h0 + 0xa6c6, (short) (random(0xb0) + 0x28));
+        if (m.w(h0 + BOSS_DYING) != 0) {
+            m.w(obj + 0x32, scrollX());
+            m.w(obj + 0x32, m.w(obj + 0x32) + 0x104);
+            m.w(obj + 0x34, 0x80);
+            m.l(obj, h0 + 0x5904);
+            m.l(obj + 0x4a, h0 + 0xa58c);
+            m.l(obj + 0x3a, h0 + 0xa504);
+            m.w(obj + 0x36, 3);
+            m.w(obj + 0x38, 3);
+        } else {
+            m.w(obj + 0x32, m.w(h0 + 0xa6c4));
+            m.w(obj + 0x34, m.w(h0 + 0xa6c6));
+            m.l(obj, h0 + 0x5904);
+            m.l(obj + 0x4a, h0 + 0xa58c);
+            m.l(obj + 0x3a, h0 + 0xa406);
+            int first = random(2), second = random(2);
+            int core = m.l(h0 + BOSS_CORE);
+            m.w(core + 0x36, second + 2);
+            m.w(core + 0x38, first + 2);
+        }
+        show(obj);
+        bossTargetFrom(obj);
+    }
+
+    /** {@code h0_a504} : le cœur sort ; quand les parties sont recollées, tout le boss coule. */
+    void bossCoreLeave(int obj) {
+        m.w(obj + 0x32, m.w(obj + 0x32) + 1);
+        if (m.l(m.l(h0 + BOSS_TOP)) != h0 + 0xa2d2) {
+            show(obj);
+            bossTargetFrom(obj);
+            return;
+        }
+        show(obj);
+        m.l(h0 + BOSS_TARGET, m.l(obj + 0x1a));
+        int[][] parts = {{BOSS_TOP, 3}, {BOSS_CORE, 2}, {BOSS_BOTTOM, 1}};
+        for (int[] p : parts) {
+            int a1 = m.l(h0 + p[0]);
+            m.w(a1 + 0x14, p[1]);
+            m.l(a1, h0 + 0xa652);
+        }
+    }
+
+    /** {@code h0_a58c} : pendant ses déplacements, le cœur fixe la cible des parties et tire. */
+    void bossCoreFire(int obj) {
+        bossTargetFrom(obj);
+        bossFireTimer(obj, 0x20);
+        if (m.w(h0 + BOSS_DYING) == 0) return;
+        int core = m.l(h0 + BOSS_CORE);
+        m.w(core + 0x32, m.w(core + 0x32) + 1);
+    }
+
+    /** {@code h0_a652} : le boss coule. */
+    void sinkBossPart(int obj) {
+        m.l(m.l(h0 + BOSS_CORE) + 0x4a, 0);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        if ((short) (m.w(obj + 0x1c) - 0x140) >= 0) { remove(obj); return; }
+        show(obj);
+    }
+
+    /** {@code h0_a69a} : tir du boss ; disparaît au bord gauche. */
+    void bossShot(int obj) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        if ((short) (scrollX() - m.w(obj + 0x1a)) >= 0) { remove(obj); return; }
+        show(obj);
     }
 
     /**
