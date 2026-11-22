@@ -104,6 +104,7 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
 ./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
 ./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
+./gradlew run -Ppx.java            # niveau 1 joué par le moteur Java réécrit (sans 68000 après le démarrage)
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
