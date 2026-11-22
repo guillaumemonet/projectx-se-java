@@ -130,6 +130,10 @@ public final class Level1 {
                 case 0x3620 -> swapScreens();
                 case 0x3736 -> speechQueue();
                 case 0x14eda -> stars();
+                case 0xede -> scoreDisplay();
+                case 0x47b8 -> shipAnimation();
+                case 0xb4e2 -> panelBlit();
+                case 0xb7d6 -> statusSprites();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -430,6 +434,159 @@ public final class Level1 {
             m.b(a0 + 8, m.u8(a0 + 8) - 1);
             m.b(a0 + 0x10, m.u8(a0 + 0x10) - 2);
         }
+    }
+
+    /**
+     * {@code h0_ede} : score à l'écran, un chiffre par trame de la boucle principale : pas 1-6 les
+     * chiffres ({@code h0_ff2}), pas 7 les vies ({@code h0_76c}), pas 8 nouveau calcul des chiffres.
+     */
+    void scoreDisplay() {
+        m.w(h0 + 0xff0, m.w(h0 + 0xff0) + 1);
+        short step = m.w(h0 + 0xff0);
+        int a0, a1;
+        if (step == 8) {
+            m.w(h0 + 0xff0, 0);
+            m.l(h0 + 0x10cc, 0);
+            m.l(h0 + 0x10d0, 0);
+            int d0 = m.l(h0 + 0x764);
+            if (Integer.compareUnsigned(d0, 999999) >= 0) d0 = 999999;
+            toDecimal(d0);
+            m.l(h0 + 0xff2, 0x30303030);
+            m.w(h0 + 0xff6, 0x3030);
+            int src = h0 + 0x10d2, dst = h0 + 0xff8;
+            for (int i = 0; i < 6; i++) {
+                int c = m.u8(--src);
+                if (c != 0) m.b(--dst, c);
+            }
+            return;
+        }
+        if (step == 7) {
+            a0 = h0 + 0x2943c + m.w(h0 + 0x76c);
+            a1 = h2 + 0x12b1;
+            if (m.w(h0 + 0x768) == 2) a1 += 0x1a;
+        } else {
+            int digit = (short) (m.u8(h0 + 0xff2 + (short) (step - 1)) - 0x30);
+            a0 = h0 + 0x2943c + digit;
+            a1 = h2 + 0x12b3;
+            if (m.w(h0 + 0x768) == 2) a1 += 0x1a;
+            a1 += (short) (step - 1);
+        }
+        for (int k = 0; k < 8; k++) m.b(a1 + k * 0x28, m.u8(a0 + k * 0xa));
+    }
+
+    /** {@code h0_1002} : nombre en chiffres ASCII ({@code h0_10cc}), sans zéros de tête. */
+    void toDecimal(int d0) {
+        int a0 = h0 + 0x10cc, a1 = h0 + 0x10a0;
+        if (Integer.compareUnsigned(d0, 0x3b9ac9ff) > 0) {
+            m.l(a0, 0x39393939);
+            m.l(a0 + 4, 0x39393939);
+            m.b(a0 + 8, 0x39);
+            a0 += 9;
+        } else {
+            m.l(h0 + 0x10c8, 0);
+            int d2 = 0x30;
+            while (m.l(a1) != 0) {
+                int d1 = m.l(a1);
+                d0 -= d1;
+                d2++;
+                if (d0 != 0) {
+                    if (d0 > 0) continue;
+                    d0 += d1;
+                    d2--;
+                }
+                a1 += 4;
+                if (m.u8(h0 + 0x10c8) != 0 || (d2 & 0xff) != 0x30) {
+                    m.b(a0++, d2);
+                    m.b(h0 + 0x10c8, 1);
+                }
+                d2 = 0x30;
+            }
+        }
+        while (m.u8(a0) != 0) m.b(a0++, 0);
+    }
+
+    /** {@code h0_47b8} : animation du vaisseau selon sa vitesse verticale (droit, montée, descente). */
+    void shipAnimation() {
+        shipAnimStep();
+        int p = h0 + PLAYER;
+        short vy = m.w(p + 0x1c);
+        int a0 = h0 + (vy == 0 ? 0x48c8 : vy < 0 ? 0x4878 : 0x48a0);
+        int a6 = m.l(a0 + 4);
+        boolean found = false;
+        for (int a2; (a2 = m.l(a0)) != 0; a0 += 8) {
+            if (a2 == m.l(h0 + 0x4874)) { a6 = m.l(a0 + 4); found = true; break; }
+        }
+        if (!found && m.w(p + 0x1c) == 0) return;
+        if (a6 == m.l(h0 + 0x4874)) return;
+        m.l(h0 + 0x4874, a6);
+        m.l(h0 + 0x486e, a6);
+        int d0 = m.uw(a6 + 6);
+        m.l(h0 + 0x4b5a, m.l(a6));
+        m.w(h0 + 0x4872, d0 >>> 1);
+    }
+
+    /** {@code h0_4838} : image suivante de l'animation du vaisseau. */
+    void shipAnimStep() {
+        m.w(h0 + 0x4872, m.w(h0 + 0x4872) - 1);
+        if (m.w(h0 + 0x4872) >= 0) return;
+        m.l(h0 + 0x486e, m.l(h0 + 0x486e) + 8);
+        int a0 = m.l(h0 + 0x486e);
+        if (m.l(a0) < 0) { a0 = m.l(h0 + 0x4874); m.l(h0 + 0x486e, a0); }
+        m.w(h0 + 0x4872, m.w(a0 + 6));
+        m.l(h0 + 0x4b5a, m.l(a0));
+    }
+
+    /** {@code h0_b4e2} : recopie au blitter du panneau qui défile ({@code h2_12ac} → {@code h3_434}). */
+    void panelBlit() {
+        if (m.w(h0 + 0x2a2) != 0) return;
+        m.custom(0x96, 0x8400);
+        m.custom(0x42, 0);
+        int d0 = ((m.uw(h0 + 0x2a4) & 0xf) << 12) | 0x9f0;
+        m.custom(0x40, d0);
+        m.customL(0x44, 0xffff0000);
+        m.custom(0x64, 0xfffe);
+        m.custom(0x66, 4);
+        m.customL(0x50, h2 + 0x12ac);
+        m.customL(0x54, h3 + 0x434);
+        m.custom(0x58, 0x215);
+        m.custom(0x96, 0x400);
+    }
+
+    /**
+     * {@code h0_b7d6} (Copper) : sprites des options et de la barre d'état : mots de contrôle, pointeurs
+     * dans la liste Copper ; effacés pendant un clignotement.
+     */
+    void statusSprites() {
+        for (int a : new int[]{0x14dc0, 0x14ddc, 0x14df8, 0x14e14}) spriteControl(h0 + a);
+        int a6 = m.l(h0 + 0xb58e);
+        copySpritePos(a6, h0 + 0xb96a, 0);
+        copySpritePos(a6, h0 + 0xb98a, 0x9c);
+        copySpritePos(a6 + 0x1f8, h0 + 0xb97a, 0);
+        copySpritePos(a6 + 0x1f8, h0 + 0xb99a, 0x9c);
+        int d6 = m.w(h0 + 0x738) != 0 ? 0 : 0x44;
+        statusPointers(a6, h2 + 0x239d2, h2 + 0x239ca, h2 + 0x239da, d6);
+        statusPointers(a6 + 0x1f8, h2 + 0x239f2, h2 + 0x239ea, h2 + 0x239fa, d6);
+        if ((m.w(h0 + 0x74c) & 1) == 0 && m.w(h0 + 0x760) == 0 && m.w(h0 + 0x4b60) == 0) return;
+        for (int o : new int[]{0x45, 0x141, 0x23d, 0x339}) m.b(a6 + o, 0);
+    }
+
+    private void copySpritePos(int a1, int src, int off) {
+        m.w(a1 + off, m.w(src + 2));
+        m.w(a1 + off + 2, m.w(src + 6));
+        m.w(a1 + off + 2, m.w(a1 + off + 2) | 0x80);
+        m.l(a1 + off + 0xfc, m.l(a1 + off));
+    }
+
+    private void statusPointers(int a1, int pos, int ptrA, int ptrB, int d6) {
+        m.w(a1 + 0x44, m.w(pos + 2));
+        m.w(a1 + 0x46, m.w(pos + 6));
+        m.l(a1 + 0x140, m.l(a1 + 0x44));
+        int d0 = a1 + d6;
+        m.w(ptrA + 6, d0);
+        m.w(ptrA + 2, d0 >>> 16);
+        d0 += 0xfc;
+        m.w(ptrB + 6, d0);
+        m.w(ptrB + 2, d0 >>> 16);
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
