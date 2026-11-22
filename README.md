@@ -59,7 +59,7 @@ Images rendues par le programme (émulation du jeu d'origine), à la résolution
 ### Version prête à jouer (Windows)
 
 Télécharger `ProjectX-<version>-windows.zip` dans les
-[Releases](https://github.com/guillaumemonet/projectx-java/releases), le décompresser et lancer
+[Releases](https://github.com/guillaumemonet/projectx-se-java/releases), le décompresser et lancer
 **`ProjectX.exe`**. Java est inclus, rien à installer. Les disquettes sont téléchargées au premier
 lancement (connexion Internet nécessaire une fois).
 
@@ -72,8 +72,8 @@ puce intégrée).
 Prérequis : **Java 21** (JDK). Gradle n'est pas nécessaire, le wrapper est fourni.
 
 ```bash
-git clone git@github.com:guillaumemonet/projectx-java.git
-cd projectx-java
+git clone git@github.com:guillaumemonet/projectx-se-java.git
+cd projectx-se-java
 ./gradlew run          # Windows : gradlew.bat run
 ```
 

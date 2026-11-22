@@ -94,7 +94,7 @@ public final class AdfDownload {
                 .build();
         HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofMinutes(2))
-                .header("User-Agent", "projectx-java")
+                .header("User-Agent", "projectx-se-java")
                 .GET().build();
         try {
             HttpResponse<InputStream> r = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
