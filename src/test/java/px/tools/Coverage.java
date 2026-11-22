@@ -182,7 +182,8 @@ public final class Coverage {
             b.down = ph >= 200 && ph < 260;
             b.right = ph >= 100 && ph < 130;
             b.left = ph >= 300 && ph < 330;
-            b.fire = (f >= 150 && f < 160) || (f > 300 && f % 6 < 3);
+            b.fire = (f >= 150 && f < 160) || (f > 300 && f % 6 < 3)
+                    || (cursor.length > 0 && f % 1000 >= 600 && f % 1000 < 660);   // tir tenu : recharge
             if (f % 500 == 250) b.keyDown(0x40);
             if (f % 500 == 255) b.keyUp(0x40);
         }

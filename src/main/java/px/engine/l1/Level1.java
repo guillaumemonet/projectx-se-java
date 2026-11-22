@@ -124,7 +124,8 @@ public final class Level1 {
                 case 0x1328 -> { if (m.w(h0 + 0x75c) != 0) throw new Untranslated("h0_1332 (vaisseau détruit)"); }
                 case 0x1f26 -> { if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) throw new Untranslated("h0_1f38 (démo)"); }
                 case 0x400a -> { if (m.w(h0 + 0x2cc) != 0) throw new Untranslated("h0_4014 (triche)"); }
-                case 0xc1bc -> { if (m.w(h0 + PLAYER + 0x44) != 0) throw new Untranslated("h0_cfa0"); }
+                case 0xc1bc -> sideLasers();
+                case 0xc0d0 -> weapons();
                 case 0x1e78 -> wiggle();
                 case 0x1f02 -> recoil();
                 case 0x1f94 -> { if (m.w(h0 + 0x1fa6) != 0) m.w(h0 + 0x1fa6, m.w(h0 + 0x1fa6) - 1); }
@@ -1594,6 +1595,497 @@ public final class Level1 {
         m.w(obj + 0x46, m.w(obj + 0x46) - 1);
         if (m.w(obj + 0x46) < 0) { explosionEnd(obj); return; }
         show(obj);
+    }
+
+    // ------------------------------------------------------------------ armes du joueur
+
+    /** registre d6 de l'original pendant les armes : son mot bas dit « un tir peut partir » ; chaque tir l'efface */
+    int fire;
+
+    /** CIA A, port A : bouton de tir du joueur (+$c = numéro du bit) ; vrai si appuyé */
+    private boolean firePressed(int p) {
+        return ((m.cia(0xbfe001) >>> (m.l(p + 0xc) & 7)) & 1) == 0;
+    }
+
+    /** Une des images d'arme à rayon ($138ea, $138f6, $1390a) est-elle affichée ? */
+    private boolean beamFrame(int anim) {
+        return anim == h0 + 0x138ea || anim == h0 + 0x138f6 || anim == h0 + 0x1390a;
+    }
+
+    /** Position d'un tir recopiée dans sa structure de sprite (+8). */
+    private void shotSprite(int a1) {
+        int a2 = m.l(a1 + 8);
+        m.w(a2, m.w(a1));
+        m.w(a2 + 2, m.w(a1 + 4));
+    }
+
+    /**
+     * {@code h0_c0d0} (boucle principale) : armes du joueur 1 : cadence ({@code h0_c0c8}), bouton de
+     * tir ({@code h0_4422}), PLASMA chargé, tirs latéraux, canons, missiles à tête chercheuse, rayon.
+     */
+    void weapons() {
+        int p = h0 + PLAYER;
+        fire = 0;
+        m.l(h0 + 0xc0c8, m.l(h0 + 0xc0c8) - 1);
+        if (m.l(h0 + 0xc0c8) < 0) {
+            fire = m.l(p + 0x10);
+            boolean keep = m.w(h0 + 0x2ee) != 0 && (m.w(p + 0x5c) == 4 || m.w(h0 + 0x2f0) != 0);
+            if (!keep && fire != 1) fire = 0;
+        }
+        m.l(h0 + 0xc0cc, fire);
+        m.l(h0 + 0xc1e0, m.l(h0 + 0xc0cc));
+        fireButton();
+        fire = m.l(h0 + 0xc0cc);
+        if (m.w(p + 0x5c) != 4) {
+            fire = m.l(h0 + 0xc0cc);
+            if (m.l(h0 + 0x44fc) - m.l(p + 0x10) < 0) {
+                chargedShot(p);
+                weaponsEnd(p);
+                return;
+            }
+            fire = m.l(h0 + 0xc0cc);
+            if ((short) (m.w(p + 0x5c) - 3) < 0) {                       // h0_c6ec : tirs latéraux
+                int d7 = (short) (scrollX() + 0x160);
+                sideShot(p, h0 + 0xbec8, false, d7);
+                sideShot(p, h0 + 0xbf08, true, d7);
+            }
+            fire = m.l(h0 + 0xc0cc);
+        }
+        if (m.w(p + 0x5c) == 4) {
+            beam(p);
+        } else {                                                         // h0_c82a : canons
+            int d7 = (short) (scrollX() + 0x160);
+            gun(p, h0 + 0xbbc8, d7);
+            gun(p, h0 + 0xbc08, d7);
+            if (beamFrame(m.l(h0 + 0xe572))) {
+                if (!(m.w(p + 0x5c) == 3 && m.w(p + 0x50) == 3)) {
+                    gun(p, h0 + 0xbc48, d7);
+                    if (!(m.w(p + 0x5c) == 3 && m.w(p + 0x50) == 2)) gun(p, h0 + 0xbc88, d7);
+                }
+            } else {
+                gun(p, h0 + 0xbc48, d7);
+                gun(p, h0 + 0xbc88, d7);
+            }
+        }
+        weaponsEnd(p);
+    }
+
+    /** {@code h0_c158} : missiles, recul, puis réglages selon l'arme. */
+    private void weaponsEnd(int p) {
+        fire = m.l(h0 + 0xc0cc);
+        if (m.w(p + 0x48) != 0) homingMissiles(p);
+        recoilShot(p);
+        if (m.w(p + 0x5c) == 3) {                                        // h0_c1ee : MAGMA
+            m.w(h0 + 0xe700, 0x3e80); m.w(h0 + 0xe702, 0x160);
+            m.w(h0 + 0xe766, 0x3e80); m.w(h0 + 0xe768, 0x160);
+            m.w(h0 + 0xe7cc, 0x7d00); m.w(h0 + 0xe7ce, 0x160);
+            m.w(h0 + 0xe832, 0x7d00); m.w(h0 + 0xe834, 0x160);
+            if (m.w(p + 0x50) == 1) return;
+            if (!beamFrame(m.l(h0 + 0xe572))) return;
+            if (m.w(p + 0x50) != 2) { m.w(h0 + 0xe568, 0x7d00); m.w(h0 + 0xe56a, 0x160); }
+            m.w(h0 + 0xe5ce, 0x7d00); m.w(h0 + 0xe5d0, 0x160);
+            m.w(h0 + 0xe700, 0x3e80); m.w(h0 + 0xe702, 0x160);
+            m.w(h0 + 0xe766, 0x3e80); m.w(h0 + 0xe768, 0x160);
+            return;
+        }
+        if ((short) (m.w(p + 0x5c) - 3) < 0) return;                     // h0_c36a
+        m.w(h0 + 0xe700, 0x3e80); m.w(h0 + 0xe702, 0x160);
+        m.w(h0 + 0xe766, 0x3e80); m.w(h0 + 0xe768, 0x160);
+    }
+
+    /** {@code h0_c16e} : pendant le recul ({@code h0_1f24}), la flamme suit le vaisseau. */
+    private void recoilShot(int p) {
+        if (m.w(h0 + 0x1f24) == 0) return;
+        int a2 = h0 + 0xe898;
+        short d0 = (short) (m.w(p) + 3 * m.w(p + 0x18));
+        short d1 = (short) (m.w(p + 6) + 3 * m.w(p + 0x1c));
+        d1 += (short) divu(m.l(h0 + 0x2b6), 0x2e);
+        d0 -= 2;
+        d1 += 4;
+        m.w(a2, d0);
+        m.w(a2 + 2, d1);
+    }
+
+    /**
+     * {@code h0_4422} : bouton de tir : durée d'appui ({@code +$10}) ; relâché, remise à zéro au-delà du
+     * seuil {@code h0_44fc} ; bruit de tir au premier appui, ou tous les 3 pas en tir automatique.
+     */
+    void fireButton() {
+        int p = h0 + PLAYER;
+        if (m.l(h0 + 0x2d8) != 0) m.w(h0 + 0x2ee, m.w(h0 + 0x12aa));
+        if (m.w(h0 + 0x2ee) == 0) return;
+        boolean pressed = false;
+        if (m.w(p + 0x6c) == 0 && m.w(p + 0x68) == 0) {
+            if (m.l(h0 + 0x2d8) != 0 && m.w(h0 + 0x12aa) != 0) pressed = true;
+            else pressed = firePressed(p);
+        }
+        if (pressed) {
+            m.l(p + 0x10, m.l(p + 0x10) + 1);
+        } else {
+            m.w(h0 + 0x2f2, 0);
+            if (m.l(h0 + 0x44fc) - m.l(p + 0x10) >= 0) m.l(p + 0x10, 0);
+        }
+        if (m.w(h0 + 0x2f0) == 0 && m.w(p + 0x5c) != 4) {
+            if (m.l(p + 0x10) != 1) return;
+        } else {
+            m.w(h0 + 0x2f2, m.w(h0 + 0x2f2) + 1);
+            if ((short) (m.w(h0 + 0x2f2) - 3) < 0) return;
+            m.w(h0 + 0x2f2, 0);
+        }
+        sound(m.w(h0 + 0x44da), 2);
+    }
+
+    /** les quatre tirs principaux */
+    private static final int[] GUNS = {0xbbc8, 0xbc08, 0xbc48, 0xbc88};
+
+    /**
+     * {@code h0_c396} : PLASMA chargé (+$40 = niveau) : tir tenu, la charge plafonne ($18/$1a/$23),
+     * les quatre tirs restent devant le vaisseau ; au lâcher, ils partent ({@code h0_c4f2}).
+     */
+    private void chargedShot(int p) {
+        if (m.w(p + 0x40) == 0) {
+            m.l(h0 + 0xc0c8, 2);
+            m.l(h0 + 0xc0cc, 2);
+            m.l(h0 + 0xc658, 0);
+            m.l(p + 0x10, 2);
+            return;
+        }
+        if (firePressed(p)) {
+            int level = m.w(p + 0x40);
+            int cap = level == 1 ? 0x18 : level == 2 ? 0x1a : level == 3 ? 0x23 : -1;
+            if (cap >= 0 && m.l(p + 0x10) - cap >= 0) m.l(p + 0x10, cap);
+            if (m.l(h0 + 0xc658) == 0) {
+                int d5 = m.l(h0 + 0x44fc);
+                d5 = setw(d5, d5 + 1);
+                if (d5 == m.l(p + 0x10)) {
+                    sound(2, 0);
+                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + 0x13926);
+                }
+                short d0 = (short) (m.w(p) + 0xb), d1 = (short) (m.w(p + 4) + 1);
+                for (int g : GUNS) {
+                    int a1 = h0 + g, a2 = m.l(a1 + 8);
+                    m.w(a1, d0);
+                    m.w(a2, d0);
+                    m.w(a1 + 4, d1);
+                    m.w(a2 + 2, d1);
+                }
+                return;
+            }
+        }
+        m.l(h0 + 0xc658, m.l(h0 + 0xc658) + 1);
+        int d7 = (short) (scrollX() + 0x160);
+        int a2 = h0 + 0xc65c;
+        if (m.l(h0 + 0x704) - 0x1a >= 0) {
+            a2 += 0x30;
+            if (m.l(h0 + 0x704) - 0x23 >= 0) a2 += 0x30;
+        }
+        short speed = m.w(h0 + 0xc992);
+        for (int g : GUNS) m.w(h0 + g + 0xc, speed);
+        for (int i = 0; i < 4; i++) m.l(m.l(h0 + GUNS[i] + 8) + 0x2a, a2 + 0xc * i);
+        sound(0xe, 0);
+        if ((short) (m.w(m.l(h0 + 0xbbd0) + 0x1c) - 0x3e80) < 0)
+            for (int g : GUNS) m.w(m.l(h0 + g + 8) + 0x1c, 0x36b0);
+        gun(p, h0 + 0xbbc8, d7);
+        if (m.l(h0 + 0xc658) - 2 < 0) return;
+        gun(p, h0 + 0xbc08, d7);
+        if (m.l(h0 + 0xc658) - 3 < 0) return;
+        gun(p, h0 + 0xbc48, d7);
+        if (m.l(h0 + 0xc658) - 3 < 0) return;
+        m.l(p + 0x10, 2);
+        m.l(h0 + 0xc658, 0);
+    }
+
+    /**
+     * {@code h0_c8ca} : un tir principal : avance (+$c ×2) ; sorti à droite, il est rangé ($3e80) et,
+     * si un tir peut partir, il repart du vaisseau (+$24, +$a) ; sinon il accélère jusqu'à la vitesse
+     * {@code h0_c992} (doublée pour le rayon MAGMA).
+     */
+    private void gun(int p, int a1, int d7) {
+        m.w(a1, m.w(a1) + 2 * m.w(a1 + 0xc));
+        if ((short) ((short) d7 - m.w(a1)) < 0) {
+            m.w(a1, 0x3e80);
+            if ((short) fire != 0) {
+                m.l(h0 + 0xc0c8, m.w(h0 + 0x2f0) != 0 ? 3 : 2);
+                m.w(a1 + 0xc, 0);
+                m.w(a1, m.w(p));
+                m.w(a1, m.w(a1) + 0x24);
+                m.w(a1 + 4, m.w(p + 4));
+                m.w(a1 + 4, m.w(a1 + 4) + 0xa);
+                shotSprite(a1);
+                m.l(m.l(a1 + 8) + 0x2a, m.l(h0 + 0xc994));
+                fire &= 0xffff0000;
+                return;
+            }
+        }
+        short d0 = m.w(h0 + 0xc992);
+        if (m.w(p + 0x5c) == 3 && beamFrame(m.l(m.l(a1 + 8) + 0xa))) d0 += d0;
+        if (d0 != m.w(a1 + 0xc)) m.w(a1 + 0xc, m.w(a1 + 0xc) + 2);
+        shotSprite(a1);
+    }
+
+    /**
+     * {@code h0_c71c} : tir latéral (haut, puis bas) : avance de $18, dérive verticale (+$10, quartée
+     * avec le LAZER) ; le premier sorti repart avec le second à la trame suivante ({@code h0_c820}).
+     */
+    private void sideShot(int p, int a1, boolean second, int d7) {
+        m.w(a1, m.w(a1) + 0x18);
+        short d5 = m.w(a1 + 0x10);
+        if ((short) (m.w(p + 0x5c) - 2) >= 0) d5 = d5 < 0 ? (short) -((-d5 & 0xffff) >>> 2) : (short) ((d5 & 0xffff) >>> 2);
+        m.w(a1 + 4, m.w(a1 + 4) + d5);
+        if (m.w(h0 + 0xc820) != 0) {
+            m.w(h0 + 0xc820, 0);
+        } else {
+            if (second) { shotSprite(a1); return; }
+            if (Integer.compareUnsigned(d7 & 0xffff, m.uw(a1)) > 0) { shotSprite(a1); return; }
+            m.w(a1, 0x3e80);
+            if ((short) fire == 0) { shotSprite(a1); return; }
+            m.w(h0 + 0xc820, 1);
+        }
+        m.l(h0 + 0xc826, 0xc);
+        m.w(a1 + 0xc, 0);
+        int a2 = m.l(a1 + 8);
+        m.w(a1, m.w(p) + 0x16);
+        short d0 = (short) (m.w(p + 4) + (second ? 0xd : -7));
+        if ((short) (m.w(p + 0x5c) - 2) >= 0) d0 += second ? 4 : 1;
+        m.w(a1 + 4, d0);
+        m.l(a2 + 0x2a, m.l(h0 + 0xc822));
+        if (second) m.l(a2 + 0x2a, m.l(a2 + 0x2a) + 0x24);
+        shotSprite(a1);
+        fire &= 0xffff0000;
+    }
+
+    /** {@code h0_c99c} : rayon (arme 4) : segments qui avancent, tête du rayon, extension tant que le tir est tenu. */
+    private void beam(int p) {
+        m.w(h0 + 0xcadc, m.w(h0 + 0xcadc) + 4);
+        for (int a : new int[]{0xbf88, 0xbfc8, 0xc008, 0xc048, 0xc088}) {
+            m.w(h0 + a, m.w(h0 + a) + 0x20);                             // h0_caf2 : addi.w #$20,0(a1)
+            shotSprite(h0 + a);
+        }
+        beamSegments();
+        m.l(h0 + 0xcae0, m.l(h0 + 0xcae0) - 1);
+        if (!firePressed(p)) m.l(p + 0x10, 0);
+        m.l(h0 + 0xcaec, m.l(h0 + 0xcaec) - 1);
+        m.l(h0 + 0xcae8, m.l(h0 + 0xcae8) - 1);
+        int d7 = (short) (scrollX() + 0x160);
+        int a1 = h0 + 0xbf48;
+        m.w(a1, m.w(a1) + m.w(a1 + 0xc));
+        launch:
+        if ((short) ((short) d7 - m.w(a1)) < 0) {
+            m.w(a1, 0x3e80);
+            if (m.l(h0 + 0xcae8) >= 0) break launch;
+            m.l(h0 + 0xcae8, 0);
+            if (m.l(h0 + 0xcaec) < 0) {
+                if (!firePressed(p) || m.w(h0 + 0x2ee) == 0 || m.w(p + 0x6c) != 0 || m.w(p + 0x68) != 0) break launch;
+                m.l(h0 + 0xcaec, 6);
+            }
+            m.w(a1 + 0xc, m.w(h0 + 0xcaf0));
+            m.w(a1, m.w(p) + 0x1a);
+            m.w(a1 + 4, m.w(p + 4) + 6);
+            m.l(h0 + 0xcae0, 6);
+            m.w(h0 + 0xcadc, m.w(a1));
+            m.w(h0 + 0xcade, m.w(a1 + 4));
+            shotSprite(a1);
+            m.l(m.l(a1 + 8) + 0x2a, h0 + 0x137b2);
+            m.w(h0 + 0xcaf0, 0x20);
+            return;
+        }
+        shotSprite(a1);
+        m.w(h0 + 0xcaf0, 0x20);
+    }
+
+    /** {@code h0_cb0a} : le segment du rayon dû à ce pas ({@code h0_cae0} = 6..2) prend la position de la tête. */
+    private void beamSegments() {
+        int a4 = m.l(h0 + 0xc994);
+        m.w(h0 + 0xcae4, ~m.w(h0 + 0xcae4));
+        if (m.w(h0 + 0xcae4) != 0) a4 += 0x3c;
+        short d3 = m.w(h0 + 0xcadc), d4 = m.w(h0 + 0xcade);
+        int n = (short) m.l(h0 + 0xcae0);
+        int seg = n == 6 ? 0xbf88 : n == 5 ? 0xbfc8 : n == 4 ? 0xc008 : n == 3 ? 0xc048 : n == 2 ? 0xc088 : 0;
+        if (seg == 0) return;
+        int a1 = h0 + seg, a2 = m.l(a1 + 8);
+        m.w(a1, d3);
+        m.w(a1 + 4, d4);
+        m.w(a2, d3);
+        m.w(a2 + 2, d4);
+        m.l(a2 + 0x2a, n == 2 ? h0 + 0x137be : a4);
+    }
+
+    /** {@code h0_cbf4} : missiles à tête chercheuse (BUILD, +$48 = nombre, 1-4). */
+    private void homingMissiles(int p) {
+        m.w(h0 + 0xce46, m.w(h0 + 0xce46) - 1);
+        homing(p, h0 + 0xbcc8);
+        if ((short) (m.w(p + 0x48) - 2) < 0) return;
+        homing(p, h0 + 0xbd08);
+        if ((short) (m.w(p + 0x5c) - 3) >= 0) return;
+        if ((short) (m.w(p + 0x48) - 3) < 0) return;
+        homing(p, h0 + 0xbd48);
+        if ((short) (m.w(p + 0x48) - 4) < 0) return;
+        homing(p, h0 + 0xbd88);
+    }
+
+    /** {@code h0_cc4e} : un missile : à l'écran, il vire vers sa cible ; sinon il peut repartir et choisir une cible. */
+    private void homing(int p, int a1) {
+        short x = m.w(a1);
+        boolean onScreen = (short) (scrollX() - x) < 0 && (short) ((short) (scrollX() + 0x160) - x) >= 0
+                && m.w(a1 + 4) >= 0 && (short) (m.w(a1 + 4) - 0x140) < 0;
+        if (onScreen) {
+            int target = m.l(a1 + 0x1c);
+            if (m.w(target + 0x4e) == 0) {
+                steerMissile(a1, target);
+                return;
+            }
+            chooseTarget(a1);
+        } else if ((short) fire != 0 && m.w(h0 + 0xce46) < 0) {
+            m.w(a1 + 4, 0x190);
+            m.w(h0 + 0xce46, 4);
+            short d0 = m.w(p);
+            m.w(a1 + 4, m.w(p + 4));
+            d0 += 0xa;
+            m.w(a1, d0);
+            m.w(a1 + 0xc, 4);
+            m.w(a1 + 0x10, 4);
+            chooseTarget(a1);
+        }
+        m.w(a1, m.w(a1) + m.w(a1 + 0xc));
+        m.w(a1 + 4, m.w(a1 + 4) + m.w(a1 + 0x10));
+        shotSprite(a1);
+    }
+
+    /** {@code h0_ccb0} : cible = premier ennemi actif qui n'est pas déjà visé par un autre missile. */
+    private void chooseTarget(int a1) {
+        int a3 = h0 + 0xce48;
+        boolean found = false;
+        for (int i = 0; i < 15; i++) {
+            int obj = m.l(h0 + SLOTS + 4 * i);
+            if (obj == 0) continue;
+            a3 = obj;
+            if (m.w(a3 + 0x4e) != 0) continue;
+            if (a3 == m.l(h0 + 0xbce4) || a3 == m.l(h0 + 0xbd24) || a3 == m.l(h0 + 0xbd64) || a3 == m.l(h0 + 0xbda4)) continue;
+            found = true;
+            break;
+        }
+        if (!found && m.w(a3 + 0x4e) != 0) a3 = h0 + 0xce48;
+        m.l(a1 + 0x1c, a3);
+        m.l(a1 + 0x20, 0);
+    }
+
+    /** {@code h0_cd34} : virage vers la cible tous les 3 pas (±2, vitesse bornée à ±8), image selon la direction. */
+    private void steerMissile(int a1, int target) {
+        m.w(a1 + 0x20, m.w(a1 + 0x20) + 1);
+        if ((short) (m.w(a1 + 0x20) - 3) >= 0) {
+            m.w(a1 + 0x20, 0);
+            m.w(a1 + 0xc, m.w(a1 + 0xc) + ((short) (m.w(a1) - m.w(target + 0x1a)) < 0 ? 2 : -2));
+            m.w(a1 + 0x10, m.w(a1 + 0x10) + ((short) (m.w(a1 + 4) - m.w(target + 0x1c)) < 0 ? 2 : -2));
+        }
+        short d0 = m.w(a1 + 0xc), d1 = m.w(a1 + 0x10);
+        if ((short) (d0 - 8) >= 0) d0 = 8;
+        if ((short) (d0 + 8) < 0) d0 = -8;
+        m.w(a1 + 0xc, d0);
+        if ((short) (d1 - 8) >= 0) d1 = 8;
+        if ((short) (d1 + 8) < 0) d1 = -8;
+        m.w(a1 + 0x10, d1);
+        m.w(a1, m.w(a1) + d0);
+        m.w(a1 + 4, m.w(a1 + 4) + d1);
+        shotSprite(a1);
+        int dir = direction(m.uw(a1), m.uw(a1 + 4), m.uw(target + 0x1a), m.uw(target + 0x1c));
+        dir = (short) dir;
+        m.l(m.l(a1 + 8) + 0x2a, m.l(h0 + 0xce06 + (short) (dir * 4)));
+    }
+
+    /**
+     * {@code h0_c06} : direction (0-15) de (x, y) vers (tx, ty) : quadrant, puis pente ×$c0 comparée à
+     * des seuils ; renvoie d1 (mot bas significatif).
+     */
+    static int direction(int x, int y, int tx, int ty) {
+        int d0 = x, d1 = y, d2 = tx, d3 = ty;
+        int d4 = 0xf0, d5 = 0xf0;
+        d4 = setw(d4, d4 - d1);
+        d5 = setw(d5, d5 - d3);
+        int t = d3; d3 = d5; d5 = t;
+        t = d1; d1 = d4; d4 = t;
+        d3 = setw(d3, (short) d3 - (short) d1);
+        d2 = setw(d2, (short) d2 - (short) d0);
+        if ((short) d2 == 0) {
+            d1 = 0;
+            if ((short) d3 < 0) d1 = (d1 & 0xffffff00) | ((d1 + 8) & 0xff);
+            return d1;
+        }
+        int quad;
+        if ((short) d3 >= 0) {
+            if ((short) d2 >= 0) quad = 1;
+            else { quad = 2; d2 = setw(d2, -(short) d2); }
+        } else if ((short) d2 >= 0) {
+            quad = 4;
+            d3 = setw(d3, -(short) d3);
+        } else {
+            quad = 3;
+            d3 = setw(d3, -(short) d3);
+            d2 = setw(d2, -(short) d2);
+        }
+        d3 = (d3 & 0xffff) * 0xc0;
+        d3 = divu(d3, d2);
+        d1 = 0;
+        short s = (short) d3;
+        if (s < 0x3c5) { d1++; if (s < 0x11f) { d1++; if (s < 0x80) { d1++; if (s < 0x26) d1++; } } }
+        switch (quad) {
+            case 2 -> { if ((d1 & 0xffff) != 0) d1 = (0x10 - d1) & 0xff; }
+            case 3 -> d1 = (d1 & 0xffffff00) | ((d1 + 8) & 0xff);
+            case 4 -> d1 = (8 - d1) & 0xff;
+            default -> { }
+        }
+        return d1;
+    }
+
+    /**
+     * {@code h0_cfa0} / {@code h0_d032} (interruption Copper) : lasers latéraux (+$44) : deux tirs vers
+     * le haut, deux vers le bas, $e pixels par trame ; repartent du vaisseau toutes les 4 trames.
+     */
+    void sideLasers() {
+        int p = h0 + PLAYER;
+        fire = m.l(h0 + 0xc1e0);
+        if (m.w(p + 0x44) == 0) return;
+        m.l(h0 + 0xd02e, m.l(h0 + 0xd02e) - 1);
+        laserUp(p, h0 + 0xbdc8);
+        laserUp(p, h0 + 0xbe08);
+        fire = m.l(h0 + 0xc1e0);
+        if (m.w(p + 0x44) == 0) return;
+        m.l(h0 + 0xd0c0, m.l(h0 + 0xd0c0) - 1);
+        laserDown(p, h0 + 0xbe48);
+        laserDown(p, h0 + 0xbe88);
+    }
+
+    private void laserUp(int p, int a1) {
+        m.w(a1 + 4, m.w(a1 + 4) - 0xe);
+        int a2 = m.l(a1 + 8);
+        if ((short) (m.w(a2 + 2) - 0x10) >= 0) { m.w(a2 + 2, m.w(a2 + 2) - 0xe); return; }
+        m.l(a2, 0x3500005);
+        if ((short) fire == 0 || m.l(h0 + 0xd02e) >= 0) return;
+        m.l(h0 + 0xd02e, 3);
+        m.w(a1 + 0xc, 0);
+        m.w(a1, m.w(p) + 4);
+        m.w(a1 + 4, m.w(p + 4) - 0x14);
+        a2 = m.l(a1 + 8);
+        m.l(a2, m.l(h0 + SHIP_SPRITE));
+        m.w(a2 + 2, m.w(a2 + 2) - 0x14);
+        m.w(a2, m.w(a2) + 4);
+        fire &= 0xffff0000;
+    }
+
+    private void laserDown(int p, int a1) {
+        m.w(a1 + 4, m.w(a1 + 4) + 0xe);
+        if ((short) (m.w(a1 + 4) - 0x140) < 0) { int a2 = m.l(a1 + 8); m.w(a2 + 2, m.w(a2 + 2) + 0xe); return; }
+        int a2 = m.l(a1 + 8);
+        m.l(a2, 0x3500005);
+        if ((short) fire == 0 || m.l(h0 + 0xd0c0) >= 0) return;
+        m.l(h0 + 0xd0c0, 3);
+        m.w(a1 + 0xc, 0);
+        m.w(a1, m.w(p) + 4);
+        m.w(a1 + 4, m.w(p + 4) + 0x16);
+        a2 = m.l(a1 + 8);
+        m.l(a2, m.l(h0 + SHIP_SPRITE));
+        m.w(a2 + 2, m.w(a2 + 2) + 0x16);
+        m.w(a2, m.w(a2) + 4);
+        fire &= 0xffff0000;
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
