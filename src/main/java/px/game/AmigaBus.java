@@ -51,6 +51,8 @@ public final class AmigaBus implements Bus {
     public java.util.function.IntConsumer ramWrite;
     /** outils de test (oracle) : écriture d'un registre des puces (registre, valeur) */
     public java.util.function.BiConsumer<Integer, Integer> customWrite;
+    /** outils de test (oracle) : lecture d'un registre CIA (adresse, valeur lue) */
+    public java.util.function.BiConsumer<Integer, Integer> ciaRead;
 
     void watched(int addr, int len, String who) {
         if (watch >= 0 && addr <= watch && watch < addr + len)
@@ -167,7 +169,13 @@ public final class AmigaBus implements Bus {
         ciaKeyPending = true;
     }
 
-    private synchronized int readCia(int addr) {
+    private int readCia(int addr) {
+        int v = readCia0(addr);
+        if (ciaRead != null) ciaRead.accept(addr, v);
+        return v;
+    }
+
+    private synchronized int readCia0(int addr) {
         if (addr == 0xbfec01) return ciaSdr;    // SDR : le jeu le relit à chaque scrutation
         if (addr == 0xbfed01) {                 // ICR : bit 3 = octet série reçu (lu = acquitté)
             int r = ciaKeyPending ? 0x88 : 0;

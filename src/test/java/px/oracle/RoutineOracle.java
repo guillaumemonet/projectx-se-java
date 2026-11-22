@@ -41,6 +41,7 @@ public final class RoutineOracle {
         final int target, arg, sp, depth;
         final Map<Integer, Byte> before = new LinkedHashMap<>();
         final List<int[]> chips = new ArrayList<>();
+        final java.util.ArrayDeque<int[]> ciaReads = new java.util.ArrayDeque<>();
 
         Call(Site site) {
             this.site = site;
@@ -78,6 +79,10 @@ public final class RoutineOracle {
         g.bus.customWrite = (r, v) -> {
             Call c = stack.peek();
             if (c != null && depth == c.depth) c.chips.add(new int[]{r, v});
+        };
+        g.bus.ciaRead = (a, v) -> {
+            Call c = stack.peek();
+            if (c != null && depth == c.depth) c.ciaReads.add(new int[]{a, v});
         };
         java.util.function.IntConsumer prev = g.cpu.tracer;
         g.cpu.tracer = pc -> {
@@ -122,6 +127,12 @@ public final class RoutineOracle {
         List<int[]> chipsJava = new ArrayList<>();
         mem.writes = a -> javaBefore.putIfAbsent(a, g.bus.ram[a]);
         mem.chips = (r, v) -> chipsJava.add(new int[]{r, v});
+        java.util.ArrayDeque<int[]> replay = new java.util.ArrayDeque<>(c.ciaReads);
+        mem.ciaRead = a -> {
+            int[] e = replay.poll();
+            if (e == null || e[0] != a) throw new IllegalStateException(String.format("lecture CIA $%x inattendue", a));
+            return e[1];
+        };
         boolean ran = c.site.java().run(mem, c.target, c.arg);
         mem.writes = null;
         if (!ran) {                                     // traduction incomplète : on défait ce qu'elle a écrit

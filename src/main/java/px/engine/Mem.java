@@ -22,6 +22,8 @@ public final class Mem {
     public Chips chips = (r, v) -> { };
     /** lecture d'un registre des puces (manette, faisceau…) */
     public java.util.function.IntUnaryOperator chipRead = r -> 0;
+    /** lecture d'un registre des CIA (adresse complète $BFxxxx) */
+    public java.util.function.IntUnaryOperator ciaRead = a -> 0xff;
 
     public Mem(byte[] ram) {
         this.ram = ram;
@@ -66,6 +68,11 @@ public final class Mem {
     /** écriture d'un registre des puces ({@code $DFFxxx}) */
     public void custom(int reg, int v) {
         chips.write(reg & 0x1fe, v & 0xffff);
+    }
+
+    /** lecture d'un octet d'un CIA (clavier, manette, port parallèle) */
+    public int cia(int addr) {
+        return ciaRead.applyAsInt(addr) & 0xff;
     }
 
     /** écriture longue dans les puces (deux mots, poids fort d'abord) */

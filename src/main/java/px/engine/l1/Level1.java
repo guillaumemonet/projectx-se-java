@@ -136,6 +136,10 @@ public final class Level1 {
                 case 0xb7d6 -> statusSprites();
                 case 0x181c -> collisions();
                 case 0x28a8 -> soundUpdate();
+                case 0x152ac -> keyboard();
+                case 0x15414 -> fadeStep();
+                case 0x155e4 -> fadeSmooth();
+                case 0x1582c -> fadeOut();
                 default -> throw new Untranslated(routine >= h3 ? String.format("h3_%x", routine - h3)
                         : routine >= h2 ? String.format("h2_%x", routine - h2)
                         : routine >= h1 ? String.format("h1_%x", routine - h1) : String.format("h0_%x", r));
@@ -948,6 +952,143 @@ public final class Level1 {
             }
             m.b(a0 + 6, m.u8(a0 + 6) - 1);
         }
+    }
+
+    /**
+     * {@code h0_152ac} (VBL, une trame sur deux) : clavier : code de la touche lu au port série du CIA A
+     * ({@code h0_27c} enfoncée, {@code h0_27d} relâchée), puis accusé de réception.
+     */
+    void keyboard() {
+        m.custom(0x9a, 8);
+        int d0 = ~m.cia(0xbfec01) & 0xff;
+        boolean up = (d0 & 1) != 0;
+        d0 = (d0 >>> 1) & 0x7f;
+        if (up) {
+            m.b(h0 + 0x27d, d0);
+            m.b(h0 + 0x27c, 0);
+        } else {
+            m.b(h0 + 0x27c, d0);
+            m.b(h0 + 0x27d, 0);
+        }
+        if ((m.cia(0xbfed01) & 8) != 0) m.cia(0xbfec01);             // octet reçu : poignée de main
+        m.custom(0x9c, 8);
+    }
+
+    /** couleurs : liste Copper visée ({@code h0_1596a}), couleurs cibles ({@code h0_15966}), nombre */
+    static final int FADE_MODE = 0x1595c, FADE_DONE = 0x15962, FADE_TICK = 0x15960, FADE_RATE = 0x1595e,
+            FADE_COUNT = 0x15964, FADE_TARGET = 0x15966, FADE_COPPER = 0x1596a;
+
+    /** Attente entre deux pas de fondu ; vrai quand le pas est dû. */
+    private boolean fadeDue(int mode) {
+        if (m.w(h0 + FADE_MODE) != mode || m.w(h0 + FADE_DONE) != 0) return false;
+        m.w(h0 + FADE_TICK, m.w(h0 + FADE_TICK) + 1);
+        if ((short) (m.w(h0 + FADE_TICK) - m.w(h0 + FADE_RATE)) < 0) return false;
+        m.w(h0 + FADE_TICK, 0);
+        return true;
+    }
+
+    private void fadeFinished() {
+        m.w(h0 + FADE_DONE, 1);
+        m.w(h0 + FADE_MODE, 0);
+    }
+
+    /** {@code h0_15414} : fondu mode 1 : chaque composante avance d'un cran vers la cible (sens de {@link #fadeTo}). */
+    void fadeStep() {
+        if (!fadeDue(1)) return;
+        int n = m.uw(h0 + FADE_COUNT) & 0xff;
+        int a0 = m.l(h0 + FADE_COPPER) + 2, a1 = m.l(h0 + FADE_TARGET), a3 = h0 + 0x1596e;
+        int same = 0;
+        int[][] comps = {{0xf00, 8, 0x0ff}, {0xf0, 4, 0xf0f}, {0xf, 0, 0xff0}};
+        do {
+            for (int[] c : comps) {
+                int d1 = m.uw(a0) & c[0], d2 = m.uw(a1) & c[0];
+                if (d1 == d2) {
+                    same = (same + 1) & 0xff;
+                    a3++;
+                } else {
+                    int v = (((d1 >>> c[1]) + m.u8(a3++)) & 0xff) << c[1];
+                    m.w(a0, m.uw(a0) & c[2]);
+                    m.w(a0, m.uw(a0) | (v & 0xffff));
+                }
+            }
+            a1 += 2;
+            a0 += 4;
+            n = (n - 1) & 0xff;
+        } while (n != 0);
+        if ((divu(same, 3) & 0xffff) == m.uw(h0 + FADE_COUNT)) fadeFinished();          // divu.w #3 ; cmp.w
+        copperColours();
+    }
+
+    /** {@code h0_155e4} : fondu mode 2 : accumulateurs ({@code h0_15a90}) qui avancent de pas fixes ({@code h0_159d0}). */
+    void fadeSmooth() {
+        if (!fadeDue(2)) return;
+        int a0 = m.l(h0 + FADE_COPPER), a1 = m.l(h0 + FADE_TARGET);
+        int n = m.uw(h0 + FADE_COUNT);
+        int total = (n & 0xffff) * 3;
+        int left = total;
+        int a2 = h0 + 0x159d0, a3 = h0 + 0x15a90;
+        int[][] comps = {{0xf00, 0, 0xf0ff}, {0xf0, 4, 0xff0f}, {0xf, 8, 0xfff0}};
+        for (int i = n; ; ) {
+            a0 += 4;
+            a1 += 2;
+            for (int[] c : comps) {
+                if ((m.uw(a0) & c[0]) != (m.uw(a1) & c[0])) {
+                    m.w(a3, m.w(a3) + m.w(a2));
+                    int v = (m.uw(a3) & 0xf00) >>> c[1];
+                    m.w(a0, m.uw(a0) & c[2]);
+                    m.w(a0, m.uw(a0) + v);
+                    left = (left & 0xffff0000) | ((left - 1) & 0xffff);
+                }
+                a2 += 2;
+                a3 += 2;
+            }
+            i = (i - 1) & 0xffff;
+            if (i == 0) break;
+        }
+        if (left == total) fadeFinished();
+        copperColours();
+    }
+
+    /** {@code h0_1582c} : fondu mode 3 : vers le noir, par les mêmes accumulateurs. */
+    void fadeOut() {
+        if (!fadeDue(3)) return;
+        int n = m.uw(h0 + FADE_COUNT);
+        int a0 = m.l(h0 + FADE_COPPER);
+        int changes = 0;
+        int a2 = h0 + 0x159d0, a3 = h0 + 0x15a90;
+        int[][] comps = {{0xf00, 0, 0xf0ff}, {0xf0, 4, 0xff0f}, {0xf, 8, 0xfff0}};
+        for (int i = n; ; ) {
+            a0 += 4;
+            for (int[] c : comps) {
+                if ((m.uw(a0) & c[0]) != 0) {
+                    m.w(a3, m.w(a3) - m.w(a2));
+                    int v = (m.uw(a3) & 0xf00) >>> c[1];
+                    m.w(a0, m.uw(a0) & c[2]);
+                    m.w(a0, m.uw(a0) + v);
+                    changes = (changes & 0xffff0000) | ((changes + 1) & 0xffff);
+                }
+                a2 += 2;
+                a3 += 2;
+            }
+            i = (i - 1) & 0xffff;
+            if (i == 0) break;
+        }
+        if (changes == 0) fadeFinished();
+        copperColours();
+    }
+
+    /** {@code h0_15b50} : recopie des couleurs dans les autres listes Copper. */
+    void copperColours() {
+        for (int i = 0; i < 0x7c; i++) m.b(h2 + 0x23d32 + i, m.u8(h2 + 0x23a0e + i));
+        m.l(h2 + 0x23dde, m.l(h2 + 0x23a0a));
+        for (int i = 0; i < 0x80; i += 4) m.l(h2 + 0x237ae + i, m.l(h2 + 0x23a0a + i));
+        copperCopy();
+    }
+
+    /** {@code h0_b566} : partie de liste Copper choisie par {@code h0_2ba}, recopiée ($118 octets). */
+    void copperCopy() {
+        int src = h2 + (m.w(h0 + 0x2ba) != 0 ? 0x2382e : 0x23716);
+        for (int i = 0; i < 0x118; i += 4) m.l(h2 + 0x23afa + i, m.l(src + i));
     }
 
     /** dernière branche non traduite rencontrée (outils de test) */
@@ -2278,8 +2419,7 @@ public final class Level1 {
             m.l(h2 + 0x23c5a, 0x980000);
             m.l(h2 + 0x23c5e, 0x980000);
         }
-        int src = h2 + (m.w(h0 + 0x2ba) != 0 ? 0x2382e : 0x23716);     // h0_b566 : $118 octets
-        for (int i = 0; i < 0x118; i += 4) m.l(h2 + 0x23afa + i, m.l(src + i));
+        copperCopy();
     }
 
     // ------------------------------------------------------------------ objets
