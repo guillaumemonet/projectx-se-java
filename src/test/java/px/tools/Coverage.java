@@ -138,7 +138,7 @@ public final class Coverage {
         Path out = Path.of(args[2]);
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
         int craft = Integer.getInteger("px.craft", 0);
-        Campaign c = new Campaign(data, 1, craft, craft, 1);
+        Campaign c = new Campaign(data, 1, craft, craft, 1, !"false".equals(System.getProperty("px.autofire")));
         c.skipTo(stage);
         OriginalLevel g = c.startStage();
         g.setInvincible(true);

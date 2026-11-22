@@ -39,12 +39,16 @@ class FrameParityTest {
     /** améliorations activées tour à tour par le pilote (curseur de la barre, puis Espace) */
     static final int[] UPGRADES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 5, 6, 7, 8, 4};
 
-    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}")
-    @org.junit.jupiter.params.provider.ValueSource(ints = {0, 1, 2})
-    void level1FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft) throws Exception {
+    /** parties : vaisseau, améliorations activées tour à tour (vide = toutes) */
+    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}, améliorations {1}")
+    @org.junit.jupiter.params.provider.CsvSource({"0, ''", "1, ''", "2, ''", "0, 3 manuel", "2, 3 2 manuel"})
+    void level1FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft, String upgrades) throws Exception {
+        boolean manual = upgrades != null && upgrades.contains("manuel");     // tir manuel : PLASMA chargé possible
+        String list = upgrades == null ? "" : upgrades.replace("manuel", "").trim();
+        int[] cursor = list.isEmpty() ? UPGRADES : java.util.Arrays.stream(list.split(" ")).mapToInt(Integer::parseInt).toArray();
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
-        OriginalLevel g = new Campaign(data, 1, craft, craft, 1).startStage();
+        OriginalLevel g = new Campaign(data, 1, craft, craft, 1, !manual).startStage();
         g.setInvincible(true);
         Probe o = new Probe(g);
         Level1[] l1 = new Level1[1];
@@ -62,7 +66,7 @@ class FrameParityTest {
                     }));
         }
         RoutineOracle oracle = new RoutineOracle(g, sites, true);
-        Coverage.AutoPlayer pilot = new Coverage.AutoPlayer(g, UPGRADES);
+        Coverage.AutoPlayer pilot = new Coverage.AutoPlayer(g, cursor);
         int frames = Integer.getInteger("px.parityFrames", 32000);
         for (int f = 0; f < frames && !g.finished && oracle.mismatch == null; f++) {
             oracle.frame = f;

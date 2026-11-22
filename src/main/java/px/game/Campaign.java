@@ -43,6 +43,16 @@ public final class Campaign {
         this(data, withChoices(Hiscores.lowMemory(data), players, craftP1, craftP2, startLevel));
     }
 
+    /** Comme ci-dessus, avec le tir automatique du menu (+$1c du bloc) choisi. */
+    public Campaign(ProjectXData data, int players, int craftP1, int craftP2, int startLevel, boolean autofire) {
+        this(data, autofire(withChoices(Hiscores.lowMemory(data), players, craftP1, craftP2, startLevel), autofire));
+    }
+
+    private static byte[] autofire(byte[] image, boolean on) {
+        putLong(image, MENU_BLOCK + 0x1c, on ? 1 : 0);
+        return image;
+    }
+
     /** Mémoire du chargeur (bloc du menu) avec les choix donnés, sans passer par le menu. */
     private static byte[] withChoices(byte[] image, int players, int craftP1, int craftP2, int startLevel) {
         putLong(image, MENU_BLOCK, players);
