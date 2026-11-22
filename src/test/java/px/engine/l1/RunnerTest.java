@@ -34,6 +34,7 @@ class RunnerTest {
         int h0r = ref.base[0], h0j = jav.base[0];
         int[][] watch = {{0x2a4, 2}, {0x6f4, 8}, {0x764, 4}, {0x14d88, 4}, {0x502c, 0x580}, {0x4fec, 0x40}};
         String first = null;
+        int compared = 0;
         int f = 0;
         for (; f < frames && !ref.finished && !jav.finished; f++) {
             p1.drive(ref.bus, f);
@@ -47,7 +48,17 @@ class RunnerTest {
                     if (ref.bus.ram[h0r + a] != jav.bus.ram[h0j + a]) { sb.append(String.format(" %x:%02x/%02x", a, ref.bus.ram[h0r + a] & 0xff, jav.bus.ram[h0j + a] & 0xff)); n++; }
                 System.out.println(sb);
             }
-            if (first == null) {
+            if (f >= Integer.getInteger("px.debugFrom", -1) && f <= Integer.getInteger("px.debugTo", -1)) {
+                StringBuilder sb = new StringBuilder("[moteur] trame " + f + " :");
+                for (int a : new int[]{0x2a4, 0x2b0, 0x29c, 0x28c, 0x15962, 0x294, 0x298, 0x2a2})
+                    sb.append(String.format(" %x=%04x/%04x", a, ref.bus.read16(h0r + a), jav.bus.read16(h0j + a)));
+                sb.append(" pc=").append(Integer.toHexString(ref.cpu.pc - h0r));
+                System.out.println(sb);
+            }
+            boolean refRest = ref.cpu.pc >= ref.base[0] + 0x928 && ref.cpu.pc <= ref.base[0] + 0x92e && !ref.cpu.supervisor;
+            if (refRest != runner.atRest() && first == null) first = "trame " + f + " : au repos d'un côté seulement (original " + refRest + ")";
+            if (first == null && refRest) {
+            compared++;
                 for (int[] w : watch) {
                     for (int k = 0; k < w[1]; k++) {
                         if (ref.bus.ram[h0r + w[0] + k] != jav.bus.ram[h0j + w[0] + k]) {
@@ -61,7 +72,7 @@ class RunnerTest {
             }
         }
         System.out.println("[moteur] " + f + " trames ; " + runner.summary());
-        System.out.println("[moteur] première différence : " + first);
+        System.out.println("[moteur] trames comparées (au repos) : " + compared + " ; première différence : " + first);
         assertTrue(runner.javaFrames > f / 2, "le moteur Java doit jouer la plupart des trames");
         assertEquals(null, first);
     }

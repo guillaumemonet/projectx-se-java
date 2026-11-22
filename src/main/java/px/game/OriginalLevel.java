@@ -18,7 +18,7 @@ public final class OriginalLevel {
     /** Instructions par trame : un 68000 à 7 MHz en exécute de l'ordre de 150 000. */
     public static final int INSTR_PER_FRAME = 140_000;
     /** Lignes par trame PAL : sert à placer l'interruption Copper au bon moment de la trame. */
-    private static final int PAL_LINES = 313;
+    public static final int PAL_LINES = 313;
     /** Adresse de retour « sentinelle » : le point d'entrée a rendu la main. */
     public static final int EXIT = 0x1ffff0;
 
@@ -266,7 +266,7 @@ public final class OriginalLevel {
      * Ligne où la liste Copper courante déclenche l'interruption Copper ({@code MOVE INTREQ,#$8010}),
      * ou −1. Même logique d'attente que l'affichage : 8 bits comparés, lignes 256+ après {@code $FFDF}.
      */
-    private int copperInterruptLine() {
+    public int copperInterruptLine() {
         int pc = ((bus.custom[0x080 >> 1] << 16) | bus.custom[0x082 >> 1]) & 0x1ffffe;
         if (pc == 0) return -1;
         int line = 0;

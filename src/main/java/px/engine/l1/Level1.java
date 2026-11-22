@@ -465,6 +465,11 @@ public final class Level1 {
      * chiffres ({@code h0_ff2}), pas 7 les vies ({@code h0_76c}), pas 8 nouveau calcul des chiffres.
      */
     void scoreDisplay() {
+        scoreDisplay(true);
+    }
+
+    /** @param playerPanel chiffres dans le panneau du joueur courant ({@code h0_768}) ; faux : celui du joueur 1 */
+    void scoreDisplay(boolean playerPanel) {
         m.w(h0 + 0xff0, m.w(h0 + 0xff0) + 1);
         short step = m.w(h0 + 0xff0);
         int a0, a1;
@@ -492,7 +497,7 @@ public final class Level1 {
             int digit = (short) (m.u8(h0 + 0xff2 + (short) (step - 1)) - 0x30);
             a0 = h0 + 0x2943c + digit;
             a1 = h2 + 0x12b3;
-            if (m.w(h0 + 0x768) == 2) a1 += 0x1a;
+            if (playerPanel && m.w(h0 + 0x768) == 2) a1 += 0x1a;
             a1 += (short) (step - 1);
         }
         for (int k = 0; k < 8; k++) m.b(a1 + k * 0x28, m.u8(a0 + k * 0xa));
@@ -2752,6 +2757,553 @@ public final class Level1 {
 
     /** d0 à l'entrée de la routine système en cours (reste de registres, voir {@link #entryD1}) */
     public int entryD0;
+
+    // ------------------------------------------------------------------ reprise du niveau
+
+    /** Suite après la boucle principale : reprendre le niveau, ou rendre la main au 68000 (adresse h0). */
+    public static final int RESTART = -1;
+
+    /**
+     * {@code h0_5e} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
+     * reprend ({@code h0_b8a} puis {@code h0_26}) ; sinon (fin de partie, niveau fini) le 68000
+     * continue à l'adresse renvoyée.
+     */
+    public int afterMainLoop() {
+        savePlayer();
+        if (m.w(h0 + 0x36c) < 0 && m.w(h0 + 0x56c) < 0) return 0x6a;   // h0_b16 : plus personne
+        levelReset();
+        m.w(h0 + 0x28c, 0);
+        int d1 = 0;
+        // h0_26
+        choosePlayer();
+        if (m.w(h0 + 0x774) != 0) return 0x70;                            // h0_b5c : niveau fini
+        d1 = levelRestart();
+        m.w(h0 + 0x2ca, 0);
+        shotSettings(h0 + PLAYER, d1);
+        getReady();
+        weaponColours(h0 + PLAYER);
+        return RESTART;
+    }
+
+    /** {@code h0_d200} : panneau d'arme et structure du joueur sauvegardés. */
+    void savePlayer() {
+        int a1 = m.l(h0 + 0x784);
+        for (int i = 0; i < 0x114; i++) m.b(a1 + i, m.u8(h3 + 0x564b2 + i));
+        int dst = h0 + (m.w(h0 + PLAYER + 0x74) == 2 ? 0x4f4 : 0x2f4);
+        copyLongs(h0 + PLAYER, dst, 0x80);
+    }
+
+    private void copyLongs(int src, int dst, int n) {
+        for (int i = 0; i < n * 4; i += 4) m.l(dst + i, m.l(src + i));
+    }
+
+    /** {@code h0_d240} : joueur suivant (deux joueurs : alternance, en sautant celui qui n'a plus de vies). */
+    void choosePlayer() {
+        m.w(h0 + 0x2e8, ~m.w(h0 + 0x2e8));
+        int a0, a1;
+        if (m.w(h0 + 0x2e8) != 0) { a0 = h0 + 0x2f4; a1 = h0 + 0x4f4; } else { a0 = h0 + 0x4f4; a1 = h0 + 0x2f4; }
+        if ((m.w(a0 + 0x80) != 0 || m.w(a0 + 0x78) < 0) && m.w(a1 + 0x78) >= 0) a0 = a1;
+        copyLongs(a0, h0 + PLAYER, 0x80);
+    }
+
+    /** {@code h0_b8a} : jeu arrêté, musique coupée, objets effacés, fondu au noir. */
+    void levelReset() {
+        m.w(h0 + 0x29e, 0);
+        m.w(h0 + 0x29c, 0);
+        m.w(h0 + 0x28c, 0);
+        musicStop();
+        clearObjectsDisplay();
+        m.w(h0 + 0x2ba, -1);
+        m.w(h0 + 0xd00, -1);
+        copperCopy();
+        m.l(h2 + 0x23c5e, -2);
+        waitVbl();
+        m.w(h0 + FADE_RATE, 1);
+        fadeOutSetup(h2 + 0x23a0a, 0x20);
+        waitFade();
+        m.customL(0x80, h2 + 0x23de6);
+        m.l(h0 + 0x26c, h2 + 0x23de6);
+    }
+
+    /** {@code h0_201c} : musique arrêtée (vecteur audio rendu, volumes à zéro). */
+    void musicStop() {
+        if (m.w(h0 + 0x286) == 0 || m.w(h0 + 0xd0) != 2) return;
+        m.w(h0 + 0x286, 0);
+        m.l(0x70, m.l(h0 + 0x243c));
+        m.custom(0x9a, 0x780);
+        for (int r : new int[]{0xa8, 0xb8, 0xc8, 0xd8}) m.custom(r, 0);
+        m.custom(0x96, 0xf);
+    }
+
+    /** {@code h0_2044} : musique (re)lancée. */
+    void musicStart() {
+        if (m.w(h0 + 0x286) != 0 || m.w(h0 + 0xd0) != 2) return;
+        m.custom(0x9a, 0x4000);                                           // h0_2092
+        for (int i = 0; i < 0x81 * 4; i += 4) m.l(h3 + i, 0);
+        m.custom(0x9a, 0x780);
+        int d0 = m.l(0x70);
+        if (d0 != h0 + 0x20e2) {
+            m.l(0x70, h0 + 0x20e2);
+            m.l(h0 + 0x243c, d0);
+        }
+        m.custom(0x9a, 0xc000);
+        musicInit();
+        m.w(h0 + 0x286, 1);
+    }
+
+    /** {@code h0_2ada} : pointeurs des 7 instruments du morceau ({@code h2_173cc}). */
+    void musicInit() {
+        m.w(h0 + 0x37b4, 0);
+        m.w(h0 + 0x2448, 0);
+        int a0 = h2 + 0x173cc, a1 = h2 + SONG;
+        m.b(h0 + 0x307d, 0);
+        m.b(h0 + 0x307d, m.u8(a1 + 0x1d));
+        int d0 = 0x200, d2 = 1;
+        int n = (m.uw(a1 + 0x1e) * 4) & 0xffff;
+        for (int i = (n - 1) & 0xffff; ; i--) {
+            if ((short) ((short) d2 - m.w(a1 + (short) d0)) < 0) d2 = m.w(a1 + (short) d0);
+            d0 += 4;
+            if (i == 0) break;
+        }
+        int d1 = m.uw(a1 + 0x1e) * 0x10;
+        d0 = 0x200 + (d2 & 0xffff) * 0x30 + d1 + (h2 + SONG);
+        m.l(h0 + 0x3082, d0);
+        d0 += m.u8(h0 + 0x307d) << 6;
+        a1 += 0x20;
+        for (int i = 0; i < 7; i++, a0 += 4, a1 += 0x20) {
+            m.l(a0, d0);
+            d0 += (m.uw(a1 + 0x18) * 2);
+        }
+    }
+
+    /** {@code h0_d472} : entrées d'affichage rangées hors écran, dessinées dans les deux écrans. */
+    void clearObjectsDisplay() {
+        for (int pass = 0; pass < 2; pass++) {
+            for (int a0 = h0 + 0xddcc; ; ) {                              // h0_d458
+                int a1 = m.l(a0);
+                a0 += 4;
+                m.w(a1, 0x7d00);
+                m.w(a1 + 2, 0x17c);
+                if (m.l(a0) == 0) break;
+            }
+            waitVbl();
+            drawObjects();
+        }
+    }
+
+    /** {@code h0_1534c} : attend la fin du fondu de couleurs. */
+    void waitFade() {
+        while (m.w(h0 + FADE_DONE) == 0) {
+            if (!framesRun) throw new Untranslated("attente du fondu hors moteur");
+            frameWait.accept(1);
+        }
+    }
+
+    /** {@code h0_15734} : fondu vers le noir (mode 3) des {@code n} couleurs de la liste Copper {@code a0}. */
+    void fadeOutSetup(int a0, int n) {
+        m.w(h0 + FADE_MODE, 3);
+        for (int i = 0; i < 0x30 * 4; i += 4) m.l(h0 + 0x15a90 + i, 0);
+        int a2 = a0 + 2, a3 = h0 + 0x159d0;
+        for (int i = 0; i < n; i++, a2 += 4) {
+            int c = m.uw(a2);
+            m.w(a3, (short) divu(c & 0xf00, 0xf)); a3 += 2;
+            m.w(a3, (short) divu((c << 4) & 0xf00, 0xf)); a3 += 2;
+            m.w(a3, (short) divu((c << 8) & 0xf00, 0xf)); a3 += 2;
+        }
+        a3 = h0 + 0x15a90;
+        a2 = a0 + 2;
+        for (int i = 0; i < n; i++, a2 += 4) {
+            int c = m.uw(a2);
+            m.w(a3, c & 0xf00); a3 += 2;
+            m.w(a3, (c & 0xf0) << 4); a3 += 2;
+            m.w(a3, (c & 0xf) << 8); a3 += 2;
+        }
+        m.w(h0 + FADE_COUNT, n);
+        m.l(h0 + FADE_COPPER, a0 - 2);
+        m.w(h0 + FADE_DONE, 0);
+    }
+
+    /** {@code h0_1553c} : fondu (mode 2) vers les couleurs {@code target} dans la liste Copper {@code a0}. */
+    void fadeInSetup(int a0, int target, int n) {
+        m.w(h0 + FADE_MODE, 2);
+        for (int i = 0; i < 0x30 * 4; i += 4) m.l(h0 + 0x15a90 + i, 0);
+        int a2 = target, a3 = h0 + 0x159d0;
+        for (int i = 0; i < n; i++, a2 += 2) {
+            int c = m.uw(a2);
+            m.w(a3, (short) divu(c & 0xf00, 0xf)); a3 += 2;
+            m.w(a3, (short) divu((c << 4) & 0xf00, 0xf)); a3 += 2;
+            m.w(a3, (short) divu((c << 8) & 0xf00, 0xf)); a3 += 2;
+        }
+        m.w(h0 + FADE_COUNT, n);
+        m.l(h0 + FADE_COPPER, a0 - 2);
+        m.l(h0 + FADE_TARGET, target - 2);
+        m.w(h0 + FADE_DONE, 0);
+    }
+
+    /**
+     * {@code h0_ae8a} : remise en état du niveau au dernier point de passage : compteurs, musique,
+     * joueur, ennemis, nouvelles images, objets, panneau, défilement ({@code h0_603e}), couleurs,
+     * sprites, scores. Renvoie d1 (reste de registres que {@code h0_3dbc} réutilise).
+     */
+    int levelRestart() {
+        int p = h0 + PLAYER;
+        shipAnimation(); shipAnimation(); shipAnimation();
+        m.l(h0 + 0x2be, 0); m.l(h0 + 0x2c2, 0); m.l(h0 + 0x2c6, 0);
+        m.w(h0 + 0x685e, 0);
+        m.l(h2 + 0x23c42, 0x960020);
+        for (int a : new int[]{0x1f92, 0x1fa6, 0x43a6, 0x3b8e, 0x37b4, 0x2448}) m.w(h0 + a, 0);
+        m.l(h0 + 0xde34, 0);
+        m.w(h0 + 0x4d38, 0);
+        m.w(h0 + 0x55ec, -1);                                             // h0_6946
+        nextWave();
+        m.w(h0 + 0x2ee, 1);
+        m.w(h0 + 0x3074, 1);
+        m.b(h0 + 0x3076, 0);
+        musicStart();
+        playerReset(p);
+        if (m.l(h0 + 0x2d8) != 0) m.w(p + 0x78, 0);
+        enemyReset();
+        unpack(h0 + 0x18176, h3 + 0x6c22);                                // h0_b3c4
+        buildMask();
+        frameWait.accept(UNPACK_FRAMES);
+        m.l(h0 + 0x2e0, -1);
+        m.w(h0 + 0x29c, 0); m.w(h0 + 0x173e, 0); m.w(h0 + 0x4b60, 0); m.w(h0 + 0x2a2, 0);
+        for (int i = 0; i < 0x28; i++) m.b(h0 + 0x42504 + i, 0);
+        m.w(h0 + 0x2a2, 0);
+        objectsReset();
+        panelGraphics();
+        int start = m.w(h0 + 0x770);
+        if (m.w(h0 + 0x2dc) != 0 || m.l(h0 + 0x2d8) != 0) start = 0x1b10;
+        scrollInit(start);
+        m.w(h0 + FADE_RATE, 1);
+        fadeInSetup(h2 + 0x23a0a, h2 + 0x23e06, 0x20);
+        shipSpriteReset();
+        shotsReset();
+        shotImages(p);
+        m.w(h0 + 0xd00, m.w(h0 + 0x2e4));
+        m.w(h0 + 0x2ba, m.w(h0 + 0x2e6));
+        panelColours();
+        copperCopy();
+        if (m.w(h0 + 0x2ba) == 0) {
+            m.l(h2 + 0x23c56, 0x980000); m.l(h2 + 0x23c5a, 0x980000); m.l(h2 + 0x23c5e, 0x980000);
+        } else m.l(h2 + 0x23c5e, -2);
+        hiscorePanel();
+        shipGraphics();
+        m.customL(0x80, h2 + 0x23946);
+        m.l(h0 + 0x26c, h2 + 0x23946);
+        weaponPanel();
+        craftCaps();
+        if (m.w(h0 + 0x738) != 0) m.w(h0 + 0x463e, 0x16);
+        return scorePanels();
+    }
+
+    /** durées sur le 68000 des longues routines de la reprise (mesurées), rendues par le moteur */
+    static final int UNPACK_FRAMES = 11, SCROLL_INIT_FRAMES = 1;
+
+    /** {@code h0_d39e} : vaisseau au point de départ, compteurs remis à zéro. */
+    void playerReset(int a0) {
+        m.l(a0 + 0x8c, m.l(a0 + 0x88));
+        m.w(a0 + 0x80, 0);
+        m.w(a0, 0x3c);
+        m.w(a0 + 6, 0xa0);
+        m.l(a0 + 8, 0xdff00c);
+        m.l(a0 + 0xc, 7);
+        m.l(a0 + 0x10, 0);
+        for (int o : new int[]{0x14, 0x18, 0x1c, 0x28, 0x2c}) m.w(a0 + o, 0);
+        m.w(a0 + 0x30, 1);
+        for (int o : new int[]{0x60, 0x68, 0x6c, 0x64, 0x56}) m.w(a0 + o, 0);
+    }
+
+    /** {@code h0_b3fc} : variables des ennemis et du boss remises à zéro. */
+    void enemyReset() {
+        for (int a : new int[]{0x67c2, 0x9c6a, 0x8a2a, 0x8c58}) m.w(h0 + a, 0);
+        m.l(h0 + 0x8c5a, h0 + 0x8c5e);
+        m.l(h0 + 0x8c9a, 0);
+        m.w(h0 + 0x8c9e, 0);
+        m.w(h0 + 0x9c64, 0);
+        m.l(h0 + 0x9c66, 0);
+        for (int a : new int[]{0xa650, 0xa6c4, 0xa6c6, 0xa6c8, 0xa6ca, 0xa6cc, 0xa6ce, 0xa6d0}) m.w(h0 + a, 0);
+        m.l(h0 + 0xa6d2, 0); m.l(h0 + 0xa6d6, 0); m.l(h0 + 0xa6da, 0);
+        m.w(h0 + 0x64f4, 0);
+    }
+
+    /** {@code h0_4d44} : tous les objets retirés, leurs structures effacées, affichage nettoyé. */
+    void objectsReset() {
+        for (int i = 0; i < 16; i++) {
+            int obj = m.l(h0 + SLOTS + 4 * i);
+            if (obj != 0) remove(obj);
+        }
+        for (int i = 0; i < 0x580; i++) m.b(h0 + OBJECTS + i, 0);
+        clearObjectsDisplay();
+    }
+
+    /** {@code h0_14f40} : panneau d'arme (images, pointeurs Copper, couleurs). */
+    void panelGraphics() {
+        for (int i = 0; i < 0x450; i += 4) m.l(h3 + 0x56176 + i, m.l(h0 + 0x49f00 + i));
+        int a0 = m.l(h0 + 0x784);
+        for (int i = 0; i < 0x114; i++) m.b(h3 + 0x564b2 + i, m.u8(a0 + i));
+        int c = h2 + 0x23c72, d0 = h3 + 0x56174;
+        for (int i = 0; i < 4; i++, c += 8, d0 += 0x114) {
+            m.w(c + 6, d0);
+            m.w(c + 2, d0 >>> 16);
+        }
+        copperColours(h2 + 0x23e86, h2 + 0x23c92, 16);
+    }
+
+    /** {@code h0_1552c} : couleurs recopiées dans une liste Copper (un mot sur deux), puis partout. */
+    void copperColours(int src, int dst, int n) {
+        dst += 2;
+        for (int i = 0; i < (n & 0xff); i++, src += 2, dst += 4) m.w(dst, m.w(src));
+        copperColours();
+    }
+
+    /** {@code h0_b4b2} : couleurs et plan du panneau d'état. */
+    void panelColours() {
+        copperColours(h2 + 0x23e46, h2 + 0x23726, 0x20);
+        int a0 = h2 + 0x2371e, d0 = h3 + 0x404;
+        m.w(a0 + 6, d0);
+        m.w(a0 + 2, d0 >>> 16);
+    }
+
+    /** {@code h0_603e} : défilement repris à la position {@code start} (800 pas d'avance, cases recopiées). */
+    void scrollInit(int start) {
+        m.l(h0 + 0x60be, 0); m.l(h0 + 0x60c6, 0); m.l(h0 + 0x60ca, 0); m.l(h0 + 0x60d2, 0);
+        m.w(h0 + 0x2ac, 0); m.w(h0 + 0x2ae, 0); m.w(h0 + 0x2a4, 0); m.w(h0 + 0x2b0, 0);
+        m.w(h0 + 0x2a8, start);
+        short saved = m.w(h0 + 0x29c);
+        m.w(h0 + 0x29c, 1);
+        m.l(h0 + 0x60c2, h0 + 0x42504 + ((start >>> 4) << 1));
+        m.l(h0 + 0x60ce, 0x2c);
+        for (int i = 0; i < 0x320; i++) {
+            scroll();
+            columnStep();
+        }
+        m.w(h0 + 0x29c, saved);
+        frameWait.accept(SCROLL_INIT_FRAMES);
+    }
+
+    /** {@code h0_d3fe} : sprites du vaisseau rangés à gauche, barre d'état. */
+    void shipSpriteReset() {
+        for (int s : new int[]{SHIP_SPRITE, SHIP_SPRITE2}) {
+            m.w(h0 + s, 0xffc0);
+            m.w(h0 + s + 2, 0x50);
+            spriteInit(h0 + s);
+        }
+        m.l(h0 + SHIP_SPRITE2, m.l(h0 + SHIP_SPRITE));
+        m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 0x10);
+        statusBlits();
+        spriteControl(h0 + SHIP_SPRITE);
+        spriteControl(h0 + SHIP_SPRITE2);
+        statusSprites();
+    }
+
+    /** {@code h0_14c62} : pointeurs d'images d'un sprite dans sa liste Copper. */
+    void spriteInit(int a0) {
+        if (m.l(a0 + 0x10) != 0) throw new Untranslated("h0_14c84 (sprite animé)");
+        int d0 = m.l(a0 + 0xc), a1 = m.l(a0 + 8);
+        m.w(a1 + 0xe, m.w(a1 + 0xe) | m.w(a0 + 6));
+        m.w(a1 + 6, d0);
+        m.w(a1 + 2, d0 >>> 16);
+    }
+
+    /** {@code h0_bba0} : un tir rangé (structure, position de départ, image). */
+    private void shot(int a0, int a1, int d0, int d1, int d2, int d7) {
+        m.w(a0, d1);
+        m.w(a0 + 4, d2);
+        m.w(a0 + 0x18, d1);
+        m.w(a0 + 0x1a, d2);
+        m.w(a0 + 4, 0x150);
+        m.l(a0 + 8, a1);
+        m.w(a0 + 0xc, 0);
+        m.w(a0 + 0x10, d0);
+        m.w(a0 + 0x14, d7);
+    }
+
+    /** {@code h0_b9a2} : tous les tirs du joueur rangés, missiles et rayon remis à zéro, sprites d'option. */
+    void shotsReset() {
+        int[][] a = {{0xbbc8, 0xe49c, -1}, {0xbc08, 0xe502, 0}, {0xbc48, 0xe568, 1}, {0xbc88, 0xe5ce, 0},
+                {0xbec8, 0xe700, -16}, {0xbf08, 0xe766, 0x10}};
+        for (int[] s : a) shot(h0 + s[0], h0 + s[1], s[2], 0x3e80, 0x12c, 8);
+        for (int[] s : new int[][]{{0xbcc8, 0xe634}, {0xbd08, 0xe69a}, {0xbd48, 0xe7cc}, {0xbd88, 0xe832}})
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 0x20);
+        shot(h0 + 0xbdc8, h0 + 0x14dc0, 0, 0, -20, 8);
+        shot(h0 + 0xbe08, h0 + 0x14ddc, 0, 0, -20, 8);
+        shot(h0 + 0xbe48, h0 + 0x14df8, 0, 0, 0x12c, 8);
+        shot(h0 + 0xbe88, h0 + 0x14e14, 0, 0, 0x12c, 8);
+        m.l(h0 + 0xc0c8, 0);
+        m.w(h0 + 0xce46, 1);
+        m.w(h0 + 0xce62, 0x3e80);
+        m.w(h0 + 0xce64, 0xa0);
+        m.l(h0 + 0xce6e, 1);
+        m.w(h0 + 0xce96, 0);
+        m.l(h0 + 0xce66, h0 + 0xcea0);
+        for (int e : new int[]{0xe634, 0xe69a, 0xe7cc, 0xe832}) m.w(h0 + e, 0x7d00);
+        m.l(h0 + 0xc994, h0 + 0x138c6);
+        optionSprites();
+        for (int[] s : new int[][]{{0xbf48, 0xe49c}, {0xbf88, 0xe502}, {0xbfc8, 0xe568}, {0xc008, 0xe5ce},
+                {0xc048, 0xe7cc}, {0xc088, 0xe832}})
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 8);
+    }
+
+    /** {@code h0_b592} : images des options (lasers latéraux) recopiées, sprites rangés. */
+    void optionSprites() {
+        int[][] c = {{0xacc, 4, 0x17f76}, {0xacc, 0x100, 0x17ff6}, {0xcc4, 4, 0x17f76}, {0xcc4, 0x100, 0x17ff6},
+                {0xacc, 0xa0, 0x18076}, {0xacc, 0x19c, 0x180f6}, {0xcc4, 0xa0, 0x18076}, {0xcc4, 0x19c, 0x180f6},
+                {0xebc, 4, 0x17fb6}, {0xebc, 0x100, 0x18036}, {0x10b4, 4, 0x17fb6}, {0x10b4, 0x100, 0x18036},
+                {0xebc, 0xa0, 0x180b6}, {0xebc, 0x19c, 0x18136}, {0x10b4, 0xa0, 0x180b6}, {0x10b4, 0x19c, 0x18136}};
+        for (int[] e : c) for (int i = 0; i < 0x40; i += 4) m.l(h2 + e[0] + e[1] + i, m.l(h0 + e[2] + i));
+        m.l(h0 + 0xb58e, h2 + 0xacc);
+        int[][] s = {{0x14dc0, 6}, {0x14ddc, 6}, {0x14df8, 0x104}, {0x14e14, 0x104}};
+        for (int[] e : s) {
+            m.w(h0 + e[0], 0x190);
+            m.w(h0 + e[0] + 2, e[1]);
+            spriteInit(h0 + e[0]);
+        }
+    }
+
+    /** {@code h0_d0e} : meilleur score affiché dans le panneau (7 chiffres). */
+    void hiscorePanel() {
+        m.l(h0 + 0xe26, m.l(m.l(h0 + 0x270) + 0x20));
+        m.w(h0 + 0xe14, 0);
+        for (int i = 0; i < 7; i++) {
+            m.w(h0 + 0xe14, m.w(h0 + 0xe14) + 1);
+            int step = m.w(h0 + 0xe14);
+            if (step == 1) {
+                m.w(h0 + 0xff0, 0);
+                m.l(h0 + 0x10cc, 0);
+                m.l(h0 + 0x10d0, 0);
+                toDecimal(m.l(h0 + 0xe26));
+                m.l(h0 + 0xff2, 0x30303030);
+                m.w(h0 + 0xff6, 0x3030);
+                int src = h0 + 0x10d2, dst = h0 + 0xe1c;
+                for (int k = 0; k < 6; k++) {
+                    int ch = m.u8(--src);
+                    if (ch != 0) m.b(--dst, ch);
+                }
+                continue;
+            }
+            int digit = (short) (m.u8(h0 + 0xe16 + (short) (step - 2)) - 0x30);
+            int a0 = h0 + 0x2943c + digit, a1 = h2 + 0x12bd + (short) (step - 1);
+            for (int k = 0; k < 8; k++) m.b(a1 + k * 0x28, m.u8(a0 + k * 0xa));
+        }
+    }
+
+    /** {@code h0_478e} : images du vaisseau du joueur (selon le vaisseau). */
+    void shipGraphics() {
+        int craft = m.l(h0 + PLAYER + 0x84);
+        int a0 = h0 + 0x16a90 + (short) craft * 0x6e0;
+        for (int i = 0; i < 0x1b8 * 4; i += 4) m.l(h2 + 0x3ec + i, m.l(a0 + i));
+    }
+
+    /** {@code h0_b386} : plafonds des améliorations du vaisseau (table du chargeur) → {@code h0_8f4}. */
+    void craftCaps() {
+        if (m.l(h0 + 0x2d8) != 0) return;
+        int a1 = m.l(m.l(h0 + 0x270) + 0x1c);
+        a1 += (short) ((m.uw(h0 + PLAYER + 0x86) * 0xa) & 0xffff);
+        for (int k = 0; k < 8; k++) m.b(h0 + 0x8f4 + 1 + 2 * k, m.u8(a1 + k));
+    }
+
+    /**
+     * {@code h0_b05a} : scores des deux joueurs redessinés dans le panneau (18 pas chacun), le joueur
+     * courant restauré. Renvoie d1 (vies du joueur 1 avant correction, reste de registres).
+     */
+    private int scorePanels() {
+        int p = h0 + PLAYER;
+        copyLongs(p, h0 + 0xb186, 0x80);
+        short d3 = m.w(h0 + 0x2e8);
+        m.w(h0 + 0x2e8, -1);
+        short d1 = m.w(h0 + 0x56c), d2 = m.w(h0 + 0x574);
+        m.w(h0 + 0x574, 0);
+        if (m.w(h0 + 0x56c) < 0) m.w(h0 + 0x56c, 0);
+        copyLongs(h0 + 0x4f4, p, 0x80);
+        for (int i = 0; i < 0x12; i++) scoreDisplay();
+        m.w(h0 + 0x56c, d1);
+        m.w(h0 + 0x574, d2);
+        d1 = m.w(h0 + 0x36c);
+        d2 = m.w(h0 + 0x374);
+        m.w(h0 + 0x374, 0);
+        if (m.w(h0 + 0x36c) < 0) m.w(h0 + 0x36c, 0);
+        copyLongs(h0 + 0x2f4, p, 0x80);
+        for (int i = 0; i < 0x12; i++) scoreDisplayP1();
+        m.w(h0 + 0x36c, d1);
+        m.w(h0 + 0x374, d2);
+        m.w(h0 + 0x2e8, d3);
+        m.w(h0 + 0xff0, 7);
+        copyLongs(h0 + 0xb186, p, 0x80);
+        m.l(h0 + 0xb58e, h2 + 0xacc);
+        if (m.w(h0 + 0x738) == 2) m.l(h0 + 0xb58e, h2 + 0xebc);
+        return d1;
+    }
+
+    /** {@code h0_e2a} : comme {@link #scoreDisplay}, chiffres toujours dans le panneau du joueur 1. */
+    void scoreDisplayP1() {
+        scoreDisplay(false);
+    }
+
+    /**
+     * {@code h0_a83e} : « GET READY » : le vaisseau entre par la gauche (48 trames), message affiché
+     * après le fondu, départ au tir ; protection de départ ($96 pas).
+     */
+    void getReady() {
+        statusBlits();
+        m.w(h0 + 0x28c, 1);
+        m.l(h0 + 0x2b6, 0x33c);
+        int s = h0 + SHIP_SPRITE;
+        m.w(s, -0x20);
+        m.w(s + 2, 0x70);
+        m.l(h0 + SHIP_SPRITE2, m.l(s));
+        m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 0x10);
+        spriteControl(s);
+        spriteControl(h0 + SHIP_SPRITE2);
+        statusSprites();
+        m.l(h2 + 0x23c42, 0x960020);
+        getReadyMessage();
+        for (int i = 0; i < 0x30; i++) {
+            waitVbl();
+            spriteControl(s);
+            spriteControl(h0 + SHIP_SPRITE2);
+            statusSprites();
+            m.l(h2 + 0x23c42, 0x968020);
+            m.w(s, m.w(s) + 3);
+            m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 3);
+            statusBlits();
+            m.w(h0 + 0xe49c, scrollX() + 0x60);
+            m.w(h0 + 0xe49e, 0x140);
+            drawObjects();
+        }
+        m.w(h0 + 0x29e, 1);
+        m.w(h0 + PLAYER, scrollX() + m.w(s));
+        m.w(h0 + 0x6fa, m.w(s + 2));
+        m.w(h0 + 0x74c, 0x96);
+        m.w(h0 + 0x74a, 1);
+    }
+
+    /** {@code h0_a956} : après le fondu, couleurs du panneau, « GET READY » et attente du tir. */
+    private void getReadyMessage() {
+        waitFade();
+        int a0 = h2 + 0x23e12;
+        for (int c : new int[]{0x23a22, 0x23c12, 0x23d42}) {
+            m.w(h2 + c + 2, m.w(a0));
+            m.w(h2 + c + 6, m.w(a0 + 2));
+        }
+        int sprite = h0 + 0xe49c;
+        int anim = h0 + (m.w(h0 + 0x768) == 1 ? 0x134ca : 0x134d6);
+        if (m.l(h0 + 0x2d8) != 0) anim = h0 + 0x134fa;
+        m.l(sprite + 0x2a, anim);
+        for (int i = 0; i < 2; i++) {
+            m.w(sprite, scrollX() + 0x60);
+            m.w(sprite + 2, 0x80);
+            drawObjects();
+        }
+        m.w(h0 + 0xaa3e, 0x80);
+        int d1 = m.l(h0 + 0x2d8) != 0 ? 0x64 : 0x1b7740;
+        while (true) {
+            waitVbl();
+            if (--d1 == 0) break;
+            if (((m.cia(0xbfe001) >>> (m.l(h0 + 0x700) & 7)) & 1) == 0) break;
+        }
+        m.w(h0 + 0x29c, 1);
+    }
 
     /** dernière branche non traduite rencontrée (outils de test) */
     public String untranslated;

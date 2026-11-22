@@ -36,6 +36,9 @@ public final class Level1Runner {
     private volatile int state;
     private static final int WAITING = 0, HANDBACK = 1, EXIT = 2, ESCAPE = 3;
     private volatile String reason;
+    private volatile int exitPc;
+    /** la boucle principale attend la VBL (état « au repos », comparable au 68000) */
+    private volatile boolean idle;
     private Map<Integer, Byte> undo;
 
     public long javaFrames, cpuFrames;
@@ -67,6 +70,7 @@ public final class Level1Runner {
             cpuFrames++;
             return;
         }
+        copperLine = g.copperInterruptLine();                          // liste Copper du début de trame
         resume();
         switch (state) {
             case HANDBACK -> {                     // ce tour est rendu au 68000, qui attend en h0_928
@@ -82,7 +86,8 @@ public final class Level1Runner {
                     g.cpu.a[7] += 4;
                     g.cpu.pc = g.base[0] + 0x70;
                 } else {
-                    g.cpu.pc = g.cpu.pop32();
+                    g.cpu.a[7] += 4;
+                    g.cpu.pc = exitPc;
                 }
                 g.runFrame();
                 cpuFrames++;
@@ -97,8 +102,11 @@ public final class Level1Runner {
     /** Interruptions de la trame en Java : son par tranches (interruption audio), Copper, VBL. */
     private void interrupts() {
         int produced = 0;
+        // interruption Copper : seulement si la liste Copper courante la déclenche, à sa ligne
+        int line = copperLine;
+        int copperSlice = line < 0 ? -1 : line * SLICES / OriginalLevel.PAL_LINES + 1;
         for (int slice = 1; slice <= SLICES; slice++) {
-            if (slice == COPPER_SLICE) l.copperInterrupt();
+            if (slice == copperSlice) l.copperInterrupt();
             int upto = OriginalLevel.AUDIO_FRAMES * slice / SLICES;
             bus.paula.render(g.audio, produced * 2, upto - produced);
             produced = upto;
@@ -108,7 +116,8 @@ public final class Level1Runner {
         g.frame++;
     }
 
-    private static final int SLICES = 16, COPPER_SLICE = 13;
+    private static final int SLICES = 16;
+    private int copperLine;
 
     private void start() {
         state = WAITING;
@@ -133,7 +142,9 @@ public final class Level1Runner {
         toMain.acquireUninterruptibly();
         try {
             while (true) {
+                idle = true;
                 while (m.w(g.base[0] + 0x294) == 0) yieldFrame();       // attente de la VBL
+                idle = false;
                 undo = new LinkedHashMap<>();
                 bus.ramWrite = m.writes;                                 // blits annulables aussi
                 int r;
@@ -148,9 +159,23 @@ public final class Level1Runner {
                     undo = null;
                     bus.ramWrite = null;
                 }
-                if (r != 0) {
-                    state = r == 1 ? EXIT : ESCAPE;
+                if (r == 2) {
+                    state = ESCAPE;
                     return;
+                }
+                if (r == 1) {                                             // fin de boucle : reprise du niveau
+                    int next;
+                    try {
+                        next = l.afterMainLoop();
+                    } catch (Level1.Untranslated u) {
+                        handbacks.merge("reprise : " + u.getMessage(), 1, Integer::sum);
+                        next = 0x5e;
+                    }
+                    if (next != Level1.RESTART) {
+                        exitPc = g.base[0] + next;
+                        state = EXIT;
+                        return;
+                    }
                 }
                 l.mainPreamble();
             }
@@ -161,6 +186,12 @@ public final class Level1Runner {
         } finally {
             toFrame.release();
         }
+    }
+
+    /** Vrai si le niveau est « au repos » : boucle principale en attente de la VBL (Java ou 68000). */
+    public boolean atRest() {
+        if (main != null) return idle;
+        return g.cpu.pc >= waitPc1 && g.cpu.pc <= waitPc2 && !g.cpu.supervisor;
     }
 
     /** Part des trames jouées en Java. */
