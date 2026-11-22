@@ -47,6 +47,10 @@ public final class AmigaBus implements Bus {
     private int traces;
     /** débogage : adresse RAM surveillée (−1 = aucune) ; chaque écriture qui la touche est signalée */
     public int watch = -1;
+    /** outils de test (oracle) : appelé avant chaque écriture d'un octet de RAM par le processeur */
+    public java.util.function.IntConsumer ramWrite;
+    /** outils de test (oracle) : écriture d'un registre des puces (registre, valeur) */
+    public java.util.function.BiConsumer<Integer, Integer> customWrite;
 
     void watched(int addr, int len, String who) {
         if (watch >= 0 && addr <= watch && watch < addr + len)
@@ -77,8 +81,8 @@ public final class AmigaBus implements Bus {
     @Override
     public void write8(int addr, int value) {
         addr &= 0xffffff;
-        if (addr < RAM_SIZE) { if (watch >= 0) watched(addr, 1, "cpu"); ram[addr] = (byte) value; return; }
-        if ((addr & 0xfff000) == 0xdff000) { writeCustom(addr & 0x1fe, (value & 0xff) * 0x101); return; }
+        if (addr < RAM_SIZE) { if (watch >= 0) watched(addr, 1, "cpu"); if (ramWrite != null) ramWrite.accept(addr); ram[addr] = (byte) value; return; }
+        if ((addr & 0xfff000) == 0xdff000) { if (customWrite != null) customWrite.accept(addr & 0x1fe, (value & 0xff) * 0x101); writeCustom(addr & 0x1fe, (value & 0xff) * 0x101); return; }
         if (traceUnknown && (addr & 0xff0000) != 0xbf0000 && traces++ < 12) System.err.printf("[bus] écriture $%06x (pc $%06x)%n", addr, pcSupplier.getAsInt());
     }
 
@@ -87,11 +91,12 @@ public final class AmigaBus implements Bus {
         addr &= 0xffffff;
         if (addr < RAM_SIZE - 1) {
             if (watch >= 0) watched(addr, 2, "cpu");
+            if (ramWrite != null) { ramWrite.accept(addr); ramWrite.accept(addr + 1); }
             ram[addr] = (byte) (value >> 8);
             ram[addr + 1] = (byte) value;
             return;
         }
-        if ((addr & 0xfff000) == 0xdff000) { writeCustom(addr & 0x1fe, value & 0xffff); return; }
+        if ((addr & 0xfff000) == 0xdff000) { if (customWrite != null) customWrite.accept(addr & 0x1fe, value & 0xffff); writeCustom(addr & 0x1fe, value & 0xffff); return; }
         write8(addr, value >> 8);
         write8(addr + 1, value);
     }

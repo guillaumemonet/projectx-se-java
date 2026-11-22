@@ -1,0 +1,66 @@
+package px.engine;
+
+/**
+ * Mémoire du jeu, organisée comme celle du jeu d'origine (mots big-endian, mêmes adresses) : les
+ * structures (objets, tables, pointeurs) gardent leur disposition et leurs valeurs, ce qui permet de
+ * traduire les routines une à une et de les comparer octet pour octet au code d'origine. Aucun
+ * processeur ici : les routines sont du Java qui lit et écrit cette mémoire.
+ *
+ * <p>Les écritures dans les registres des puces (son, couleurs…) passent par {@link #custom}.
+ */
+public final class Mem {
+
+    public final byte[] ram;
+
+    /** écritures dans les puces : registre ($000-$1FE), valeur */
+    public interface Chips {
+        void write(int reg, int value);
+    }
+
+    /** suivi des écritures (outils de test) */
+    public java.util.function.IntConsumer writes;
+    public Chips chips = (r, v) -> { };
+
+    public Mem(byte[] ram) {
+        this.ram = ram;
+    }
+
+    public int u8(int a) {
+        return ram[a] & 0xff;
+    }
+
+    /** mot signé */
+    public short w(int a) {
+        return (short) (((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff));
+    }
+
+    /** mot non signé */
+    public int uw(int a) {
+        return ((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff);
+    }
+
+    public int l(int a) {
+        return ((ram[a] & 0xff) << 24) | ((ram[a + 1] & 0xff) << 16) | ((ram[a + 2] & 0xff) << 8) | (ram[a + 3] & 0xff);
+    }
+
+    public void b(int a, int v) {
+        if (writes != null) writes.accept(a);
+        ram[a] = (byte) v;
+    }
+
+    public void w(int a, int v) {
+        if (writes != null) { writes.accept(a); writes.accept(a + 1); }
+        ram[a] = (byte) (v >> 8);
+        ram[a + 1] = (byte) v;
+    }
+
+    public void l(int a, int v) {
+        w(a, v >> 16);
+        w(a + 2, v);
+    }
+
+    /** écriture d'un registre des puces ({@code $DFFxxx}) */
+    public void custom(int reg, int v) {
+        chips.write(reg & 0x1fe, v & 0xffff);
+    }
+}

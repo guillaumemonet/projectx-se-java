@@ -106,6 +106,32 @@ public final class Coverage {
         System.out.printf("[couverture] %s : %d instructions distinctes, %d routines → %s%n", tag, executed, routines, dir.toAbsolutePath());
     }
 
+    /** Désassemblage linéaire complet de chaque hunk (y compris le code jamais exécuté). */
+    void writeFull(Path dir, String tag) throws IOException {
+        Disasm68k dis = new Disasm68k(level.bus.ram, a -> (a >= 0 && a < AmigaBus.RAM_SIZE && a < 0xdff000) ? name(a) : null);
+        int[] base = level.base;
+        for (int h = 0; h < base.length; h++) {
+            int from = base[h], to = h + 1 < base.length ? base[h + 1] : from + 0x80000;
+            try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(dir.resolve(tag + "_h" + h + "_complet.s"), StandardCharsets.UTF_8))) {
+                for (int a = from; a < to && a < count.length; ) {
+                    Disasm68k.Insn in = dis.one(a);
+                    int len = Math.max(2, in.length());
+                    boolean overlaps = false;                       // une instruction exécutée commence au milieu
+                    for (int k = a + 2; k < a + len && !overlaps; k += 2) overlaps = count[k] > 0 || entries.containsKey(k);
+                    if (overlaps && count[a] == 0) {
+                        out.printf("%-10s %s  dc.w $%04x%n", name(a), "        ·", level.bus.read16(a));
+                        a += 2;
+                        continue;
+                    }
+                    if (entries.containsKey(a)) out.printf("%s:%n", name(a));
+                    String mark = count[a] > 0 ? String.format("%9d", count[a]) : "        ·";
+                    out.printf("%-10s %s  %s%n", name(a), mark, in.text());
+                    a += len;
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         int stage = Integer.parseInt(args[0]);
         int frames = Integer.parseInt(args[1]);
@@ -123,6 +149,7 @@ public final class Coverage {
         }
         System.out.println("[couverture] étape " + stage + " : " + g.frame + " trames" + (g.finished ? " (étape terminée)" : ""));
         cov.write(out, "etape" + stage);
+        cov.writeFull(out, "etape" + stage);
     }
 
     /** Joueur automatique déterministe : balayage vertical, va-et-vient, tir, activation d'améliorations. */
