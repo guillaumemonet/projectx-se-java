@@ -185,6 +185,18 @@ tasks.register('disLevel', JavaExec) {
 }
 
 // gradle ramDump -Pat="1 build/disasm/etape1.bin" : mémoire d'une étape chargée et bases des hunks
+// gradle bot -Pstages=0,1,3,5,7 -Pcrafts=0,1,2 -Pframes=80000 : chaque étape jouée jusqu'au bout, invincible,
+// couverture cumulée du code d'origine dans build/disasm/bot
+tasks.register('bot', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.Bot'
+    maxHeapSize = '2g'
+    systemProperties System.properties.findAll { it.key.startsWith('px.') }
+    args(project.findProperty('stages') ?: '0,1,3,5,7', project.findProperty('crafts') ?: '0,1,2',
+         project.findProperty('frames') ?: '80000', layout.buildDirectory.dir('disasm/bot').get().asFile.absolutePath)
+}
+
 tasks.register('ramDump', JavaExec) {
     group = 'development'
     classpath = sourceSets.test.runtimeClasspath

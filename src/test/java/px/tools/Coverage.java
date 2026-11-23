@@ -23,7 +23,7 @@ import px.game.OriginalLevel;
  */
 public final class Coverage {
 
-    private final OriginalLevel level;
+    private OriginalLevel level;
     private final int[] count = new int[AmigaBus.RAM_SIZE];
     /** entrée → (appelant → nombre) */
     private final Map<Integer, Map<Integer, Integer>> entries = new TreeMap<>();
@@ -31,8 +31,21 @@ public final class Coverage {
     private int prev = -1;
 
     Coverage(OriginalLevel level) {
+        follow(level);
+    }
+
+    /** Suit une autre partie de la même étape (mêmes adresses) : la couverture s'ajoute. */
+    void follow(OriginalLevel level) {
         this.level = level;
+        prev = -1;
         level.cpu.tracer = this::step;
+    }
+
+    /** nombre d'instructions distinctes exécutées */
+    int distinct() {
+        int n = 0;
+        for (int c : count) if (c > 0) n++;
+        return n;
     }
 
     private void step(int pc) {
