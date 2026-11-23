@@ -183,3 +183,11 @@ tasks.register('disLevel', JavaExec) {
     mainClass = 'px.tools.DisLevel'
     args((project.findProperty('at') ?: '1 0 0 40').split(' '))
 }
+
+// gradle ramDump -Pat="1 build/disasm/etape1.bin" : mémoire d'une étape chargée et bases des hunks
+tasks.register('ramDump', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.RamDump'
+    args((project.findProperty('at') ?: '1 build/disasm/etape1.bin').split(' '))
+}

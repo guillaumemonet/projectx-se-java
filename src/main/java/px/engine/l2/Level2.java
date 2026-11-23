@@ -56,6 +56,49 @@ public final class Level2 {
     void object(int routine, int obj) {
         {
             switch (routine - h0) {
+                case 0xb79c -> bossCore2(obj);
+                case 0xb910 -> { bossLifePicture(obj, 0xbef6); bossFollow(obj, 0x28); }
+                case 0xb992 -> { bossLifePicture(obj, 0xbf12); bossFollow(obj, 0x44); }
+                case 0xba14 -> bossStop(obj);
+                case 0xba92 -> bossFlash(obj);
+                case 0xbcec -> { show(obj); m.w(obj + 0x12, m.w(obj + 0x12) - 1); if (m.w(obj + 0x12) >= 0) return; m.l(obj, h0 + 0xb79c); m.l(h0 + 0xbf36, h0 + 0xc104); }
+                case 0xbd12 -> show(obj);
+                case 0xbd1e -> bossOpen(obj);
+                case 0xbe32 -> bossDebris(obj);
+                case 0xbeac -> { move2(obj); leaveOrShow(obj, -0x20); }
+                case 0x8acc -> rampA(obj);
+                case 0x8b0a -> rampB(obj);
+                case 0x8b78 -> jellyfish(obj);
+                case 0x8c1a -> hopper(obj);
+                case 0x8cf6 -> dropper(obj);
+                case 0x8db6 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x20); }
+                case 0x8ff8 -> snakeLead(obj);
+                case 0x9070 -> snakeTail(obj);
+                case 0x90f0 -> snakeHead(obj);
+                case 0x91c4 -> snakeRing(obj);
+                case 0x921c -> { m.w(obj + 0x12, m.w(obj + 0x12) + 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveRightOrShow(obj, 0x150); }
+                case 0x92b8 -> bomber(obj);
+                case 0x9368 -> bomb(obj);
+                case 0x954e -> { move(obj); m.w(obj + 0x1c, nextOf(obj, (short) 0xff80) + 0x38); leaveOrShow(obj, -0x20); }
+                case 0x9774 -> splash(obj);
+                case 0x980e -> sub(obj);
+                case 0x98d0 -> spark(obj);
+                case 0xa2fe -> subBack(obj);
+                case 0xa3b4 -> fish(obj);
+                case 0xa424 -> swimmer(obj);
+                case 0xa46c -> swimmerAway(obj);
+                case 0xa842 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x10); }
+                case 0xaa36 -> volcano(obj);
+                case 0xaa98 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x50); }
+                case 0xab06 -> lava(obj);
+                case 0xb2cc -> turret(obj);
+                case 0xb45c -> aimed(obj);
+                case 0xb69c -> geyserRise(obj);
+                case 0xb708 -> { m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1); m.l(obj, h0 + 0xb72e); m.w(obj + 0x1c, 8); m.w(obj + 0x1a, m.w(obj + 0x1a) - 0x50); show(obj); }
+                case 0xb72e -> { m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1); m.w(obj + 0x1c, 0x150); show(obj); m.w(obj + 0x46, m.w(obj + 0x46) - 1); if (m.w(obj + 0x46) < 0) remove(obj); }
+                case 0xa60a -> crane(obj);
+                case 0xa7a0 -> chainLink(obj);
+                case 0xa7fa -> { m.w(obj + 0x46, m.w(obj + 0x46) - 1); if (m.w(obj + 0x46) >= 0) { show(obj); return; } m.w(obj + 0x10, -1); flashWithParent(obj); simpleHit(obj, h0 + 0xd4ce); }
                 case 0x5918 -> enemyShot(obj);
                 case -0x861e -> driftLeft(obj);
                 case -0x8bd4 -> straight(obj);
@@ -952,7 +995,11 @@ public final class Level2 {
         r0 = (short) d0;
         if (d0 - (h0 + 0xc10c) >= 0) {
             if (m.l(m.l(h0 + 0xbf3e)) != h0 + 0xb79c) return;
-            throw new Untranslated("h0_8854");
+            for (int i = 0; i < 30; i += 4) {                             // h0_8854 : h0_86a2 → h0_86c0
+                if (i + 4 <= 30) m.l(h0 + 0x86c0 + i, m.l(h0 + 0x86a2 + i));
+                else m.w(h0 + 0x86c0 + i, m.w(h0 + 0x86a2 + i));
+            }
+            return;
         }
         r0 = m.w(shot + 0x14);
         m.w(obj + 0x10, m.w(obj + 0x10) - r0);
@@ -960,7 +1007,22 @@ public final class Level2 {
         flash(m.l(h0 + 0xbf42));
         flash(m.l(h0 + 0xbf46));
         if (m.w(m.l(h0 + 0xbf3e) + 0x10) >= 0) return;
-        throw new Untranslated("h0_876c");
+        if (m.w(m.l(h0 + 0xbf42) + 0x10) >= 0) return;
+        if (m.w(m.l(h0 + 0xbf46) + 0x10) >= 0) return;
+        remove(m.l(h0 + 0xbf42));                                        // h0_8788 : les trois détruits
+        remove(m.l(h0 + 0xbf46));
+        damage(m.l(h0 + 0xbf3e), h0 + 0xd4ce, 0x10, 0x20, 5, true);
+        m.l(h0 + 0x1ec, 0x64);
+        copperColours(h2 + 0x27d22, h2 + 0x276aa, 0x20);
+        m.w(h0 + 0x176c8, 2);
+        fadeTo(h2 + 0x27d22, h2 + 0x27ca2, h2 + 0x276aa, 0x20);
+        sound(0x13, 0);
+        sound(0x14, 1);
+        m.w(h0 + 0x1fa, 0);
+        m.l(h0 + 0x670, m.l(h0 + 0x670) + 0x1388);
+        r0 = 0x14;
+        r1 = 0x20;
+        r2 = 1;
     }
 
     /**
@@ -4130,7 +4192,7 @@ public final class Level2 {
             case -0xa114 -> bossPartInit(obj, x, unmapped(0, 0xa6de), 0x138, -0x11);
             case -0xa154 -> bossPartInit(obj, x, unmapped(0, 0xa78e), 0x13c, -0xb);
             case 0x1818 -> trailInit(obj);
-            case -0x5d30 -> { picture(obj, 0x16734); m.w(obj + 0x46, 0x10); }
+            case 0x5ff2 -> { picture(obj, 0x16734); m.w(obj + 0x46, 0x10); }
             case -0x8c0c -> swarmInit(obj);
             case -0x99ee -> {                                             // canonnier de fin de niveau
                 m.l(h0 + unmapped(0, 0x9c66), obj);
@@ -4140,6 +4202,45 @@ public final class Level2 {
                 picture(obj, unmapped(0, 0xf17a));
                 m.w(obj + 0x46, 0);
             }
+            case 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
+            case 0xb902 -> picture(obj, 0x11088);
+            case 0xbdce -> bossDebrisInit(obj, 0x14, 0xa);
+            case 0xbe00 -> bossDebrisInit(obj, 0xc, 6);
+            case 0xbe9e -> picture(obj, 0x1118c);
+            case 0x8a72 -> rampInit(obj);
+            case 0x8b4e -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8bc2); m.w(obj + 0x46, m.w(obj + 0x1c) - 0x40); }
+            case 0x8bf4 -> { picture(obj, 0x10b18); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8c9a); m.w(obj + 0x46, 0); m.w(obj + 0x48, 0); }
+            case 0x8cbc -> { picture(obj, 0x10bf4); m.w(obj + 0x46, 0x96); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8de2); m.w(obj + 0x48, random(0x19)); }
+            case 0x8d98 -> { picture(obj, 0x10c00); sound(0x17, 1); }
+            case 0x8e04 -> { picture(obj, 0x10ce4); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); m.w(obj + 0x48, 0x24); m.w(h0 + 0x8fd8, m.w(obj + 0x1c)); }
+            case 0x8e30 -> snakeHeadInit(obj);
+            case 0x8e72 -> snakeRingInit(obj);
+            case 0x8fda -> { picture(obj, 0x10c9c); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); }
+            case 0x91fe -> { picture(obj, 0x10c00); sound(0x17, 1); }
+            case 0x9276 -> bomberInit(obj);
+            case 0x935a -> picture(obj, 0x10d04);
+            case 0x949a -> pathInit2(obj, 0x10d10, 0x9594);
+            case 0x94b8 -> pathInit2(obj, 0x10d64, 0x959e);
+            case 0x94d6 -> pathInit2(obj, 0x10db8, 0x95a8);
+            case 0x94f4 -> pathInit2(obj, 0x10d10, 0x9654);
+            case 0x9512 -> pathInit2(obj, 0x10d64, 0x965e);
+            case 0x9530 -> pathInit2(obj, 0x10db8, 0x9668);
+            case 0x970e -> splashInit(obj);
+            case 0x97ce -> { picture(obj, 0x10e2c); m.l(obj + 0x42, h0 + 0x992c); m.l(obj + 0x3e, h0 + 0x992c); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0x18); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+            case 0x987c, 0x9890, 0x98a4 -> { picture(obj, 0x10a90); m.w(obj + 0x46, 0); m.w(obj + 0x14, -(short) (random(8) + 4)); }
+            case 0xa2bc -> { picture(obj, 0x10e40); m.l(obj + 0x42, h0 + 0xa2b4); m.l(obj + 0x3e, h0 + 0xa2b4); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0xffa0); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+            case 0xa360 -> fishInit(obj, 0x1c);
+            case 0xa36a -> fishInit(obj, 8);
+            case 0xa400 -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0xa4ac); m.l(obj + 0x3e, h0 + 0xa4ac); m.w(obj + 0x46, m.w(obj + 0x1a)); }
+            case 0xa824 -> { picture(obj, 0x10f54); sound(0x17, 1); }
+            case 0xaa12 -> { picture(obj, 0x10f60); m.l(obj + 0x42, h0 + 0xab6c); m.l(obj + 0x3e, h0 + 0xab6c); m.w(obj + 0x46, 4); }
+            case 0xaac2 -> lavaInit(obj);
+            case 0xb27c -> turretInit(obj, 0xb4fa);
+            case 0xb2a4 -> turretInit(obj, 0xb5b2);
+            case 0xb3c0 -> aimedInit(obj);
+            case 0xb66e -> { m.w(obj + 0x46, 0x32); picture(obj, 0x11018); sound(0x2e, 0); m.w(h0 + 0xa90, 1); }
+            case 0xa5d4 -> { picture(obj, 0x10eec); m.l(obj + 0x42, h0 + 0xa86e); m.l(obj + 0x3e, h0 + 0xa86e); m.w(obj + 0x12, m.w(obj + 0x1a)); m.w(obj + 0x14, m.w(obj + 0x1c)); m.w(obj + 0x46, 0x32); m.w(obj + 0x48, 0x1c2); }
+            case 0xa78c -> { picture(obj, 0x10f00); m.w(obj + 0x46, 0x7d00); }
             case 0x598c -> aimShot(obj);
             case -0xa05c -> carrierPodInit(obj, def);
             case -0xa67a -> bossShotInit(obj);
@@ -4881,7 +4982,7 @@ public final class Level2 {
         if (voice == 0 && m.w(h0 + 0xa90) != 0) voice = 1;
         if (m.w(h0 + 0x192) == 0) return;
         if (m.w(h0 + 0x24d6) != 0 && voice == 2) return;
-        boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;
+        boolean speech = (short) (n - 0x2e) < 0 && n >= 0x1b;
         if (speech) {                                                    // h0_25ce : voix, toujours sur la voie 2
             m.w(h0 + 0x24d6, 1);
             m.b(h0 + 0x25a0, 0xff);
@@ -5060,6 +5161,48 @@ public final class Level2 {
     /** {@code h0_643e} : répartiteur des codes d'apparition de la carte du niveau 2 (64 entrées). */
     void spawn(int code) {
         switch (code) {
+            case 1 -> { m.w(h0 + MAX_OBJECTS, 3); m.w(h0 + 0x6540, ~m.w(h0 + 0x6540)); create(spawnX(), spawnY(), h0 + (m.w(h0 + 0x6540) != 0 ? 0x70b4 : 0x7042), 0); }
+            case 2 -> column2();
+            case 3 -> { m.w(h0 + MAX_OBJECTS, 0x10); create(m.w(h0 + 0x668e), 0xce, h0 + 0x7198, 0); }
+            case 4 -> m.w(h0 + 0x668e, spawnX() + 0x90);
+            case 5 -> { m.w(h0 + MAX_OBJECTS, 0x10); create((short) (spawnX() - 0x20), spawnY(), h0 + 0x720a, 0); }
+            case 6 -> snake();
+            case 7 -> { m.w(h0 + MAX_OBJECTS, 8); create((short) (spawnX() - 8), (short) (spawnY() - 6), h0 + 0x7528, 0); }
+            case 8 -> { threeAt(0x760c, 0x767e, 0x76f0); m.l(h0 + 0x92ae, h0 + 0x92b2); }
+            case 9 -> m.w(h0 + 0x6878, spawnX() + 0xc0);
+            case 10 -> { m.w(h0 + MAX_OBJECTS, 8); create(m.w(h0 + 0x68b2), 0xe4, h0 + 0x78b8, 0); }
+            case 11 -> m.w(h0 + 0x68b2, spawnX() + 0x60);
+            case 12 -> { m.w(h0 + MAX_OBJECTS, 0x10); create(spawnX(), spawnY(), h0 + 0x792a, 0); }
+            case 13 -> { m.w(h0 + MAX_OBJECTS, 8); create((short) (spawnX() - 0x1b0), spawnY(), h0 + 0x799c, 0); }
+            case 14 -> { if (m.w(h0 + 0xa90) != 0) return; m.w(h0 + MAX_OBJECTS, 0xb); create(spawnX(), spawnY(), h0 + 0x7b64, 0); }
+            case 15 -> create(spawnX(), spawnY(), h0 + 0x7bd6, 0);
+            case 16 -> { m.w(h0 + 0x6a66, spawnX() + 0xa0); m.w(h0 + 0x6a68, spawnY()); }
+            case 17 -> { m.w(h0 + MAX_OBJECTS, 0xd); create(m.w(h0 + 0x6a66), m.w(h0 + 0x6a68), h0 + 0x7c48, 0); }
+            case 18 -> { m.w(h0 + 0x69a2, spawnX()); m.w(h0 + 0x69a4, spawnY()); m.w(h0 + 0x69a2, m.w(h0 + 0x69a2) - 4); m.w(h0 + 0x69a4, m.w(h0 + 0x69a4) - 5); }
+            case 19 -> threeSparks();
+            case 20 -> craneArrives();
+            case 21 -> { short d0 = (short) (spawnX() - 0x32); m.w(h0 + 0x6b6c, d0); m.w(h0 + 0xa730, d0 + 0x5c); m.w(h0 + 0xa732, 0xdc); }
+            case 22 -> { m.w(h0 + 0x6bd6, 0); m.w(h0 + MAX_OBJECTS, 0xd); create(spawnX(), spawnY(), h0 + 0x7fd8, 0); }
+            case 23 -> { if (enemiesRemain()) return; m.w(h0 + 0x6bd6, 0); m.w(h0 + MAX_OBJECTS, 0xd); create(spawnX(), spawnY(), h0 + 0x7fd8, 0); }
+            case 24 -> threeAt(0x7762, 0x77d4, 0x7846);
+            case 25 -> { m.w(h0 + MAX_OBJECTS, 8); create(spawnX(), spawnY(), h0 + 0x80bc, 0); create(spawnX(), spawnY(), h0 + 0x812e, 0); }
+            case 26 -> killAll();
+            case 27 -> bossArrives2();
+            case 28 -> { m.l(h0 + 0xbf32, m.l(h0 + 0x6d4c)); m.l(h0 + 0xbf2e, m.l(h0 + 0x6d50)); }
+            case 36 -> { if (m.w(h0 + 0xa72a) != 0) return; m.w(h0 + MAX_OBJECTS, 0xb); create(spawnX(), spawnY(), h0 + 0x7b64, 0); }
+            case 37 -> m.w(h0 + 0x6bd6, 1);
+            case 38 -> geyser();
+            case 39 -> { m.w(h0 + 0x577e, -1); nextWave(); }
+            case 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53 -> { m.w(h0 + 0x577e, code - 37); nextWave(); }
+            case 54 -> sound(0x2c, 2);
+            case 55 -> sound(0x28, 2);
+            case 56, 58 -> m.w(h0 + 0x6ea4, 1);
+            case 57 -> weaponVoice();
+            case 59 -> m.w(h0 + 0x1fa, 0);
+            case 60 -> { m.w(h0 + 0x67c, m.w(h0 + 0x1b2) - 0x190); m.l(h0 + 0x58a2, 0); }
+            case 61 -> toggleAlt();
+            case 62 -> { if (m.w(h0 + 0xa72a) != 0) m.w(h0 + 0x1a8, 0); }
+            case 63 -> m.w(h0 + 0x1a8, 0);
             case 0, 29, 30, 31, 32, 33, 34, 35 -> { }                      // rts
             default -> throw new Untranslated("code d'apparition " + code + " (niveau 2)");
         }
@@ -5220,6 +5363,7 @@ public final class Level2 {
         m.w(obj + 0x1a, x + m.w(obj + 0x12));
         m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
         m.l(m.l(obj + 0x1e), m.l(obj + 0x1a));
+        if (sceneryUnder(obj)) removeKeepCount(obj);
     }
 
     /** {@code h0_5a64} : retire l'objet sans changer le compte des objets actifs. */
@@ -5245,5 +5389,989 @@ public final class Level2 {
         short n = (short) (m.w(h0 + OBJECT_COUNT) - 1);
         m.w(h0 + OBJECT_COUNT, n);
         if (n < 0) m.w(h0 + OBJECT_COUNT, 0);
+    }
+
+    // ------------------------------------------------------------------ niveau 2 : codes d'apparition
+
+    //@apparition 1 -> { m.w(h0 + MAX_OBJECTS, 3); m.w(h0 + 0x6540, ~m.w(h0 + 0x6540)); create(spawnX(), spawnY(), h0 + (m.w(h0 + 0x6540) != 0 ? 0x70b4 : 0x7042), 0); }
+    //@apparition 2 -> column2();
+    //@apparition 3 -> { m.w(h0 + MAX_OBJECTS, 0x10); create(m.w(h0 + 0x668e), 0xce, h0 + 0x7198, 0); }
+    //@apparition 4 -> m.w(h0 + 0x668e, spawnX() + 0x90);
+    //@apparition 5 -> { m.w(h0 + MAX_OBJECTS, 0x10); create((short) (spawnX() - 0x20), spawnY(), h0 + 0x720a, 0); }
+    //@apparition 6 -> snake();
+    //@apparition 7 -> { m.w(h0 + MAX_OBJECTS, 8); create((short) (spawnX() - 8), (short) (spawnY() - 6), h0 + 0x7528, 0); }
+    //@apparition 8 -> { threeAt(0x760c, 0x767e, 0x76f0); m.l(h0 + 0x92ae, h0 + 0x92b2); }
+    //@apparition 9 -> m.w(h0 + 0x6878, spawnX() + 0xc0);
+    //@apparition 10 -> { m.w(h0 + MAX_OBJECTS, 8); create(m.w(h0 + 0x68b2), 0xe4, h0 + 0x78b8, 0); }
+    //@apparition 11 -> m.w(h0 + 0x68b2, spawnX() + 0x60);
+    //@apparition 12 -> { m.w(h0 + MAX_OBJECTS, 0x10); create(spawnX(), spawnY(), h0 + 0x792a, 0); }
+    //@apparition 13 -> { m.w(h0 + MAX_OBJECTS, 8); create((short) (spawnX() - 0x1b0), spawnY(), h0 + 0x799c, 0); }
+    //@apparition 14 -> { if (m.w(h0 + 0xa90) != 0) return; m.w(h0 + MAX_OBJECTS, 0xb); create(spawnX(), spawnY(), h0 + 0x7b64, 0); }
+    //@apparition 15 -> create(spawnX(), spawnY(), h0 + 0x7bd6, 0);
+    //@apparition 16 -> { m.w(h0 + 0x6a66, spawnX() + 0xa0); m.w(h0 + 0x6a68, spawnY()); }
+    //@apparition 17 -> { m.w(h0 + MAX_OBJECTS, 0xd); create(m.w(h0 + 0x6a66), m.w(h0 + 0x6a68), h0 + 0x7c48, 0); }
+    //@apparition 18 -> { m.w(h0 + 0x69a2, spawnX()); m.w(h0 + 0x69a4, spawnY()); m.w(h0 + 0x69a2, m.w(h0 + 0x69a2) - 4); m.w(h0 + 0x69a4, m.w(h0 + 0x69a4) - 5); }
+    //@apparition 19 -> threeSparks();
+    //@apparition 20 -> craneArrives();
+    //@apparition 21 -> { short d0 = (short) (spawnX() - 0x32); m.w(h0 + 0x6b6c, d0); m.w(h0 + 0xa730, d0 + 0x5c); m.w(h0 + 0xa732, 0xdc); }
+    //@apparition 22 -> { m.w(h0 + 0x6bd6, 0); m.w(h0 + MAX_OBJECTS, 0xd); create(spawnX(), spawnY(), h0 + 0x7fd8, 0); }
+    //@apparition 23 -> { if (enemiesRemain()) return; m.w(h0 + 0x6bd6, 0); m.w(h0 + MAX_OBJECTS, 0xd); create(spawnX(), spawnY(), h0 + 0x7fd8, 0); }
+    //@apparition 24 -> threeAt(0x7762, 0x77d4, 0x7846);
+    //@apparition 25 -> { m.w(h0 + MAX_OBJECTS, 8); create(spawnX(), spawnY(), h0 + 0x80bc, 0); create(spawnX(), spawnY(), h0 + 0x812e, 0); }
+    //@apparition 26 -> killAll();
+    //@apparition 27 -> bossArrives2();
+    //@apparition 28 -> { m.l(h0 + 0xbf32, m.l(h0 + 0x6d4c)); m.l(h0 + 0xbf2e, m.l(h0 + 0x6d50)); }
+    //@apparition 36 -> { if (m.w(h0 + 0xa72a) != 0) return; m.w(h0 + MAX_OBJECTS, 0xb); create(spawnX(), spawnY(), h0 + 0x7b64, 0); }
+    //@apparition 37 -> m.w(h0 + 0x6bd6, 1);
+    //@apparition 38 -> geyser();
+    //@apparition 39 -> { m.w(h0 + 0x577e, -1); nextWave(); }
+    //@apparition 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53 -> { m.w(h0 + 0x577e, code - 37); nextWave(); }
+    //@apparition 54 -> sound(0x2c, 2);
+    //@apparition 55 -> sound(0x28, 2);
+    //@apparition 56, 58 -> m.w(h0 + 0x6ea4, 1);
+    //@apparition 57 -> weaponVoice();
+    //@apparition 59 -> m.w(h0 + 0x1fa, 0);
+    //@apparition 60 -> { m.w(h0 + 0x67c, m.w(h0 + 0x1b2) - 0x190); m.l(h0 + 0x58a2, 0); }
+    //@apparition 61 -> toggleAlt();
+    //@apparition 62 -> { if (m.w(h0 + 0xa72a) != 0) m.w(h0 + 0x1a8, 0); }
+    //@apparition 63 -> m.w(h0 + 0x1a8, 0);
+
+    /**
+     * a5 laissé par le code précédent à l'entrée de la routine (les codes d'apparition s'en servent) :
+     * fourni par l'oracle dans les tests ; en jeu, l'objet créé en dernier.
+     */
+    public int entryA5;
+
+    short spawnX() { return m.w(h0 + 0x1b6); }
+
+    short spawnY() { return m.w(h0 + 0x1b8); }
+
+    /** Crée et note l'objet comme le ferait a5 (inchangé si la création échoue). */
+    int createA5(int x, int y, int def) {
+        int obj = create(x, y, def, 0);
+        if (obj >= 0) entryA5 = obj;
+        return obj;
+    }
+
+    /**
+     * {@code h0_6574} : quatre méduses l'une sous l'autre ({@code h0_7126}), vitesses tirées de
+     * {@code h0_6646} ou {@code h0_664e} en alternance. Bogue d'origine : le premier appel saute la
+     * création et écrit la vitesse dans l'objet laissé en a5.
+     */
+    void column2() {
+        m.w(h0 + MAX_OBJECTS, 0xd);
+        m.l(h0 + 0x6642, h0 + 0x6646);
+        m.w(h0 + 0x6640, ~m.w(h0 + 0x6640));
+        if (m.w(h0 + 0x6640) != 0) m.l(h0 + 0x6642, h0 + 0x664e);
+        nextSpeed(spawnX(), entryA5);
+        for (int dy : new int[]{0x1a, 0x34, 0x4e}) {
+            int obj = createA5(spawnX(), (short) (spawnY() + dy), h0 + 0x7126);
+            nextSpeed(obj, obj);
+        }
+    }
+
+    /** {@code h0_6628} : si d0 ≥ 0, vx de l'objet a5 = vitesse suivante de la table. */
+    private void nextSpeed(int d0, int a5) {
+        if ((short) d0 < 0) return;
+        int a2 = m.l(h0 + 0x6642);
+        m.l(h0 + 0x6642, a2 + 2);
+        m.w(a5 + 0x12, m.w(a2));
+    }
+
+    /** {@code h0_66ba} : le serpent : tête, sept anneaux et queue, en file à gauche de l'écran. */
+    void snake() {
+        m.w(h0 + MAX_OBJECTS, 0xe);
+        create((short) (scrollX() - 0x46), spawnY(), h0 + 0x72ee, 0);
+        create((short) (scrollX() - 0x55), 0x38, h0 + 0x7360, 0);
+        for (int d : new int[]{0x6a, 0x7f, 0x94, 0xa9, 0xbe}) create((short) (scrollX() - d), 0x38, h0 + 0x73d2, 0);
+        create((short) (scrollX() - 0xe6), 0x38, h0 + 0x7444, 0);
+    }
+
+    /** {@code h0_67e6} / {@code h0_6bd8} : trois objets côte à côte en ({@code h0_6878} − $2a·k, $a0). */
+    void threeAt(int a, int b, int c) {
+        int k = 0;
+        for (int def : new int[]{a, b, c}) {
+            m.w(h0 + MAX_OBJECTS, 0x10);
+            create((short) (m.w(h0 + 0x6878) - k), 0xa0, h0 + def, 0);
+            k += 0x2a;
+        }
+    }
+
+    /** {@code h0_692e} : trois étincelles autour de ({@code h0_69a2}, {@code h0_69a4}). */
+    void threeSparks() {
+        m.w(h0 + MAX_OBJECTS, 0xd);
+        create(m.w(h0 + 0x69a2), (short) (m.w(h0 + 0x69a4) - 2), h0 + 0x7a0e, 0);
+        create((short) (m.w(h0 + 0x69a2) + 6), m.w(h0 + 0x69a4), h0 + 0x7a80, 0);
+        create((short) (m.w(h0 + 0x69a2) + 0xc), (short) (m.w(h0 + 0x69a4) - 2), h0 + 0x7af2, 0);
+    }
+
+    /**
+     * {@code h0_6a6a} : la grue ({@code h0_7cba}) et quatre maillons de sa chaîne ({@code h0_a73c}…).
+     * Bogue d'origine : le cinquième maillon n'est pas créé, {@code h0_a74c} reçoit le quatrième.
+     */
+    void craneArrives() {
+        m.w(h0 + MAX_OBJECTS, 0xd);
+        createA5(m.w(h0 + 0x6b6c), 0x1c, h0 + 0x7cba);
+        m.w(h0 + 0xa72a, 1);
+        int slot = 0xa73c;
+        for (int def : new int[]{0x7d2c, 0x7d9e, 0x7e10, 0x7e82}) {
+            createA5(m.w(h0 + 0xa730), m.w(h0 + 0xa732), h0 + def);
+            m.l(h0 + slot, entryA5);
+            slot += 4;
+        }
+        m.l(h0 + 0xa74c, entryA5);
+    }
+
+    /** {@code h0_4ea0} : chaque objet reçoit un coup mortel (vie 1, tir {@code h0_d4ce}). */
+    void killAll() {
+        for (int i = 0; i < 16; i++) {
+            int obj = m.l(h0 + SLOTS + 4 * i);
+            if (obj == 0) continue;
+            m.w(obj + 0x10, 1);
+            hit(m.l(obj + 8), obj, h0 + 0xd4ce, 0);
+        }
+    }
+
+    /** {@code h0_6c9a} : arrivée du boss du niveau 2 : musique, décor, trois parties ({@code h0_bf3e}…). */
+    void bossArrives2() {
+        m.w(h0 + 0x3134, 0x1d);
+        m.b(h0 + 0x3136, 0);
+        m.w(h0 + 0xcd88, 1);
+        m.w(h0 + 0xe3c, 0);
+        toggleCopperPart();
+        m.l(h0 + 0x1f6, h0 + 0xcd12);
+        m.w(h0 + MAX_OBJECTS, 0xc);
+        int slot = 0xbf3e;
+        for (int def : new int[]{0x8284, 0x82f6, 0x8368}) {
+            createA5(spawnX(), 0x50, h0 + def);
+            m.l(h0 + slot, entryA5);
+            slot += 4;
+        }
+    }
+
+    /** {@code h0_6d54} : une fois sur trois environ, un geyser ({@code h0_8212}) et son annonce. */
+    void geyser() {
+        if (m.w(h0 + 0xa90) != 0) return;
+        if ((short) (random(0x14) - 8) < 0) return;
+        if (createA5(spawnX(), spawnY(), h0 + 0x8212) < 0) return;
+        speakNow(h0 + 0x386e);
+    }
+
+    // ------------------------------------------------------------------ niveau 2 : boss (trois parties)
+
+    //@init 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
+    //@objet 0xb79c -> bossCore2(obj);
+    //@init 0xb902 -> picture(obj, 0x11088);
+    //@objet 0xb910 -> { bossLifePicture(obj, 0xbef6); bossFollow(obj, 0x28); }
+    //@objet 0xb992 -> { bossLifePicture(obj, 0xbf12); bossFollow(obj, 0x44); }
+    //@objet 0xba14 -> bossStop(obj);
+    //@objet 0xba92 -> bossFlash(obj);
+    //@objet 0xbcec -> { show(obj); m.w(obj + 0x12, m.w(obj + 0x12) - 1); if (m.w(obj + 0x12) >= 0) return; m.l(obj, h0 + 0xb79c); m.l(h0 + 0xbf36, h0 + 0xc104); }
+    //@objet 0xbd12 -> show(obj);
+    //@objet 0xbd1e -> bossOpen(obj);
+    //@init 0xbdce -> bossDebrisInit(obj, 0x14, 0xa);
+    //@init 0xbe00 -> bossDebrisInit(obj, 0xc, 6);
+    //@objet 0xbe32 -> bossDebris(obj);
+    //@init 0xbe9e -> picture(obj, 0x1118c);
+    //@objet 0xbeac -> { move2(obj); leaveOrShow(obj, -0x20); }
+
+    /** Image d'une partie du boss selon sa vie (table de 7 images, une par tranche de $fa) ; bruit quand elle change. */
+    void bossLifePicture(int obj, int table) {
+        int life = m.uw(obj + 0x10);
+        if ((short) (life - 1) < 0) return;
+        int idx = (short) (divu(life, 0xfa) & 0xffff) * 4;
+        int a2 = m.l(obj + 0x1e);
+        int a4 = m.l(h0 + table + (short) idx);
+        if (a4 != m.l(a2 + 0xa) && m.w(h0 + 0x6ea4) != 0) {
+            soundPlain(0x14, 0);
+            soundPlain(0x14, 1);
+        }
+        m.l(a2 + 0xa, m.l(h0 + table + (short) idx));
+    }
+
+    /** Parties 2 et 3 : collées sous le cœur ({@code h0_bf3e}), décalées de dy. */
+    void bossFollow(int obj, int dy) {
+        m.l(obj + 0x1a, m.l(m.l(h0 + 0xbf3e) + 0x1a));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + dy);
+        show(obj);
+    }
+
+    /**
+     * {@code h0_b79c} : cœur du boss : ondule (table +$3e) ; suit en x la table {@code h0_bf36} ;
+     * au bout, s'arrête ({@code h0_ba14}) ; lâche des grappes ({@code h0_83da}, {@code h0_844c}).
+     */
+    void bossCore2(int obj) {
+        bossLifePicture(obj, 0xbeda);
+        short d0 = nextOf(obj, (short) 0xff80);
+        m.w(obj + 0x1c, d0 + 0x12);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            int a1 = m.l(h0 + 0xbf36);
+            short x = m.w(a1);
+            if (x != (short) 0xff80) {
+                x = (short) (x + scrollX() + 0xe);
+                m.l(h0 + 0xbf36, a1 + 4);
+                m.w(obj + 0x1a, x);
+            } else {
+                m.l(obj, h0 + 0xba14);
+                m.w(obj + 0x46, random(0x32) + 0x64);
+            }
+        } else {
+            m.l(h0 + 0xbf36, h0 + 0xbfec);
+        }
+        m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+        if (m.w(obj + 0x48) < 0) {
+            m.w(obj + 0x48, random(0x19) + 0x32);
+            create(m.w(obj + 0x1a), (short) (m.w(obj + 0x1c) + 0x2c), h0 + 0x83da, 0);
+            sound(0x17, 1);
+            create(m.w(obj + 0x1a), (short) (m.w(obj + 0x1c) + 0x38), h0 + 0x844c, 0);
+        }
+        m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+        if (m.w(obj + 0x12) >= 0) m.w(obj + 0x1a, m.w(obj + 0x1a) - 2);
+        show(obj);
+    }
+
+    /** {@code h0_ba14} : le boss s'arrête : images notées ({@code h0_bf3a}…), les trois parties clignotent. */
+    void bossStop(int obj) {
+        int core = m.l(h0 + 0xbf3e);
+        m.w(core + 0x14, 2);
+        int a1 = m.l(core + 0x1e);
+        m.l(h0 + 0xbf3a, m.l(a1 + 0x12));
+        m.l(h0 + 0xbf4a, m.l(a1 + 0xa));
+        m.l(h0 + 0xbf4e, m.l(m.l(m.l(h0 + 0xbf42) + 0x1e) + 0xa));
+        m.l(h0 + 0xbf52, m.l(m.l(m.l(h0 + 0xbf46) + 0x1e) + 0xa));
+        m.l(m.l(h0 + 0xbf3e), h0 + 0xba92);
+        m.w(m.l(h0 + 0xbf3e) + 0x12, 0);
+        m.l(m.l(h0 + 0xbf42), h0 + 0xbd12);
+        m.l(m.l(h0 + 0xbf46), h0 + 0xbd12);
+        show(obj);
+    }
+
+    /**
+     * {@code h0_ba92} : les parties sont cachées ; au bout de +$14 trames, le boss s'ouvre
+     * ({@code h0_bd1e}, image {@code h0_1538c}) et son image est recopiée au blitter dans {@code h3_43b22}.
+     */
+    void bossFlash(int obj) {
+        for (int p : new int[]{0xbf3e, 0xbf42, 0xbf46}) {
+            int a2 = m.l(m.l(h0 + p) + 0x1e);
+            m.l(a2 + 0x12, 0);
+            m.l(a2 + 0x44, 0);
+        }
+        show(obj);
+        m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        if (m.w(obj + 0x14) != 0) return;
+        m.l(obj, h0 + 0xbd1e);
+        m.w(obj + 0x14, 0xc8);
+        for (int p : new int[]{0xbf3e, 0xbf42, 0xbf46}) m.l(m.l(m.l(h0 + p) + 0x1e) + 0x2a, h0 + 0x1538c);
+        int d0 = m.l(h0 + 0xbf3a) - (h3 + 0x31ba2);
+        if (d0 < 0) d0 = m.l(h0 + 0xbf3a) - (h3 + 0x1fc22);
+        int a1 = h3 + 0x43b22 + d0, a0 = m.l(h0 + 0xbf3a);
+        m.customL(0x44, 0xffffffff);
+        m.customL(0x40, 0x09f00000);
+        m.custom(0x64, 0x1e);
+        m.custom(0x66, 0x1e);
+        for (int i = 0; i < 5; i++, a0 += 0x3980, a1 += 0x3980) {
+            m.customL(0x50, a0);
+            m.customL(0x54, a1);
+            m.custom(0x58, 0x1c08);
+        }
+    }
+
+    /**
+     * {@code h0_bd1e} : boss ouvert : lâche des débris ({@code h0_84be} / {@code h0_8530}) ; au bout de
+     * $c8 trames, se referme ({@code h0_bbaa}).
+     */
+    void bossOpen(int obj) {
+        m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        if (m.w(obj + 0x14) == 0) { bossClose(); return; }
+        if (m.w(obj + 0x14) < 0) { show(obj); return; }
+        show(obj);
+        if ((short) (m.w(obj + 0x14) - 0x32) < 0) return;
+        m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+        if (m.w(obj + 0x12) >= 0) return;
+        copyBytes(h0 + 0x8684, h0 + 0x86c0, 30);
+        m.w(obj + 0x12, random(2));
+        short x = (short) (m.w(obj + 0x1a) + 0x18), y = (short) (m.w(obj + 0x1c) + 0xa);
+        int def = 0x84be;
+        m.w(h0 + 0xbdcc, ~m.w(h0 + 0xbdcc));
+        if (m.w(h0 + 0xbdcc) != 0) {
+            def = 0x8530;
+            y = (short) (y + 0x46);
+        }
+        create(x, y, h0 + def, 0);
+        sound(0x17, m.w(h0 + 0x5d4c) != 0 ? 0 : 1);
+    }
+
+    /** Recopie de n octets (mots longs puis un mot, comme les {@code move.l (a2)+,(a1)+} d'origine). */
+    private void copyBytes(int src, int dst, int n) {
+        int i = 0;
+        for (; i + 4 <= n; i += 4) m.l(dst + i, m.l(src + i));
+        if (i < n) m.w(dst + i, m.w(src + i));
+    }
+
+    /**
+     * {@code h0_bbaa} : le boss se referme : il repart ({@code h0_bcec}), les parties reprennent leur
+     * image, et le décor sous lui est redessiné : 14 × 8 cases recopiées de la planche ({@code h1_0}) dans
+     * l'écran ({@code h0_13f00}), aux positions {@code h0_bf2e} / {@code h0_bf32} de la carte.
+     */
+    void bossClose() {
+        int a1 = m.l(h0 + 0xbf3e);
+        m.l(a1, h0 + 0xbcec);
+        m.w(a1 + 0x12, 4);
+        m.w(a1 + 0x36, 1);
+        m.l(m.l(a1 + 0x1e) + 0x2a, m.l(h0 + 0xbf4a));
+        a1 = m.l(h0 + 0xbf42);
+        m.l(a1, h0 + 0xb910);
+        m.l(m.l(a1 + 0x1e) + 0x2a, m.l(h0 + 0xbf4e));
+        a1 = m.l(h0 + 0xbf46);
+        m.l(a1, h0 + 0xb992);
+        m.l(m.l(a1 + 0x1e) + 0x2a, m.l(h0 + 0xbf52));
+        int a5 = m.l(h0 + 0xbf2e), a6 = m.l(h0 + 0xbf32) - 0x568;
+        for (int row = 0; row < 0xe; row++) {
+            int a3 = a5;
+            a5 += 0x2e0;
+            a6 += 0x568;
+            for (int col = 0; col < 8; col++, a3 += 2) {
+                int tile = m.w(a6) & 0x3ff;
+                a6 += 2;
+                int a0 = m.l(h1 + (short) (tile * 4));
+                int dst = a3 + h0 + 0x13f00;
+                for (int plane = 0; plane < 5; plane++, dst += 0x3980, a0 += 0x5000)
+                    for (int k = 0; k < 16; k++) m.w(dst + 0x2e * k, m.w(a0 + 0x28 * k));
+            }
+        }
+        copyBytes(h0 + 0x8684, h0 + 0x86c0, 30);
+    }
+
+    /** {@code h0_bdce} / {@code h0_be00} : débris du boss : part vers le haut à gauche. */
+    void bossDebrisInit(int obj, int spread, int min) {
+        m.w(obj + 0x46, 0);
+        picture(obj, 0x11198);
+        m.w(obj + 0x14, 0xfffc);
+        m.w(obj + 0x12, -(short) (random(spread) + min));
+    }
+
+    /** {@code h0_be32} : débris : freine en x et retombe une trame sur deux ; détruit en bas ou à gauche. */
+    void bossDebris(int obj) {
+        move2(obj);
+        m.b(obj + 0x46, ~m.u8(obj + 0x46));
+        if (m.u8(obj + 0x46) != 0 && m.w(obj + 0x12) != 0) m.w(obj + 0x12, m.w(obj + 0x12) + 1);
+        m.b(obj + 0x47, ~m.u8(obj + 0x47));
+        if (m.u8(obj + 0x47) != 0) m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        if ((short) (m.w(obj + 0x1c) - 0xc8) >= 0 || pastLeft(obj, -0x20)) { crash(obj, -8, -8); return; }
+        show(obj);
+    }
+
+    // ------------------------------------------------------------------ niveau 2 : ennemis
+
+    //@init 0x8a72 -> rampInit(obj);
+    //@objet 0x8acc -> rampA(obj);
+    //@objet 0x8b0a -> rampB(obj);
+    //@init 0x8b4e -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8bc2); m.w(obj + 0x46, m.w(obj + 0x1c) - 0x40); }
+    //@objet 0x8b78 -> jellyfish(obj);
+    //@init 0x8bf4 -> { picture(obj, 0x10b18); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8c9a); m.w(obj + 0x46, 0); m.w(obj + 0x48, 0); }
+    //@objet 0x8c1a -> hopper(obj);
+    //@init 0x8cbc -> { picture(obj, 0x10bf4); m.w(obj + 0x46, 0x96); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8de2); m.w(obj + 0x48, random(0x19)); }
+    //@objet 0x8cf6 -> dropper(obj);
+    //@init 0x8d98 -> { picture(obj, 0x10c00); sound(0x17, 1); }
+    //@objet 0x8db6 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x20); }
+    //@init 0x8e04 -> { picture(obj, 0x10ce4); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); m.w(obj + 0x48, 0x24); m.w(h0 + 0x8fd8, m.w(obj + 0x1c)); }
+    //@init 0x8e30 -> snakeHeadInit(obj);
+    //@init 0x8e72 -> snakeRingInit(obj);
+    //@init 0x8fda -> { picture(obj, 0x10c9c); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); }
+    //@objet 0x8ff8 -> snakeLead(obj);
+    //@objet 0x9070 -> snakeTail(obj);
+    //@objet 0x90f0 -> snakeHead(obj);
+    //@objet 0x91c4 -> snakeRing(obj);
+    //@init 0x91fe -> { picture(obj, 0x10c00); sound(0x17, 1); }
+    //@objet 0x921c -> { m.w(obj + 0x12, m.w(obj + 0x12) + 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveRightOrShow(obj, 0x150); }
+    //@init 0x9276 -> bomberInit(obj);
+    //@objet 0x92b8 -> bomber(obj);
+    //@init 0x935a -> picture(obj, 0x10d04);
+    //@objet 0x9368 -> bomb(obj);
+    //@init 0x949a -> pathInit2(obj, 0x10d10, 0x9594);
+    //@init 0x94b8 -> pathInit2(obj, 0x10d64, 0x959e);
+    //@init 0x94d6 -> pathInit2(obj, 0x10db8, 0x95a8);
+    //@init 0x94f4 -> pathInit2(obj, 0x10d10, 0x9654);
+    //@init 0x9512 -> pathInit2(obj, 0x10d64, 0x965e);
+    //@init 0x9530 -> pathInit2(obj, 0x10db8, 0x9668);
+    //@objet 0x954e -> { move(obj); m.w(obj + 0x1c, nextOf(obj, (short) 0xff80) + 0x38); leaveOrShow(obj, -0x20); }
+    //@init 0x970e -> splashInit(obj);
+    //@objet 0x9774 -> splash(obj);
+    //@init 0x97ce -> { picture(obj, 0x10e2c); m.l(obj + 0x42, h0 + 0x992c); m.l(obj + 0x3e, h0 + 0x992c); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0x18); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+    //@objet 0x980e -> sub(obj);
+    //@init 0x987c, 0x9890, 0x98a4 -> { picture(obj, 0x10a90); m.w(obj + 0x46, 0); m.w(obj + 0x14, -(short) (random(8) + 4)); }
+    //@objet 0x98d0 -> spark(obj);
+    //@init 0xa2bc -> { picture(obj, 0x10e40); m.l(obj + 0x42, h0 + 0xa2b4); m.l(obj + 0x3e, h0 + 0xa2b4); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0xffa0); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+    //@objet 0xa2fe -> subBack(obj);
+    //@init 0xa360 -> fishInit(obj, 0x1c);
+    //@init 0xa36a -> fishInit(obj, 8);
+    //@objet 0xa3b4 -> fish(obj);
+    //@init 0xa400 -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0xa4ac); m.l(obj + 0x3e, h0 + 0xa4ac); m.w(obj + 0x46, m.w(obj + 0x1a)); }
+    //@objet 0xa424 -> swimmer(obj);
+    //@objet 0xa46c -> swimmerAway(obj);
+    //@init 0xa824 -> { picture(obj, 0x10f54); sound(0x17, 1); }
+    //@objet 0xa842 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x10); }
+    //@init 0xaa12 -> { picture(obj, 0x10f60); m.l(obj + 0x42, h0 + 0xab6c); m.l(obj + 0x3e, h0 + 0xab6c); m.w(obj + 0x46, 4); }
+    //@objet 0xaa36 -> volcano(obj);
+    //@objet 0xaa98 -> { m.w(obj + 0x12, m.w(obj + 0x12) - 1); m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12)); leaveOrShow(obj, -0x50); }
+    //@init 0xaac2 -> lavaInit(obj);
+    //@objet 0xab06 -> lava(obj);
+    //@init 0xb27c -> turretInit(obj, 0xb4fa);
+    //@init 0xb2a4 -> turretInit(obj, 0xb5b2);
+    //@objet 0xb2cc -> turret(obj);
+    //@init 0xb3c0 -> aimedInit(obj);
+    //@objet 0xb45c -> aimed(obj);
+    //@init 0xb66e -> { m.w(obj + 0x46, 0x32); picture(obj, 0x11018); sound(0x2e, 0); m.w(h0 + 0xa90, 1); }
+    //@objet 0xb69c -> geyserRise(obj);
+    //@objet 0xb708 -> { m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1); m.l(obj, h0 + 0xb72e); m.w(obj + 0x1c, 8); m.w(obj + 0x1a, m.w(obj + 0x1a) - 0x50); show(obj); }
+    //@objet 0xb72e -> { m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1); m.w(obj + 0x1c, 0x150); show(obj); m.w(obj + 0x46, m.w(obj + 0x46) - 1); if (m.w(obj + 0x46) < 0) remove(obj); }
+
+    /** x += vx */
+    private void move(int obj) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+    }
+
+    /** x += vx, y += vy */
+    private void move2(int obj) {
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + m.w(obj + 0x12));
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+    }
+
+    /** {@code cmp.w $1a(a0),d0 ; bpl h0_5104} avec d0 = bord gauche + d : l'objet est-il sorti à gauche ? */
+    private boolean pastLeft(int obj, int d) {
+        return (short) ((short) (scrollX() + d) - m.w(obj + 0x1a)) >= 0;
+    }
+
+    /** sort à gauche (bord + d) : retiré ; sinon affiché. */
+    private void leaveOrShow(int obj, int d) {
+        if (pastLeft(obj, d)) remove(obj);
+        else show(obj);
+    }
+
+    /** {@code bmi h0_5104} avec d0 = bord gauche + d : sorti à droite → retiré ; sinon affiché. */
+    private void leaveRightOrShow(int obj, int d) {
+        if ((short) ((short) (scrollX() + d) - m.w(obj + 0x1a)) < 0) remove(obj);
+        else show(obj);
+    }
+
+    /** Mot suivant d'une table (+$3e) ; {@code end} : reprendre au début (+$42). */
+    private short nextOf(int obj, short end) {
+        int a1 = m.l(obj + 0x3e);
+        if (m.w(a1) == end) { a1 = m.l(obj + 0x42); m.l(obj + 0x3e, a1); }
+        short d0 = m.w(a1);
+        m.l(obj + 0x3e, m.l(obj + 0x3e) + 2);
+        return d0;
+    }
+
+    /** Coup mortel par le décor ou en bas de l'écran ({@code h0_5cd4} avec le tir {@code h0_d4ce}). */
+    private void crash(int obj, int dx, int dy) {
+        m.w(obj + 0x10, -1);
+        damage(obj, h0 + 0xd4ce, dx, dy, 0, false);
+    }
+
+    /** Décor plein sous l'objet (octet +$5c de la carte {@code h1_2800}, x / 8). */
+    private boolean sceneryUnder(int obj) {
+        int a1 = h1 + 0x2800 + (short) (m.uw(obj + 0x1a) >>> 3);
+        a1 += m.w(h0 + 0xee64 + (short) (2 * m.w(obj + 0x1c)));
+        return m.u8(a1 + 0x5c) != 0;
+    }
+
+    /** L'image change (+$2a) si l'image courante (+$a) n'est pas déjà {@code anim}. */
+    private void pictureIfNew(int obj, int anim) {
+        int a1 = m.l(obj + 0x1e);
+        if (m.l(a1 + 0xa) != h0 + anim) m.l(a1 + 0x2a, h0 + anim);
+    }
+
+    /** {@code h0_8a72} : y de $a0 à $c0 par pas de $10, voix 0/1 en alternance. */
+    void rampInit(int obj) {
+        picture(obj, 0x10ab4);
+        m.w(h0 + 0x8aca, m.w(h0 + 0x8aca) + 0x10);
+        if ((short) (m.w(h0 + 0x8aca) - 0xd0) >= 0) m.w(h0 + 0x8aca, 0xa0);
+        m.w(obj + 0x1c, m.w(h0 + 0x8aca));
+        m.w(h0 + 0x8ac8, m.w(h0 + 0x8ac8) + 1);
+        if ((short) (m.w(h0 + 0x8ac8) - 2) >= 0) m.w(h0 + 0x8ac8, 0);
+        sound(0x11, m.w(h0 + 0x8ac8));
+    }
+
+    /** {@code h0_8acc} : accélère vers le haut à gauche. */
+    void rampA(int obj) {
+        m.w(obj + 0x12, m.w(obj + 0x12) - 2);
+        m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        move2(obj);
+        leaveOrShow(obj, -0x80);
+    }
+
+    /** {@code h0_8b0a} : comme {@link #rampA}, vy une trame sur deux ({@code h0_8b08}). */
+    void rampB(int obj) {
+        m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+        m.w(h0 + 0x8b08, ~m.w(h0 + 0x8b08));
+        if (m.w(h0 + 0x8b08) != 0) m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        move2(obj);
+        leaveOrShow(obj, -0x80);
+    }
+
+    /** {@code h0_8b78} : avance, y = +$46 + table ($e000 = reboucler). */
+    void jellyfish(int obj) {
+        move(obj);
+        short d0 = nextOf(obj, (short) 0xe000);
+        m.w(obj + 0x1c, m.w(obj + 0x46) + d0);
+        leaveOrShow(obj, -0x10);
+    }
+
+    /** {@code h0_8c1a} : y = table + $40 ; après un tour, l'image suit le sens vertical. */
+    void hopper(int obj) {
+        move(obj);
+        int a1 = m.l(obj + 0x3e);
+        if (m.w(a1) == (short) 0xe000) {
+            m.w(obj + 0x46, 1);
+            a1 = m.l(obj + 0x42);
+            m.l(obj + 0x3e, a1);
+        }
+        short d0 = m.w(a1);
+        m.l(obj + 0x3e, m.l(obj + 0x3e) + 2);
+        m.w(obj + 0x1c, d0 + 0x40);
+        if (pastLeft(obj, -0x10)) { remove(obj); return; }
+        int a2 = m.l(obj + 0x1e);
+        show(obj);
+        if (m.w(obj + 0x46) == 0) return;
+        short prev = m.w(obj + 0x48);
+        m.w(obj + 0x48, m.w(obj + 0x1c));
+        int anim = h0 + ((short) (prev - m.w(obj + 0x1c)) < 0 ? 0x10bc8 : 0x10b9c);
+        if (m.l(a2 + 0xa) == anim) return;
+        m.l(a2 + 0x2a, anim);
+    }
+
+    /** {@code h0_8cf6} : attend, puis part à gauche ; lâche des bombes ({@code h0_727c}) en haut de l'écran. */
+    void dropper(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+            move(obj);
+        }
+        short d0 = nextOf(obj, (short) 0xe000);
+        m.w(obj + 0x1c, d0 + 0x10);
+        if ((short) (m.w(obj + 0x1c) - 0x64) < 0) {
+            m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+            if (m.w(obj + 0x48) < 0) {
+                m.w(obj + 0x48, random(0x19) + 0xc);
+                create(m.w(obj + 0x1a), (short) (m.w(obj + 0x1c) + 0x18), h0 + 0x727c, 0);
+            }
+        }
+        leaveOrShow(obj, -0x40);
+    }
+
+    /** {@code h0_8e30} : tête du serpent : historiques des y ({@code h0_8f58}) et des images ({@code h0_8ec8}). */
+    void snakeHeadInit(int obj) {
+        picture(obj, 0x10c0c);
+        m.l(obj + 0x42, h0 + 0x9248);
+        m.l(obj + 0x3e, h0 + 0x9248);
+        m.l(h0 + 0x8ec4, h0 + 0x8ec8);
+        m.l(h0 + 0x8ec0, m.l(obj + 0x1e));
+        m.l(h0 + 0x8ebc, h0 + 0x8f58);
+        m.l(h0 + 0x8eb8, 0x14);
+    }
+
+    /** {@code h0_8e72} : anneau : suit la tête avec un retard croissant dans les deux historiques. */
+    void snakeRingInit(int obj) {
+        picture(obj, 0x10c0c);
+        m.l(obj + 0x42, h0 + 0x9248);
+        m.l(h0 + 0x8ebc, m.l(h0 + 0x8ebc) + 8);
+        m.l(obj + 0x3e, m.l(h0 + 0x8ebc));
+        m.l(h0 + 0x8ec4, m.l(h0 + 0x8ec4) + m.l(h0 + 0x8eb8));
+        m.l(h0 + 0x8eb8, m.l(h0 + 0x8eb8) - 4);
+        m.l(obj + 0x46, m.l(h0 + 0x8ec4));
+    }
+
+    /** {@code h0_8ff8} : premier du serpent : ondule ; toutes les $24 trames, un projectile ({@code h0_74b6}). */
+    void snakeLead(int obj) {
+        move(obj);
+        short d0 = nextOf(obj, (short) 0xe000);
+        m.w(obj + 0x1c, d0 + m.w(h0 + 0x8fd8));
+        if ((short) ((short) (scrollX() + 0x150) - m.w(obj + 0x1a)) < 0) { remove(obj); return; }
+        show(obj);
+        m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+        if (m.w(obj + 0x48) >= 0) return;
+        m.w(obj + 0x48, 0x24);
+        create((short) (m.w(obj + 0x1a) + 0x20), (short) (m.w(obj + 0x1c) + 0x14), h0 + 0x74b6, 0);
+    }
+
+    /** {@code h0_9070} : queue du serpent : image selon le sens vertical (+$38 : y précédent). */
+    void snakeTail(int obj) {
+        move(obj);
+        short d0 = (short) (nextOf(obj, (short) 0xe000) + m.w(h0 + 0x8fd8));
+        m.w(obj + 0x1c, d0);
+        pictureIfNew(obj, (short) (d0 - m.w(obj + 0x38)) < 0 ? 0x10c9c : 0x10cc0);
+        m.w(obj + 0x38, m.w(obj + 0x1c));
+        leaveRightOrShow(obj, 0x150);
+    }
+
+    /** {@code h0_90f0} : tête du serpent : tire, ondule et note y et image dans les historiques. */
+    void snakeHead(int obj) {
+        enemyFire(obj, 0x10, 0x10, 0x19, 2);
+        move(obj);
+        short d0 = (short) (nextOf(obj, (short) 0xe000) + m.w(h0 + 0x8fd8));
+        m.w(obj + 0x1c, d0);
+        pictureIfNew(obj, (short) (d0 - m.w(obj + 0x46)) < 0 ? 0x10c0c : 0x10c30);
+        m.w(obj + 0x46, m.w(obj + 0x1c));
+        if ((short) ((short) (scrollX() + 0x1d0) - m.w(obj + 0x1a)) < 0) { remove(obj); return; }
+        int a2 = m.l(obj + 0x1e);
+        show(obj);
+        for (int a3 = h0 + 0x8f54, i = 0; i < 0x23; i++, a3 -= 4) m.l(a3, m.l(a3 - 4));
+        m.w(h0 + 0x8f58, m.w(obj + 0x1c));
+        for (int a3 = h0 + 0x8f96, i = 0; i < 0x1f; i++, a3 -= 2) m.l(a3, m.l(a3 - 2));
+        m.l(h0 + 0x8ec8, m.l(a2 + 0x18));
+    }
+
+    /** {@code h0_91c4} : anneau : y et image relus dans les historiques de la tête. */
+    void snakeRing(int obj) {
+        move(obj);
+        m.w(obj + 0x1c, m.w(m.l(obj + 0x3e)));
+        m.l(m.l(obj + 0x1e) + 0x2a, m.l(m.l(obj + 0x46)));
+        leaveRightOrShow(obj, 0x150);
+    }
+
+    /** {@code h0_9276} : bombardier : hauteur du largage tirée de {@code h0_92ae}. */
+    void bomberInit(int obj) {
+        picture(obj, 0x10cf0);
+        m.w(obj + 0x46, 0x55);
+        m.l(obj + 0x42, h0 + 0x93ba);
+        m.l(obj + 0x3e, h0 + 0x93ba);
+        m.w(obj + 0x48, 0);
+        int a0 = m.l(h0 + 0x92ae);
+        m.w(obj + 0x14, m.w(a0));
+        m.l(h0 + 0x92ae, a0 + 2);
+    }
+
+    /** {@code h0_92b8} : bombardier : attend, puis accélère à gauche et lâche sa bombe à la hauteur +$14. */
+    void bomber(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            if (m.w(obj + 0x46) == -1) sound(0x30, 1);
+            m.w(obj + 0x48, ~m.w(obj + 0x48));
+            if (m.w(obj + 0x48) != 0) m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+            move(obj);
+            pathY(obj, 9);
+            if (m.w(obj + 0x14) == m.w(obj + 0x1c)) {
+                create((short) (m.w(obj + 0x1a) + 8), (short) (m.w(obj + 0x1c) + 0x10), h0 + 0x759a, 0);
+                sound(0x18, 1);
+            }
+        }
+        leaveOrShow(obj, -0x40);
+    }
+
+    /** {@code h0_9368} : bombe : tombe en accélérant ; explose au sol (y ≥ $c8). */
+    void bomb(int obj) {
+        move(obj);
+        if (m.w(obj + 0x12) != (short) 0xfffa) m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+        m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        show(obj);
+        if ((short) (m.w(obj + 0x1c) - 0xc8) < 0) return;
+        crash(obj, -8, -8);
+    }
+
+    /** {@code h0_949a}… : image et table de y. */
+    void pathInit2(int obj, int anim, int table) {
+        picture(obj, anim);
+        m.l(obj + 0x42, h0 + table);
+        m.l(obj + 0x3e, h0 + table);
+    }
+
+    /** {@code h0_970e} : gerbe d'eau : vitesse au hasard, son $30 sur la voie libre. */
+    void splashInit(int obj) {
+        m.w(obj + 0x12, random(8) - 4);
+        m.w(obj + 0x14, -(short) (random(0xb) + 0xb));
+        picture(obj, 0x10e0c);
+        m.w(obj + 0x46, 0);
+        sound(0x30, m.w(h0 + 0x5d4c) != 0 ? 0 : 1);
+    }
+
+    /** {@code h0_9774} : gerbe : retombe ; en descente, autre image ; détruite en bas de l'écran. */
+    void splash(int obj) {
+        move2(obj);
+        m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        int a2 = m.l(obj + 0x1e);
+        if (m.w(obj + 0x14) >= 0) m.l(a2 + 0xa, h0 + 0x10e20);
+        show(obj);
+        if ((short) (m.w(obj + 0x1c) - 0xc8) < 0) return;
+        if (m.w(obj + 0x14) < 0) return;
+        crash(obj, 0, 0);
+    }
+
+    /** {@code h0_980e} : sous-marin : trajectoire (+$3e) qui recule peu à peu ; lâche des mines ({@code h0_727c}). */
+    void sub(int obj) {
+        m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+        if ((short) pathXYOnce(obj, (short) (scrollX() + m.w(obj + 0x48)), 0) < 0) { remove(obj); return; }
+        int a2 = m.l(obj + 0x1e);
+        show(obj);
+        m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        if (m.w(obj + 0x14) >= 0) return;
+        if (m.l(a2 + 0x18) != h0 + 0x10e2c) return;
+        m.w(obj + 0x14, 0xa0);
+        create(m.w(obj + 0x1a), (short) (m.w(obj + 0x1c) + 0x18), h0 + 0x727c, 0);
+    }
+
+    /** {@code h0_98d0} : étincelle : monte en ralentissant ; s'éteint en haut ou dans le décor. */
+    void spark(int obj) {
+        m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        m.w(obj + 0x46, ~m.w(obj + 0x46));
+        if (m.w(obj + 0x46) != 0) m.w(obj + 0x14, m.w(obj + 0x14) - 1);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        move(obj);
+        if ((short) (m.w(obj + 0x1c) - 0x10) < 0) { remove(obj); return; }
+        show(obj);
+        if (sceneryUnder(obj)) remove(obj);
+    }
+
+    /** {@code h0_a2fe} : sous-marin qui revient : trajectoire lue à l'envers, tire. */
+    void subBack(int obj) {
+        m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1);
+        m.w(obj + 0x48, m.w(obj + 0x48) + 1);
+        m.l(obj + 0x3e, m.l(obj + 0x3e) - 4);
+        m.l(obj + 0x1a, m.l(m.l(obj + 0x3e)));
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + (short) (scrollX() + m.w(obj + 0x48)));
+        if ((short) ((short) (scrollX() + 0x150) - m.w(obj + 0x1a)) < 0) { remove(obj); return; }
+        int a2 = m.l(obj + 0x1e);
+        show(obj);
+        if (m.l(a2 + 0x18) != h0 + 0x10e40) return;
+        enemyFire(obj, 0, 0x10, 0x20, 2);
+    }
+
+    /** {@code h0_a360} / {@code h0_a36a} : poisson : vitesse et hauteur au hasard. */
+    void fishInit(int obj, int wait) {
+        m.w(obj + 0x46, wait);
+        m.w(obj + 0x12, -(short) (random(6) + 4));
+        m.w(obj + 0x1c, random(0x48) + 0x20);
+        picture(obj, 0x10e54);
+        m.w(obj + 0x48, 0);
+    }
+
+    /** {@code h0_a3b4} : poisson : après +$46 trames, plonge (une trame sur deux) et rebondit à y = $a0. */
+    void fish(int obj) {
+        move(obj);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            m.w(obj + 0x48, ~m.w(obj + 0x48));
+            if (m.w(obj + 0x48) != 0) m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+        }
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + m.w(obj + 0x14));
+        if ((short) (m.w(obj + 0x1c) - 0xa0) >= 0) m.w(obj + 0x14, m.w(obj + 0x14) - 2);
+        leaveOrShow(obj, -0x10);
+    }
+
+    /** {@code h0_a424} : nageur : trajectoire (x relatif à son départ) ; au bout, s'en va ({@code h0_a46c}). */
+    void swimmer(int obj) {
+        if (pathXYOnce(obj, m.w(obj + 0x46), -0xc) != 0) {
+            m.w(obj + 0x12, 0);
+            m.w(h0 + 0xa4aa, ~m.w(h0 + 0xa4aa));
+            m.w(obj + 0x46, m.w(h0 + 0xa4aa));
+            m.l(obj, h0 + 0xa46c);
+        }
+        leaveOrShow(obj, -0x10);
+    }
+
+    /** {@code h0_a46c} : nageur qui s'en va à gauche, en montant ou en descendant (un sur deux). */
+    void swimmerAway(int obj) {
+        m.w(obj + 0x12, m.w(obj + 0x12) - 1);
+        move(obj);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + 1);
+        if (m.w(obj + 0x46) != 0) m.w(obj + 0x1c, m.w(obj + 0x1c) - 2);
+        leaveOrShow(obj, -0x10);
+    }
+
+    /** {@code h0_aa36} : volcan : trajectoire ; crache de la lave ({@code h0_804a}) toutes les 5 trames. */
+    void volcano(int obj) {
+        int d0 = pathXYOnce(obj, (short) (scrollX() + 0x18), 8);
+        if (m.w(h0 + 0x6bd6) != 0 || (short) d0 != 0) m.l(obj, h0 + 0xaa98);
+        show(obj);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) return;
+        m.w(obj + 0x46, 4);
+        create((short) (m.w(obj + 0x1a) + 0xe), (short) (m.w(obj + 0x1c) + 0x28), h0 + 0x804a, 0);
+    }
+
+    /** {@code h0_aac2} : goutte de lave : part vers le haut à gauche. */
+    void lavaInit(int obj) {
+        picture(obj, 0x10a90);
+        short d0 = (short) (random(6) + 2);
+        m.w(obj + 0x14, 0xfffd);
+        m.w(obj + 0x12, -d0);
+        m.w(obj + 0x46, 3);
+        sound(0x1a, 1);
+    }
+
+    /** {@code h0_ab06} : goutte de lave : retombe (vy + 1 toutes les 4 trames) ; s'éteint dans le décor. */
+    void lava(int obj) {
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            m.w(obj + 0x14, m.w(obj + 0x14) + 1);
+            m.w(obj + 0x46, 3);
+        }
+        move2(obj);
+        show(obj);
+        if (pastLeft(obj, -8)) { remove(obj); return; }
+        if (sceneryUnder(obj)) remove(obj);
+    }
+
+    /** {@code h0_b27c} / {@code h0_b2a4} : tourelle : trajectoire, $258 trames de vie. */
+    void turretInit(int obj, int table) {
+        m.l(obj + 0x42, h0 + 0xb4fa);
+        m.l(obj + 0x3e, h0 + table);
+        picture(obj, 0x10fa8);
+        m.w(obj + 0x46, 0x258);
+        m.w(obj + 0x48, 0);
+    }
+
+    /** {@code h0_b2cc} : tourelle : glisse en place (+$12 → 0), puis tire des projectiles visés ({@code h0_81a0}). */
+    void turret(int obj) {
+        pathXY(obj, (short) (m.w(obj + 0x12) + scrollX() + 8), -8);
+        if (m.w(obj + 0x12) >= 0) m.w(obj + 0x12, m.w(obj + 0x12) - 4);
+        if (m.w(obj + 0x12) < 0) {
+            m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+            if (m.w(obj + 0x48) < 0) {
+                m.w(obj + 0x48, random(0x14) + 0x10);
+                create((short) (m.w(obj + 0x1a) + 8), (short) (m.w(obj + 0x1c) + 8), h0 + 0x81a0, 0);
+                picture(obj, 0x10fa8);
+            }
+        }
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) < 0) {
+            m.l(obj, h0 + 0xb374);
+            m.w(obj + 0x12, 0);
+            m.w(obj + 0x14, 0);
+            m.w(obj + 0x46, 0);
+        }
+        int a2 = m.l(obj + 0x1e);
+        show(obj);
+        if (m.w(obj + 0x48) == 8) m.l(a2 + 0x2a, h0 + 0x10f74);
+    }
+
+    /** {@code h0_b3c0} : projectile visé : vitesse = 2 × écart au vaisseau / ($58, $50), au moins (2, 2). */
+    void aimedInit(int obj) {
+        picture(obj, 0x10fd4);
+        int d2 = (m.w(h0 + 0x600) + 0x10) & 0xffff, d3 = (m.w(h0 + 0x604) + 0xa) & 0xffff;
+        int d0 = m.uw(obj + 0x1a), d1 = m.uw(obj + 0x1c);
+        boolean left = false, up = false;
+        if ((short) (d2 - d0) < 0) { int t = d0; d0 = d2; d2 = t; left = true; }
+        if ((short) (d3 - d1) < 0) { int t = d1; d1 = d3; d3 = t; up = true; }
+        d2 = (((d2 - d0) & 0xffff) / 0x58 * 2) & 0xffff;
+        d3 = (((d3 - d1) & 0xffff) / 0x50 * 2) & 0xffff;
+        if (d2 == 0 && d3 == 0) { d2 = 2; d3 = 2; }
+        if (left) d2 = -d2;
+        if (up) d3 = -d3;
+        m.w(obj + 0x12, d2);
+        m.w(obj + 0x14, d3);
+        sound(0x1a, 1);
+    }
+
+    /** {@code h0_b45c} : projectile visé : disparaît hors de l'écran ; détruit par le décor. */
+    void aimed(int obj) {
+        short x = m.w(obj + 0x1a);
+        short d7 = (short) (scrollX() - 0x10);
+        if ((short) (d7 - x) >= 0) { remove(obj); return; }
+        d7 = (short) (d7 + 0x170);
+        if ((short) (d7 - x) < 0) { remove(obj); return; }
+        short y = m.w(obj + 0x1c);
+        if (y < 0 || (short) (y - 0x140) >= 0) { remove(obj); return; }
+        move2(obj);
+        show(obj);
+        int a1 = h1 + 0x2800 + ((m.uw(obj + 0x1a) >>> 4) << 1);
+        a1 += m.uw(h0 + 0xee64 + (short) (2 * m.w(obj + 0x1c))) & ~1;
+        if (m.w(a1 + 0x228) == 0) return;
+        crash(obj, 0, -8);
+    }
+
+    /** {@code h0_b69c} : geyser : attend $32 trames sous l'écran, puis jaillit (voix $2f, fondu des couleurs). */
+    void geyserRise(int obj) {
+        m.w(h0 + 0xa90, m.w(h0 + 0xa90) + 1);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) {
+            m.w(obj + 0x1c, 0x150);
+            show(obj);
+            return;
+        }
+        m.w(obj + 0x46, 0xa);
+        m.l(obj, h0 + 0xb708);
+        m.w(obj + 0x1c, 8);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) - 0x50);
+        show(obj);
+        soundSpeech(0x2f);
+        m.w(h0 + 0x176c8, 2);
+        fadeTo(h2 + 0x27d22, h2 + 0x27ca2, h2 + 0x276aa, 0x20);
+    }
+
+    /** {@code h0_25ce} : son joué comme une voix (voie 2, en flux). */
+    void soundSpeech(int n) {
+        m.w(h0 + 0x24d6, 1);
+        m.b(h0 + 0x25a0, 0xff);
+        play(n, 2);
+    }
+
+    /** {@code h0_25e2} : son ordinaire sans les tests d'entrée ({@code h0_aa0}). */
+    void soundPlain(int n, int voice) {
+        if (voice == 2 && m.l(h0 + 0x37e0) != 0) return;
+        m.w(h0 + 0x25a0, 0);
+        play(n, voice);
+    }
+
+    // la grue ({@code h0_7cba}) et sa chaîne ({@code h0_7d2c}…)
+    //@init 0xa5d4 -> { picture(obj, 0x10eec); m.l(obj + 0x42, h0 + 0xa86e); m.l(obj + 0x3e, h0 + 0xa86e); m.w(obj + 0x12, m.w(obj + 0x1a)); m.w(obj + 0x14, m.w(obj + 0x1c)); m.w(obj + 0x46, 0x32); m.w(obj + 0x48, 0x1c2); }
+    //@objet 0xa60a -> crane(obj);
+    //@init 0xa78c -> { picture(obj, 0x10f00); m.w(obj + 0x46, 0x7d00); }
+    //@objet 0xa7a0 -> chainLink(obj);
+    //@objet 0xa7fa -> { m.w(obj + 0x46, m.w(obj + 0x46) - 1); if (m.w(obj + 0x46) >= 0) { show(obj); return; } m.w(obj + 0x10, -1); flashWithParent(obj); simpleHit(obj, h0 + 0xd4ce); }
+
+    /**
+     * {@code h0_a60a} : la grue suit sa trajectoire ; elle calcule le pas de sa chaîne (du crochet en
+     * ({@code h0_a730}, {@code h0_a732}) à elle, quart de l'écart) et lâche des charges ({@code h0_7f66}).
+     * Sortie à gauche : elle et sa chaîne disparaissent.
+     */
+    void crane(int obj) {
+        m.w(obj + 0x48, m.w(obj + 0x48) - 1);
+        if (m.w(obj + 0x48) < 0) m.w(h0 + 0x1a8, 1);
+        pathXY(obj, m.w(obj + 0x12), m.w(obj + 0x14));
+        if (pastLeft(obj, -0x58)) {
+            remove(obj);
+            for (int i = 0; i < 4; i++) remove(m.l(h0 + 0xa73c + 4 * i));
+            return;
+        }
+        show(obj);
+        int d0 = (m.w(obj + 0x1a) + 0x14) & 0xffff;
+        m.w(h0 + 0xa734, d0);
+        int d1 = (m.w(obj + 0x1c) + 0x54) & 0xffff;
+        m.w(h0 + 0xa738, d1);
+        int d2 = (m.w(h0 + 0xa730) - d0) & 0xffff, d3 = (m.w(h0 + 0xa732) - d1) & 0xffff;
+        boolean neg = (short) d2 < 0;
+        if (neg) d2 = -d2 & 0xffff;
+        d2 = d2 / 4;
+        d3 = d3 / 4;
+        if (neg) d2 = -d2;
+        m.w(h0 + 0xa736, d2);
+        m.w(h0 + 0xa73a, d3);
+        m.w(h0 + 0xa72e, 0x18 - d3);
+        m.w(h0 + 0xa72c, m.uw(obj + 0x1c) / 0xd);
+        m.w(obj + 0x46, m.w(obj + 0x46) - 1);
+        if (m.w(obj + 0x46) >= 0) return;
+        m.w(obj + 0x46, random(0x28) + 0x14);
+        picture(obj, 0x10eec);
+        create((short) (m.w(obj + 0x1a) - 8), (short) (m.w(obj + 0x1c) + 0x27), h0 + 0x7f66, 0);
+    }
+
+    /** {@code h0_a7a0} : maillon n° +$12 (1 à 3) de la chaîne, placé pas à pas du crochet vers la grue. */
+    void chainLink(int obj) {
+        short y = m.w(h0 + 0xa738);
+        m.w(h0 + 0xa738, y + m.w(h0 + 0xa73a));
+        m.w(obj + 0x1c, y);
+        short x = m.w(h0 + 0xa734);
+        m.w(h0 + 0xa734, x + m.w(h0 + 0xa736));
+        m.w(obj + 0x1a, x);
+        int k = m.uw(obj + 0x12);
+        int d0 = k * m.uw(h0 + 0xa72e);
+        if (k == 3) d0 -= m.w(h0 + 0xa72c);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + d0);
+        show(obj);
     }
 }

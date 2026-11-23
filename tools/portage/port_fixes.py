@@ -4,9 +4,21 @@ Usage : port_fixes.py Level2.java — chaque correction doit s'appliquer exactem
   FIXES   : remplacements de texte ;
   METHODS : méthodes remplacées en entier (repérées par leur signature, corps par appariement d'accolades).
 """
-import sys
+import glob, os, re, sys
 
 FIXES = [
+    # h0_25be : au niveau 2, les voix sont les sons $1b à $2d ($2e est un bruitage)
+    ("boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;", "boolean speech = (short) (n - 0x2e) < 0 && n >= 0x1b;"),
+    # h0_5960 : au niveau 2, un tir ennemi qui touche le décor disparaît
+    ("""        m.l(m.l(obj + 0x1e), m.l(obj + 0x1a));
+    }
+
+    /** {@code h0_5a64}""",
+     """        m.l(m.l(obj + 0x1e), m.l(obj + 0x1a));
+        if (sceneryUnder(obj)) removeKeepCount(obj);
+    }
+
+    /** {@code h0_5a64}"""),
     # routines de la boucle principale propres au niveau 2
     ("""                case 0x4f16 -> objectLoop();
 """, """                case 0x4f16 -> objectLoop();
@@ -306,7 +318,11 @@ METHODS = {
         r0 = (short) d0;
         if (d0 - (h0 + 0xc10c) >= 0) {
             if (m.l(m.l(h0 + 0xbf3e)) != h0 + 0xb79c) return;
-            throw new Untranslated("h0_8854");
+            for (int i = 0; i < 30; i += 4) {                             // h0_8854 : h0_86a2 → h0_86c0
+                if (i + 4 <= 30) m.l(h0 + 0x86c0 + i, m.l(h0 + 0x86a2 + i));
+                else m.w(h0 + 0x86c0 + i, m.w(h0 + 0x86a2 + i));
+            }
+            return;
         }
         r0 = m.w(shot + 0x14);
         m.w(obj + 0x10, m.w(obj + 0x10) - r0);
@@ -314,7 +330,22 @@ METHODS = {
         flash(m.l(h0 + 0xbf42));
         flash(m.l(h0 + 0xbf46));
         if (m.w(m.l(h0 + 0xbf3e) + 0x10) >= 0) return;
-        throw new Untranslated("h0_876c");
+        if (m.w(m.l(h0 + 0xbf42) + 0x10) >= 0) return;
+        if (m.w(m.l(h0 + 0xbf46) + 0x10) >= 0) return;
+        remove(m.l(h0 + 0xbf42));                                        // h0_8788 : les trois détruits
+        remove(m.l(h0 + 0xbf46));
+        damage(m.l(h0 + 0xbf3e), h0 + 0xd4ce, 0x10, 0x20, 5, true);
+        m.l(h0 + 0x1ec, 0x64);
+        copperColours(h2 + 0x27d22, h2 + 0x276aa, 0x20);
+        m.w(h0 + 0x176c8, 2);
+        fadeTo(h2 + 0x27d22, h2 + 0x27ca2, h2 + 0x276aa, 0x20);
+        sound(0x13, 0);
+        sound(0x14, 1);
+        m.w(h0 + 0x1fa, 0);
+        m.l(h0 + 0x670, m.l(h0 + 0x670) + 0x1388);
+        r0 = 0x14;
+        r1 = 0x20;
+        r2 = 1;
     }
 
     /**
@@ -502,5 +533,37 @@ for old, new in FIXES:
 for sig, body in METHODS.items():
     a, b = method_span(s, sig)
     s = s[:a] + body.strip('\n').replace('\n', nl) + s[b:]
+# Traductions propres au niveau 2 écrites à la main : tools/portage/niveau2/*.java (membres de la classe,
+# indentés de 4). Une ligne « //@objet 0x8acc -> rampe(obj); » (ou @init, @coup, @apparition, @appel)
+# ajoute ce cas à l'aiguillage correspondant ; le reste du fichier est inséré avant la fin de la classe.
+ANCHORS = {
+    'objet': 'case 0x5918 -> enemyShot(obj);',
+    'init': 'case 0x598c -> aimShot(obj);',
+    'coup': 'case 0x4e68 -> pickUp(obj, shot);',
+    'apparition': 'case 0, 29, 30, 31, 32, 33, 34, 35 -> { }',
+    'appel': 'case 0xcd12 -> endOfLevelGraphics();',
+}
+cases = {k: [] for k in ANCHORS}
+parts = []
+for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'niveau2', '*.java'))):
+    t = open(f, encoding='utf-8').read().replace('\r\n', '\n')
+    for kind, case in re.findall(r'^\s*//@(\w+)\s+(.*?)\s*$', t, re.M):
+        if kind not in cases:
+            sys.exit(f'{f} : aiguillage inconnu @{kind}')
+        cases[kind].append(case)
+    parts.append(t.strip('\n'))
+for kind, anchor in ANCHORS.items():
+    if not cases[kind]:
+        continue
+    i = s.find(anchor)
+    if i < 0 or s.find(anchor, i + 1) >= 0:
+        sys.exit(f'repère à revoir : {anchor}')
+    line = s.rfind('\n', 0, i) + 1
+    indent = s[line:i]
+    s = s[:line] + ''.join(f'{indent}case {c}{nl}' for c in cases[kind]) + s[line:]
+if parts:
+    end = s.rstrip().rfind('}')
+    s = s[:end] + nl + (nl + nl).join(parts).replace('\n', nl) + nl + s[end:]
 open(p, 'w', encoding='utf-8', newline='').write(s)
-print(len(FIXES), 'corrections,', len(METHODS), 'méthodes remplacées')
+print(len(FIXES), 'corrections,', len(METHODS), 'méthodes remplacées,', len(parts), 'fichiers du niveau 2,',
+      sum(map(len, cases.values())), 'cas')

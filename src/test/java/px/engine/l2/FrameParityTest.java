@@ -54,15 +54,17 @@ class FrameParityTest {
         g.setInvincible(true);
         Probe o = new Probe(g);
         Level2[] l2 = new Level2[1];
+        int[] a5 = new int[1];                                            // a5 à l'entrée (codes d'apparition)
         java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();
         List<RoutineOracle.Site> sites = new ArrayList<>();
         for (int[] s : SITES) {
             int call = o.at(s[0], s[1]);
             sites.add(new RoutineOracle.Site("", call, o.at(s[0], s[2]),
-                    () -> px.engine.l1.FrameParityTest.target(g, call), () -> g.cpu.d[1],
+                    () -> px.engine.l1.FrameParityTest.target(g, call), () -> { a5[0] = g.cpu.a[5]; return g.cpu.d[1]; },
                     (mem, target, arg) -> {
                         if (l2[0] == null) l2[0] = new Level2(mem, g.base);
                         l2[0].entryD1 = arg;
+                        l2[0].entryA5 = a5[0];
                         boolean ok = l2[0].system(target);
                         if (!ok) reasons.merge(l2[0].untranslated, 1, Integer::sum);
                         return ok;

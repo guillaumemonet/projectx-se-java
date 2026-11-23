@@ -47,6 +47,7 @@ unmapped = collections.Counter()
 MANUAL = {
     (0, 0x3802): 0x3856,        # message vocal « bouclier » (h0_4770 / h0_48cc)
     (0, 0x137b2): 0x154d0,      # image du tir h0_e3c6 (tables d'animation décalées autrement)
+    (0, 0x5d30): 0x5ff2,        # init d'un éclat (h0_5d30 / h0_5ff2 : explosion, $46 = $10)
 }
 
 
