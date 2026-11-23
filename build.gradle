@@ -72,8 +72,8 @@ tasks.named('run') {
     for (k in ['px.stage', 'px.craft', 'px.players']) if (project.hasProperty(k)) systemProperty k, project.property(k)
     // -Ppx.plasma : PLASMA au maximum du vaisseau, arme active
     if (project.hasProperty('px.plasma')) systemProperty 'px.plasma', 'true'
-    // -Ppx.java : niveau 1 joué par le moteur Java (réécriture en cours)
-    if (project.hasProperty('px.java')) systemProperty 'px.java', 'true'
+    // niveaux 1 à 5 joués par le moteur Java ; -Ppx.java=false : le 68000 émulé
+    if (project.hasProperty('px.java')) systemProperty 'px.java', project.property('px.java').toString()
     // -Ppx.java2d : ancienne fenêtre Java2D (sans OpenGL) ; -Ppx.sync=50 : 50 Hz stricts, sans calage sur l'écran
     if (project.hasProperty('px.java2d')) systemProperty 'px.java2d', 'true'
     if (project.hasProperty('px.sync')) systemProperty 'px.sync', project.property('px.sync')

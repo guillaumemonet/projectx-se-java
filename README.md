@@ -104,7 +104,7 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
 ./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
 ./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
-./gradlew run -Ppx.java            # niveau 1 joué par le moteur Java réécrit (sans 68000, du démarrage à la sortie)
+./gradlew run -Ppx.java=false      # niveaux joués par le 68000 émulé (par défaut : moteur Java réécrit)
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
@@ -352,7 +352,21 @@ près, et ses variables sont déplacées par blocs. `tools/portage/regen.sh` eng
 `px.engine.l2.FrameParityTest` compare chaque routine au 68000 sur tout le niveau, avec ou sans morts
 (`-Dpx.mortel=true`) ; `px.engine.l2.RunnerTest` joue le niveau entier en Java à côté du 68000 (vaisseau
 invincible) : identique du démarrage à la sortie, 100 % des trames en Java. En jeu :
-`gradle run -Ppx.java -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits).
+`gradle run -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits).
+
+### Niveaux 3, 4 et 5
+
+Même méthode, chaque niveau engendré depuis le précédent (`regen3.sh`, `regen4.sh`, `regen5.sh`), avec
+ses différences dans `port_fixes_l3.py`… et ses ennemis dans `tools/portage/niveau3/`… :
+
+- niveau 3 : tremblement de l'écran, machine et ses maillons, missiles qui tombent, boss ;
+- niveau 4 : l'eau (ligne de surface, vague, gerbe, montée, filtre audio et vitesse réduite sous
+  l'eau, couleurs sous l'eau), missiles à tête chercheuse, boss à prendre entre ses bras ;
+- niveau 5 : objets rattachés, bandes de la liste Copper, lasers latéraux propres au niveau, boss.
+
+Pour chacun, `FrameParityTest` (routine par routine) et `RunnerTest` (niveau entier, état comparé à
+chaque attente de VBL, sortie comprise) passent pour les trois vaisseaux : les cinq niveaux sont joués
+par le moteur Java, sans 68000, du démarrage à la sortie.
 
 Limite connue : après une mort, la reprise dure en Java un nombre fixe de trames ; sur le 68000 elle
 finit plus ou moins tôt dans la trame selon la charge des interruptions, et le défilement peut repartir
