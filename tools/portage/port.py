@@ -63,6 +63,7 @@ MANUALS = {(0, 1): {
 },
     (1, 3): {
         (0, 0x92): 0x8c,            # rts commun (h0_92 / h0_8c)
+        (0, 0x5780): 0x5936,        # début de la table des vagues (h0_57c2 / h0_5978)
     },
 }
 MANUAL = MANUALS.get((A, B), {})
