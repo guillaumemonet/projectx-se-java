@@ -646,7 +646,7 @@ public final class Level2 {
         int a6 = h0 + BOXES;
         for (int i = 0; i < 16; i++) {
             int obj = m.l(h0 + SLOTS + 4 * i);
-            if (obj == 0 || m.w(obj + 0x4e) < 0) continue;
+            if (obj == 0 || m.w(obj + 0x4e) < 0 || m.l(m.l(obj + 0x1e) + 0x12) < 0) continue;
             int a2 = m.l(obj + 0xc);
             do {
                 short x1 = (short) (m.w(obj + 0x1a) + m.w(a2 + 4));
@@ -803,20 +803,125 @@ public final class Level2 {
         if (TRACE) System.out.printf("[coup] h0_%x objet h0_%x tir %x a0 %x%n", routine - h0, obj - h0, shot, a0);
         switch (routine - h0) {
             case 0x92 -> { }
-            case 0x86f2, 0x8872 -> { flash(obj); int p = m.l(obj + 0x50); if (p != 0) m.w(m.l(p + 0x1e) + 4, -1); simpleHit(obj, shot); }
-            case -0x7fa0 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4f7e, h0 + 0x667c); r0 = (short) (h0 + 0x667c); } }
-            case -0x7fd2 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4f7e, h0 + 0x6a6a); r0 = (short) (h0 + 0x6a6a); } }
-            case -0x8004 -> { flash(obj); simpleHit(obj, shot); }
-            case -0x801a -> { r0 = 0x10; r2 = 0; sound(0x10, 0); }
-            case -0x802c -> gunshipHit(obj, shot);
-            case -0x827c -> { flash(obj); debrisHit(obj, shot, 0x10, 4); }
-            case -0x8296 -> { flash(obj); debrisHit(obj, shot, 0, 3); }
-            case -0x82b0 -> { flash(obj); debrisHit(obj, shot, 6, 2); }
-            case -0x82ca -> { flash(obj); debrisHit(obj, shot, 8, 1); }
-            case -0x82e4 -> bossHit(shot);
+            case 0x86f2 -> { flashWithParent(obj); simpleHit(obj, shot); }
+            case 0x871c -> triadHit(obj, shot);
+            case 0x8872 -> {
+                flashWithParent(obj);
+                if (debrisHitAt(obj, shot, 0, 0, 3) == 0) return;
+                m.w(h0 + 0xa72a, 0);                                     // h0_88a4
+                m.w(h0 + 0x1a8, 1);
+                for (int i = 0; i < 4; i++) {
+                    int o = m.l(h0 + 0xa73c + 4 * i);
+                    m.w(o + 0x46, 2 * i);
+                    m.l(o, h0 + 0xa7fa);
+                }
+                r0 = 0;
+                r1 = 8;
+            }
+            case 0x88da -> { flash(obj); stairDebrisHit(obj, shot, 8, 0, 2, 3); }
+            case 0x88fa -> { flash(obj); debrisHitAt(obj, shot, 0x10, 0x10, 2); }
+            case 0x8914 -> {
+                flash(obj);
+                if (simpleHit(obj, shot) == 0) return;
+                for (int i = 0; i < 16; i++) {                            // h0_8932 : les autres du même type
+                    int o = m.l(h0 + SLOTS + 4 * i);
+                    if (o == 0 || m.l(o + 8) != h0 + 0x8914) continue;
+                    r3 = (short) (m.w(shot + 0x14) - 1);
+                    m.w(o + 0x10, r3);
+                    simpleHit(o, shot);
+                }
+            }
+            case 0x8978 -> { flash(obj); debrisHitAt(obj, shot, 0, 0, 3); }
             case 0x4e68 -> pickUp(obj, shot);
             default -> throw new Untranslated(String.format("coup h0_%x", routine - h0));
         }
+    }
+
+    /** L'objet et son parent (+$50) clignotent. */
+    void flashWithParent(int obj) {
+        flash(obj);
+        int p = m.l(obj + 0x50);
+        if (p != 0) m.w(m.l(p + 0x1e) + 4, -1);
+    }
+
+    /** {@code h0_5d4e} avec d0 = dx. */
+    int debrisHitAt(int obj, int shot, int dx, int dy, int pieces) {
+        r0 = (short) dx;
+        r1 = (short) dy;
+        r2 = (short) pieces;
+        return damage(obj, shot, dx, dy, pieces, true);
+    }
+
+    /**
+     * {@code h0_871c} : ensemble de trois objets ({@code h0_bf3e}, {@code h0_bf42}, {@code h0_bf46}) ; tant que
+     * {@code h0_bf36} n'a pas atteint {@code h0_c10c}, la vie du touché baisse et les trois clignotent.
+     */
+    void triadHit(int obj, int shot) {
+        int d0 = m.l(h0 + 0xbf36);
+        r0 = (short) d0;
+        if (d0 - (h0 + 0xc10c) >= 0) {
+            if (m.l(m.l(h0 + 0xbf3e)) != h0 + 0xb79c) return;
+            throw new Untranslated("h0_8854");
+        }
+        r0 = m.w(shot + 0x14);
+        m.w(obj + 0x10, m.w(obj + 0x10) - r0);
+        flash(m.l(h0 + 0xbf3e));
+        flash(m.l(h0 + 0xbf42));
+        flash(m.l(h0 + 0xbf46));
+        if (m.w(m.l(h0 + 0xbf3e) + 0x10) >= 0) return;
+        throw new Untranslated("h0_876c");
+    }
+
+    /**
+     * {@code h0_5da8} : comme {@code h0_5d4e}, mais détruit, les éclats n'ont pas de vitesse et partent en
+     * escalier (x + $22 et y + 0, step, 3·step… chacun).
+     */
+    int stairDebrisHit(int obj, int shot, int dx, int dy, int pieces, int step) {
+        r0 = (short) dx;
+        r1 = (short) dy;
+        r2 = (short) pieces;
+        r3 = (short) step;
+        if (m.w(obj + 0x4e) != 0) return r0;
+        r3 = (short) shotDamage(shot);
+        m.w(obj + 0x10, m.w(obj + 0x10) - r3);
+        if (m.w(obj + 0x10) >= 0) {
+            int voice = m.w(h0 + 0x5d4c) != 0 ? 0 : 1;
+            sound(m.w(obj + 0x18), voice);
+            r2 = (short) voice;
+            r0 = 0;
+            return 0;
+        }
+        sound(0x14, 1);
+        r3 = (short) step;
+        m.w(obj + 0x4e, -1);
+        m.l(obj + 0x4a, 0);
+        m.w(obj + 0x14, 0);
+        m.w(obj + 0x1a, m.w(obj + 0x1a) + dx);
+        m.w(obj + 0x1c, m.w(obj + 0x1c) + dy);
+        m.w(obj + 0x46, 0x10);
+        m.l(obj, h0 + 0x5e68);
+        picture(obj, 0x16734);
+        m.w(h0 + 0x6006, 0xfff8);
+        m.w(h0 + 0x6006, 0);                                             // h0_5f6a : bne vers l'instruction suivante
+        short x = m.w(obj + 0x1a), y = m.w(obj + 0x1c);
+        short d7 = 0;
+        m.custom(0x9a, 0x4000);
+        for (int i = (short) pieces; ; ) {
+            x += 0x22;
+            y += d7;
+            short saved = m.w(h0 + MAX_OBJECTS);
+            m.w(h0 + MAX_OBJECTS, 0x10);                                      // h0_4fa6
+            int piece = create(x, y, h0 + 0x600a, 0);
+            m.w(h0 + MAX_OBJECTS, saved);
+            if (piece >= 0) m.w(piece + 0x14, 0);
+            d7 += step;
+            i = (short) (i - 1);
+            if (i == 0) break;
+        }
+        m.custom(0x9a, 0xc000);
+        m.l(h0 + 0x670, m.l(h0 + 0x670) + 0x190);
+        r0 = (short) 0xffff;
+        return 0xffff;
     }
 
     /** {@code h0_5cd4} appelé avec d0 = d1 = 0. */
@@ -4314,7 +4419,7 @@ public final class Level2 {
 
     /** {@code h0_4cbe} : l'objet devient une capsule de bonus (3 au plus à la fois, {@code h0_4e94}). */
     void dropPod(int obj) {
-        if ((short) (m.w(h0 + 0x4e94) - 3) >= 0) { remove(obj); return; }
+        if ((short) (m.w(h0 + 0x4e94) - 1) >= 0) { remove(obj); return; }
         m.l(obj + 0x3e, h0 + 0x4e36);
         m.l(obj + 0x42, h0 + 0x4e36);
         m.w(obj + 0x46, m.w(obj + 0x1c));
@@ -4681,6 +4786,8 @@ public final class Level2 {
     void sound(int n, int voice) {
         n = (short) n;
         voice = (short) voice;
+        if (m.w(h0 + 0xf0) != 2) return;
+        if (voice == 0 && m.w(h0 + 0xa90) != 0) voice = 1;
         if (m.w(h0 + 0x192) == 0) return;
         if (m.w(h0 + 0x24d6) != 0 && voice == 2) return;
         boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;
