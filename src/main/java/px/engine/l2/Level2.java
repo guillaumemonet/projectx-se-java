@@ -936,6 +936,7 @@ public final class Level2 extends px.engine.LevelCode {
     void hit(int routine, int obj, int shot, int a0) {
         if (TRACE) System.out.printf("[coup] h0_%x objet h0_%x tir %x a0 %x%n", routine - h0, obj - h0, shot, a0);
         switch (routine - h0) {
+            case 0x17a2 -> { }                                                   // morceau du vaisseau : rts
             case 0x92 -> { }
             case 0x86f2 -> { flashWithParent(obj); simpleHit(obj, shot); }
             case 0x871c -> triadHit(obj, shot);
@@ -966,7 +967,6 @@ public final class Level2 extends px.engine.LevelCode {
                 }
             }
             case 0x8978 -> { flash(obj); debrisHitAt(obj, shot, 0, 0, 3); }
-            case 0x17a2 -> { }                                                   // morceau du vaisseau : rts
             case 0x4e68 -> pickUp(obj, shot);
             default -> throw new Untranslated(String.format("coup h0_%x", routine - h0));
         }
@@ -2215,9 +2215,9 @@ public final class Level2 extends px.engine.LevelCode {
         if (m.w(h0 + 0xe3ea) != 0) a4 += 0x3c;
         short d3 = m.w(h0 + 0xe3e2), d4 = m.w(h0 + 0xe3e4);
         int n = (short) m.l(h0 + 0xe3e6);
-        int seg = n == 6 ? 0xd88e : n == 5 ? 0xd8ce : n == 4 ? 0xd90e : n == 3 ? 0xd94e : n == 2 ? 0xd98e : 0;
+        int seg = n == 6 ? h0 + 0xd88e : n == 5 ? h0 + 0xd8ce : n == 4 ? h0 + 0xd90e : n == 3 ? h0 + 0xd94e : n == 2 ? h0 + 0xd98e : 0;
         if (seg == 0) return;
-        int a1 = h0 + seg, a2 = m.l(a1 + 8);
+        int a1 = seg, a2 = m.l(a1 + 8);
         m.w(a1, d3);
         m.w(a1 + 4, d4);
         m.w(a2, d3);
@@ -2453,7 +2453,7 @@ public final class Level2 extends px.engine.LevelCode {
                 m.l(h0 + 0x10274, h0 + 0x152b8);
                 m.l(h0 + 0xf7e6, h0 + 0x1024a);
                 m.w(p + 0x18, 0);
-                cap = 0x800; d7 = upgradeEnd(p, a6, d5, d6, d7, cap, 0x38);
+                d7 = upgradeEnd(p, a6, d5, d6, d7, 0x800, 0x38);
             }
             case 2 -> {
                 if (m.w(h0 + 0x802) == m.w(p + 0x3c)) return;
@@ -2587,15 +2587,15 @@ public final class Level2 extends px.engine.LevelCode {
         for (int a : new int[]{0xd662, 0xd6a2, 0xd6e2, 0xd722, 0xd762, 0xd7a2}) m.w(h0 + a, d1);
         int field, table;
         switch (m.w(p + 0x5c)) {
-            case 1 -> { field = 0x3c; table = 0x3f06; }
-            case 2 -> { field = 0x4c; table = 0x3f22; }
-            case 3 -> { field = 0x50; table = 0x3f3e; }
-            case 4 -> { field = 0x52; table = 0x3f5a; }
+            case 1 -> { field = 0x3c; table = h0 + 0x3f06; }
+            case 2 -> { field = 0x4c; table = h0 + 0x3f22; }
+            case 3 -> { field = 0x50; table = h0 + 0x3f3e; }
+            case 4 -> { field = 0x52; table = h0 + 0x3f5a; }
             default -> { return; }
         }
         int idx = (short) (2 * (short) (m.w(p + field) - 1));
-        d1 = m.w(h0 + table + idx);
-        int d2 = m.w(h0 + table + 0xe + idx);
+        d1 = m.w(table + idx);
+        int d2 = m.w(table + 0xe + idx);
         m.w(h0 + 0x4608, d2);
         for (int a : new int[]{0xd4e2, 0xd522, 0xd562, 0xd5a2, 0xd7e2, 0xd822}) m.w(h0 + a, d1);
     }
@@ -2607,15 +2607,15 @@ public final class Level2 extends px.engine.LevelCode {
     private void shotImages(int p) {
         int field, table;
         switch (m.w(p + 0x5c)) {
-            case 1 -> { field = 0x3c; table = 0x4008; }
-            case 2 -> { field = 0x4c; table = 0x4068; }
-            case 3 -> { field = 0x50; table = 0x40d8; }
-            case 4 -> { field = 0x52; table = 0x4108; }
+            case 1 -> { field = 0x3c; table = h0 + 0x4008; }
+            case 2 -> { field = 0x4c; table = h0 + 0x4068; }
+            case 3 -> { field = 0x50; table = h0 + 0x40d8; }
+            case 4 -> { field = 0x52; table = h0 + 0x4108; }
             default -> { return; }
         }
         int d0 = (m.uw(p + field) - 1) & 0xffff;
         d0 <<= 4;
-        int a = h0 + table + (short) d0;
+        int a = table + (short) d0;
         m.l(h0 + 0xe29a, m.l(a));
         m.l(h0 + 0xe128, m.l(a + 4));
         int w = m.w(a + 10);
@@ -4174,6 +4174,45 @@ public final class Level2 extends px.engine.LevelCode {
     /** Routine d'initialisation d'une définition (a5 = objet, a0 = définition, d0 = x demandé). */
     void init(int routine, int obj, int def, int x) {
         switch (routine - h0) {
+            case 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
+            case 0xb902 -> picture(obj, 0x11088);
+            case 0xbdce -> bossDebrisInit(obj, 0x14, 0xa);
+            case 0xbe00 -> bossDebrisInit(obj, 0xc, 6);
+            case 0xbe9e -> picture(obj, 0x1118c);
+            case 0x8a72 -> rampInit(obj);
+            case 0x8b4e -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8bc2); m.w(obj + 0x46, m.w(obj + 0x1c) - 0x40); }
+            case 0x8bf4 -> { picture(obj, 0x10b18); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8c9a); m.w(obj + 0x46, 0); m.w(obj + 0x48, 0); }
+            case 0x8cbc -> { picture(obj, 0x10bf4); m.w(obj + 0x46, 0x96); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8de2); m.w(obj + 0x48, random(0x19)); }
+            case 0x8d98 -> { picture(obj, 0x10c00); sound(0x17, 1); }
+            case 0x8e04 -> { picture(obj, 0x10ce4); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); m.w(obj + 0x48, 0x24); m.w(h0 + 0x8fd8, m.w(obj + 0x1c)); }
+            case 0x8e30 -> snakeHeadInit(obj);
+            case 0x8e72 -> snakeRingInit(obj);
+            case 0x8fda -> { picture(obj, 0x10c9c); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); }
+            case 0x91fe -> { picture(obj, 0x10c00); sound(0x17, 1); }
+            case 0x9276 -> bomberInit(obj);
+            case 0x935a -> picture(obj, 0x10d04);
+            case 0x949a -> pathInit2(obj, 0x10d10, 0x9594);
+            case 0x94b8 -> pathInit2(obj, 0x10d64, 0x959e);
+            case 0x94d6 -> pathInit2(obj, 0x10db8, 0x95a8);
+            case 0x94f4 -> pathInit2(obj, 0x10d10, 0x9654);
+            case 0x9512 -> pathInit2(obj, 0x10d64, 0x965e);
+            case 0x9530 -> pathInit2(obj, 0x10db8, 0x9668);
+            case 0x970e -> splashInit(obj);
+            case 0x97ce -> { picture(obj, 0x10e2c); m.l(obj + 0x42, h0 + 0x992c); m.l(obj + 0x3e, h0 + 0x992c); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0x18); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+            case 0x987c, 0x9890, 0x98a4 -> { picture(obj, 0x10a90); m.w(obj + 0x46, 0); m.w(obj + 0x14, -(short) (random(8) + 4)); }
+            case 0xa2bc -> { picture(obj, 0x10e40); m.l(obj + 0x42, h0 + 0xa2b4); m.l(obj + 0x3e, h0 + 0xa2b4); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0xffa0); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
+            case 0xa360 -> fishInit(obj, 0x1c);
+            case 0xa36a -> fishInit(obj, 8);
+            case 0xa400 -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0xa4ac); m.l(obj + 0x3e, h0 + 0xa4ac); m.w(obj + 0x46, m.w(obj + 0x1a)); }
+            case 0xa824 -> { picture(obj, 0x10f54); sound(0x17, 1); }
+            case 0xaa12 -> { picture(obj, 0x10f60); m.l(obj + 0x42, h0 + 0xab6c); m.l(obj + 0x3e, h0 + 0xab6c); m.w(obj + 0x46, 4); }
+            case 0xaac2 -> lavaInit(obj);
+            case 0xb27c -> turretInit(obj, 0xb4fa);
+            case 0xb2a4 -> turretInit(obj, 0xb5b2);
+            case 0xb3c0 -> aimedInit(obj);
+            case 0xb66e -> { m.w(obj + 0x46, 0x32); picture(obj, 0x11018); sound(0x2e, 0); m.w(h0 + 0xa90, 1); }
+            case 0xa5d4 -> { picture(obj, 0x10eec); m.l(obj + 0x42, h0 + 0xa86e); m.l(obj + 0x3e, h0 + 0xa86e); m.w(obj + 0x12, m.w(obj + 0x1a)); m.w(obj + 0x14, m.w(obj + 0x1c)); m.w(obj + 0x46, 0x32); m.w(obj + 0x48, 0x1c2); }
+            case 0xa78c -> { picture(obj, 0x10f00); m.w(obj + 0x46, 0x7d00); }
             case -0x8542 -> picture(obj, 0x10d04);
             case -0x8550 -> { maybeCarrier(obj); picture(obj, unmapped(0, 0xf0ba)); randomHeight(obj); }
             case -0x8566 -> { maybeCarrier(obj); picture(obj, 0x10ac8); randomHeight(obj); }
@@ -4221,45 +4260,6 @@ public final class Level2 extends px.engine.LevelCode {
                 picture(obj, unmapped(0, 0xf17a));
                 m.w(obj + 0x46, 0);
             }
-            case 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
-            case 0xb902 -> picture(obj, 0x11088);
-            case 0xbdce -> bossDebrisInit(obj, 0x14, 0xa);
-            case 0xbe00 -> bossDebrisInit(obj, 0xc, 6);
-            case 0xbe9e -> picture(obj, 0x1118c);
-            case 0x8a72 -> rampInit(obj);
-            case 0x8b4e -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8bc2); m.w(obj + 0x46, m.w(obj + 0x1c) - 0x40); }
-            case 0x8bf4 -> { picture(obj, 0x10b18); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8c9a); m.w(obj + 0x46, 0); m.w(obj + 0x48, 0); }
-            case 0x8cbc -> { picture(obj, 0x10bf4); m.w(obj + 0x46, 0x96); m.l(obj + 0x42, h0 + 0x8bc2); m.l(obj + 0x3e, h0 + 0x8de2); m.w(obj + 0x48, random(0x19)); }
-            case 0x8d98 -> { picture(obj, 0x10c00); sound(0x17, 1); }
-            case 0x8e04 -> { picture(obj, 0x10ce4); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); m.w(obj + 0x48, 0x24); m.w(h0 + 0x8fd8, m.w(obj + 0x1c)); }
-            case 0x8e30 -> snakeHeadInit(obj);
-            case 0x8e72 -> snakeRingInit(obj);
-            case 0x8fda -> { picture(obj, 0x10c9c); m.l(obj + 0x42, h0 + 0x9248); m.l(obj + 0x3e, h0 + 0x9248); }
-            case 0x91fe -> { picture(obj, 0x10c00); sound(0x17, 1); }
-            case 0x9276 -> bomberInit(obj);
-            case 0x935a -> picture(obj, 0x10d04);
-            case 0x949a -> pathInit2(obj, 0x10d10, 0x9594);
-            case 0x94b8 -> pathInit2(obj, 0x10d64, 0x959e);
-            case 0x94d6 -> pathInit2(obj, 0x10db8, 0x95a8);
-            case 0x94f4 -> pathInit2(obj, 0x10d10, 0x9654);
-            case 0x9512 -> pathInit2(obj, 0x10d64, 0x965e);
-            case 0x9530 -> pathInit2(obj, 0x10db8, 0x9668);
-            case 0x970e -> splashInit(obj);
-            case 0x97ce -> { picture(obj, 0x10e2c); m.l(obj + 0x42, h0 + 0x992c); m.l(obj + 0x3e, h0 + 0x992c); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0x18); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
-            case 0x987c, 0x9890, 0x98a4 -> { picture(obj, 0x10a90); m.w(obj + 0x46, 0); m.w(obj + 0x14, -(short) (random(8) + 4)); }
-            case 0xa2bc -> { picture(obj, 0x10e40); m.l(obj + 0x42, h0 + 0xa2b4); m.l(obj + 0x3e, h0 + 0xa2b4); m.w(obj + 0x46, 0x1f4); m.w(obj + 0x48, 0xffa0); m.w(obj + 0x14, 0xa0); sound(0x31, 0); }
-            case 0xa360 -> fishInit(obj, 0x1c);
-            case 0xa36a -> fishInit(obj, 8);
-            case 0xa400 -> { picture(obj, 0x10ad4); m.l(obj + 0x42, h0 + 0xa4ac); m.l(obj + 0x3e, h0 + 0xa4ac); m.w(obj + 0x46, m.w(obj + 0x1a)); }
-            case 0xa824 -> { picture(obj, 0x10f54); sound(0x17, 1); }
-            case 0xaa12 -> { picture(obj, 0x10f60); m.l(obj + 0x42, h0 + 0xab6c); m.l(obj + 0x3e, h0 + 0xab6c); m.w(obj + 0x46, 4); }
-            case 0xaac2 -> lavaInit(obj);
-            case 0xb27c -> turretInit(obj, 0xb4fa);
-            case 0xb2a4 -> turretInit(obj, 0xb5b2);
-            case 0xb3c0 -> aimedInit(obj);
-            case 0xb66e -> { m.w(obj + 0x46, 0x32); picture(obj, 0x11018); sound(0x2e, 0); m.w(h0 + 0xa90, 1); }
-            case 0xa5d4 -> { picture(obj, 0x10eec); m.l(obj + 0x42, h0 + 0xa86e); m.l(obj + 0x3e, h0 + 0xa86e); m.w(obj + 0x12, m.w(obj + 0x1a)); m.w(obj + 0x14, m.w(obj + 0x1c)); m.w(obj + 0x46, 0x32); m.w(obj + 0x48, 0x1c2); }
-            case 0xa78c -> { picture(obj, 0x10f00); m.w(obj + 0x46, 0x7d00); }
             case 0x598c -> aimShot(obj);
             case -0xa05c -> carrierPodInit(obj, def);
             case -0xa67a -> bossShotInit(obj);

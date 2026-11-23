@@ -124,7 +124,7 @@ FIXES = [
      "if (obj == 0 || m.w(obj + 0x4e) < 0 || m.l(m.l(obj + 0x1e) + 0x12) < 0) continue;"),
     # h0_389e : plafonds des améliorations (h0_800…) et numéros des annonces vocales du niveau 2
     ("d7 = m.uw(h0 + 0x800); d6 = 0x1c; d5 = 0x20;", "d7 = m.uw(h0 + 0x800); d6 = 0x1b; d5 = 0x20;"),
-    ("cap = 0x8f4; d7 = upgradeEnd(", "cap = 0x800; d7 = upgradeEnd("),
+    ("cap = 0x8f4; d7 = upgradeEnd(p, a6, d5, d6, d7, cap, 0x38);", "d7 = upgradeEnd(p, a6, d5, d6, d7, 0x800, 0x38);"),
     ("d7 = m.uw(h0 + 0x802); d6 = 0x2c; d5 = 0x20;", "d7 = m.uw(h0 + 0x802); d6 = 0x27; d5 = 0x20;"),
     ("upgradeEnd(p, h0 + 0x640, 0x20, 0x2b,", "upgradeEnd(p, h0 + 0x640, 0x20, 0x29,"),
     ("upgradeEnd(p, h0 + 0x644, 0x30, 0x2d,", "upgradeEnd(p, h0 + 0x644, 0x30, 0x28,"),
@@ -187,7 +187,8 @@ FIXES = [
                 if (fx == 8) m.b(a[1] + 0xc, arg);"""),
     # adresses dans une suite de conditions (non reconnue par port.py)
     ("int seg = n == 6 ? 0xbf88 : n == 5 ? 0xbfc8 : n == 4 ? 0xc008 : n == 3 ? 0xc048 : n == 2 ? 0xc088 : 0;",
-     "int seg = n == 6 ? 0xd88e : n == 5 ? 0xd8ce : n == 4 ? 0xd90e : n == 3 ? 0xd94e : n == 2 ? 0xd98e : 0;"),
+     "int seg = n == 6 ? h0 + 0xd88e : n == 5 ? h0 + 0xd8ce : n == 4 ? h0 + 0xd90e : n == 3 ? h0 + 0xd94e : n == 2 ? h0 + 0xd98e : 0;"),
+    ("        int a1 = h0 + seg, a2 = m.l(a1 + 8);", "        int a1 = seg, a2 = m.l(a1 + 8);"),
     # h0_ce3e : le niveau 2 recopie $120 octets (niveau 1 : $118)
     ("partie de liste Copper choisie par {@code h0_1c4}, recopiée ($118 octets).",
      "partie de liste Copper choisie par {@code h0_1c4}, recopiée ($120 octets)."),

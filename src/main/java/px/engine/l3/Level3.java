@@ -2215,9 +2215,9 @@ public final class Level3 extends px.engine.LevelCode {
         if (m.w(h0 + 0xc58e) != 0) a4 += 0x3c;
         short d3 = m.w(h0 + 0xc586), d4 = m.w(h0 + 0xc588);
         int n = (short) m.l(h0 + 0xc58a);
-        int seg = n == 6 ? 0xd88e : n == 5 ? 0xd8ce : n == 4 ? 0xd90e : n == 3 ? 0xd94e : n == 2 ? 0xd98e : 0;
+        int seg = n == 6 ? h0 + 0xba32 : n == 5 ? h0 + 0xba72 : n == 4 ? h0 + 0xbab2 : n == 3 ? h0 + 0xbaf2 : n == 2 ? h0 + 0xbb32 : 0;
         if (seg == 0) return;
-        int a1 = h0 + seg, a2 = m.l(a1 + 8);
+        int a1 = seg, a2 = m.l(a1 + 8);
         m.w(a1, d3);
         m.w(a1 + 4, d4);
         m.w(a2, d3);
@@ -2284,13 +2284,16 @@ public final class Level3 extends px.engine.LevelCode {
         m.l(a1 + 0x20, 0);
     }
 
-    /** {@code h0_c7de} : virage vers la cible tous les 3 pas (±2, vitesse bornée à ±8), image selon la direction. */
+    /**
+     * {@code h0_c7de} : tous les 3 pas, vx ±2 vers la cible et vy +2 si elle est plus bas (bornées à ±8) ;
+     * puis vy + 1 (gravité), y avance de l'ancien vy, x ne bouge pas ; image fixe ({@code h0_c8ae} + $20).
+     */
     private void steerMissile(int a1, int target) {
         m.w(a1 + 0x20, m.w(a1 + 0x20) + 1);
         if ((short) (m.w(a1 + 0x20) - 3) >= 0) {
             m.w(a1 + 0x20, 0);
             m.w(a1 + 0xc, m.w(a1 + 0xc) + ((short) (m.w(a1) - m.w(target + 0x1a)) < 0 ? 2 : -2));
-            m.w(a1 + 0x10, m.w(a1 + 0x10) + ((short) (m.w(a1 + 4) - m.w(target + 0x1c)) < 0 ? 2 : -2));
+            if ((short) (m.w(a1 + 4) - m.w(target + 0x1c)) < 0) m.w(a1 + 0x10, m.w(a1 + 0x10) + 2);
         }
         short d0 = m.w(a1 + 0xc), d1 = m.w(a1 + 0x10);
         if ((short) (d0 - 8) >= 0) d0 = 8;
@@ -2299,12 +2302,10 @@ public final class Level3 extends px.engine.LevelCode {
         if ((short) (d1 - 8) >= 0) d1 = 8;
         if ((short) (d1 + 8) < 0) d1 = -8;
         m.w(a1 + 0x10, d1);
-        m.w(a1, m.w(a1) + d0);
+        m.w(a1 + 0x10, m.w(a1 + 0x10) + 1);
         m.w(a1 + 4, m.w(a1 + 4) + d1);
         shotSprite(a1);
-        int dir = direction(m.uw(a1), m.uw(a1 + 4), m.uw(target + 0x1a), m.uw(target + 0x1c));
-        dir = (short) dir;
-        m.l(m.l(a1 + 8) + 0x2a, m.l(h0 + 0xc8ae + (short) (dir * 4)));
+        m.l(m.l(a1 + 8) + 0x2a, m.l(h0 + 0xc8ae + 0x20));
     }
 
     /**
@@ -2453,7 +2454,7 @@ public final class Level3 extends px.engine.LevelCode {
                 m.l(h0 + 0xe43e, h0 + 0x138ba);
                 m.l(h0 + 0xd9b0, h0 + 0xe414);
                 m.w(p + 0x18, 0);
-                cap = 0x800; d7 = upgradeEnd(p, a6, d5, d6, d7, cap, 0x38);
+                d7 = upgradeEnd(p, a6, d5, d6, d7, 0x7de, 0x38);
             }
             case 2 -> {
                 if (m.w(h0 + 0x7e0) == m.w(p + 0x3c)) return;
