@@ -8,9 +8,15 @@ Correspondance, par ordre de confiance :
   4. interpolation entre deux voisins connus de même décalage.
 Sans équivalent : unmapped(h, a), qui lève Untranslated à l'exécution.
 """
-import bisect, collections, re, sys
+import bisect, collections, os, re, sys
 
 SRC, ALIGN, VARS, DST, REPORT = sys.argv[1:6]
+# étapes source (déjà traduite) et cible, dossier des listings (variables d'environnement ; défaut : 1 → 2)
+A, B = int(os.environ.get('PORT_A', 0)), int(os.environ.get('PORT_B', 1))
+DIR = os.environ.get('PORT_DIR', 'build/disasm')
+LEVEL = {0: 1, 1: 2, 3: 3, 5: 4, 7: 5}
+LA, LB = LEVEL[A], LEVEL[B]
+PAIRS = f'{DIR}/match_l2_l1.txt' if (A, B) == (0, 1) else f'{DIR}/match_e{B}_e{A}.txt'
 
 exact = {}
 for l in open(VARS):
@@ -21,13 +27,13 @@ for l in open(ALIGN):
     h, a, b = l.split()
     code[(int(h), int(a, 16))] = int(b, 16)
 pairs = {}
-for l in open('build/disasm/match_l2_l1.txt', encoding='utf-8'):
+for l in open(PAIRS, encoding='utf-8'):
     m = re.match(r'h(\d)_([0-9a-f]+) = h(\d)_([0-9a-f]+)', l)
     if m:
         pairs[(int(m.group(3)), int(m.group(4), 16))] = int(m.group(2), 16)
 executed = set()
 for hh in (0, 2):
-    for l in open(f'build/disasm/etape0_h{hh}_complet.s', encoding='utf-8', errors='replace'):
+    for l in open(f'{DIR}/etape{A}_h{hh}_complet.s', encoding='utf-8', errors='replace'):
         m = re.match(r'^\s*h(\d)_([0-9a-f]+)\s+(\d+)\s', l)
         if m:
             executed.add((hh, int(m.group(2), 16)))
@@ -44,7 +50,7 @@ unmapped = collections.Counter()
 
 
 # correspondances établies à la main (désassemblage des deux niveaux)
-MANUAL = {
+MANUALS = {(0, 1): {
     (0, 0x3802): 0x3856,        # message vocal « bouclier » (h0_4770 / h0_48cc)
     (0, 0x137b2): 0x154d0,      # image du tir h0_e3c6 (tables d'animation décalées autrement)
     (0, 0x5d30): 0x5ff2,        # init d'un éclat (h0_5d30 / h0_5ff2 : explosion, $46 = $10)
@@ -54,7 +60,12 @@ MANUAL = {
     (2, 0x23df6): 0x27c92,      # couleurs du panneau d'arme 2-4 (h0_43ca / h0_44f8…)
     (2, 0x23dfa): 0x27c96,
     (2, 0x23dfe): 0x27c9a,
+},
+    (1, 3): {
+        (0, 0x92): 0x8c,            # rts commun (h0_92 / h0_8c)
+    },
 }
+MANUAL = MANUALS.get((A, B), {})
 
 
 def mapped(h, a):
@@ -90,7 +101,7 @@ LST = re.compile(r'^\s*[·]?\s*h0_([0-9a-f]+)\s+\S+\s+(.*)$')
 
 def listing_index(stage):
     seq, idx = [], {}
-    for l in open(f'build/disasm/etape{stage}_h0_complet.s', encoding='utf-8', errors='replace'):
+    for l in open(f'{DIR}/etape{stage}_h0_complet.s', encoding='utf-8', errors='replace'):
         if l.rstrip().endswith(':'):
             continue
         m = LST.match(l)
@@ -100,8 +111,8 @@ def listing_index(stage):
     return seq, idx
 
 
-L1SEQ, L1IDX = listing_index(0)
-L2SEQ, L2IDX = listing_index(1)
+L1SEQ, L1IDX = listing_index(A)
+L2SEQ, L2IDX = listing_index(B)
 
 
 def same_start(a1, a2, n=8):
@@ -145,7 +156,7 @@ def fix_const_def(line):
         if name not in const_hunk:
             return m.group(0)
         b = mapped(const_hunk[name], val)
-        return f'{name} = 0x{b:x}' if b is not None else f'{name} = 0x{val:x} /* NIVEAU 1, sans équivalent */'
+        return f'{name} = 0x{b:x}' if b is not None else f'{name} = 0x{val:x} /* NIVEAU {LA}, sans équivalent */'
     return re.sub(r'\b([A-Z][A-Z0-9_]*) = 0x([0-9a-f]+)', rep, line)
 
 
@@ -332,10 +343,10 @@ for line in src.split(nl):
     out.append(line)
 
 text = nl.join(out)
-for n in re.findall(r'\b([A-Z][A-Z0-9_]*) = 0x[0-9a-f]+ /\* NIVEAU 1, sans équivalent \*/', text):
+for n in re.findall(r'\b([A-Z][A-Z0-9_]*) = 0x[0-9a-f]+ /\* NIVEAU ' + str(LA) + r', sans équivalent \*/', text):
     text = re.sub(r'\bh0 \+ ' + n + r'\b', f'h0 + unmapped(0, {n})', text)
-text = text.replace('package px.engine.l1;', 'package px.engine.l2;')
-text = re.sub(r'\bLevel1\b', 'Level2', text)
+text = text.replace(f'package px.engine.l{LA};', f'package px.engine.l{LB};')
+text = re.sub(rf'\bLevel{LA}\b', f'Level{LB}', text)
 helper = nl.join([
     '    /**',
     '     * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par',
@@ -344,13 +355,14 @@ helper = nl.join([
     '    static int unmapped(int hunk, int address) {',
     '        throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));',
     '    }', '', ''])
-# avant la fin de la classe
-end = text.rstrip().rfind('}')
-text = text[:end] + nl + helper.rstrip() + nl + text[end:]
+# avant la fin de la classe (une seule fois : la source peut déjà être un niveau engendré)
+if 'static int unmapped(int hunk, int address)' not in text:
+    end = text.rstrip().rfind('}')
+    text = text[:end] + nl + helper.rstrip() + nl + text[end:]
 open(DST, 'w', encoding='utf-8', newline='').write(text)
 
 with open(REPORT, 'w', encoding='utf-8') as r:
-    r.write(f'{dict(report)}\n\n; adresses du niveau 1 sans équivalent au niveau 2\n')
+    r.write(f'{dict(report)}\n\n; adresses du niveau {LA} sans équivalent au niveau {LB}\n')
     for (h, a), n in sorted(unmapped.items()):
         r.write(f'h{h}_{a:x} x{n}\n')
     r.write('\n; listes de nombres restées telles quelles (à vérifier)\n')

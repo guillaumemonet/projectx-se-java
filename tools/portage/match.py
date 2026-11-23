@@ -74,8 +74,10 @@ def norm(h, entry, ins):
     return tuple(toks), refs
 
 
-c0, o0, r0 = load(0)
-c1, o1, r1 = load(1)
+A = int(sys.argv[2]) if len(sys.argv) > 2 else 0   # étape de référence (déjà traduite)
+B = int(sys.argv[3]) if len(sys.argv) > 3 else 1   # étape à porter
+c0, o0, r0 = load(A)
+c1, o1, r1 = load(B)
 sig0 = collections.defaultdict(list)
 for h, e in r0:
     if h not in o0:
@@ -102,8 +104,8 @@ for h, e in r1:
     else:
         unmatched.append(((h, e), len(ins), ins[0][2] if ins else ''))
 
-print(f'niveau 2 : {len(r1)} routines, appariées {len(matched)} ; instructions {matched_ins}/{total_ins}')
-with open(f'{D}/match_l2_l1.txt', 'w', encoding='utf-8') as f:
+print(f'étape {B} contre étape {A} : {len(r1)} routines, appariées {len(matched)} ; instructions {matched_ins}/{total_ins}')
+with open(f'{D}/match_e{B}_e{A}.txt' if (A, B) != (0, 1) else f'{D}/match_l2_l1.txt', 'w', encoding='utf-8') as f:
     for (h, e), (hh, ee), n in matched:
         f.write(f'h{h}_{e:x} = h{hh}_{ee:x}  ({n} instr)\n')
     f.write('\n; non appariées\n')
@@ -113,4 +115,4 @@ with open(f'{D}/match_l2_l1.txt', 'w', encoding='utf-8') as f:
     for a in sorted(varmap):
         best = varmap[a].most_common()
         f.write(f'h{a[0]}_{a[1]:x} -> ' + ' '.join(f'h{b[0]}_{b[1]:x}x{c}' for b, c in best[:3]) + '\n')
-print('écrit', f'{D}/match_l2_l1.txt')
+print('écrit', f'{D}/match_e{B}_e{A}.txt' if (A, B) != (0, 1) else f'{D}/match_l2_l1.txt')

@@ -139,10 +139,13 @@ FIXES = [
     ("""            case 1 -> { field = 0x3c; table = 0x3e8c; }
             case 2 -> { field = 0x4c; table = 0x3ea8; }
             case 3 -> { field = 0x50; table = 0x3ec4; }
-            case 4 -> { field = 0x52; table = 0x3ee0; }""", """            case 1 -> { field = 0x3c; table = 0x3f06; }
-            case 2 -> { field = 0x4c; table = 0x3f22; }
-            case 3 -> { field = 0x50; table = 0x3f3e; }
-            case 4 -> { field = 0x52; table = 0x3f5a; }"""),
+            case 4 -> { field = 0x52; table = 0x3ee0; }""", """            case 1 -> { field = 0x3c; table = h0 + 0x3f06; }
+            case 2 -> { field = 0x4c; table = h0 + 0x3f22; }
+            case 3 -> { field = 0x50; table = h0 + 0x3f3e; }
+            case 4 -> { field = 0x52; table = h0 + 0x3f5a; }"""),
+    ("""        d1 = m.w(h0 + table + idx);
+        int d2 = m.w(h0 + table + 0xe + idx);""", """        d1 = m.w(table + idx);
+        int d2 = m.w(table + 0xe + idx);"""),
     # h0_f540 : objet en 3 plans masqués : décalage à l'écran retenu dans l'entrée de base (+$1e)
     ("""            } else if (mode > 0) {
                 for (int p = 0; p < 3; p++) {""", """            } else if (mode > 0) {
@@ -336,15 +339,15 @@ METHODS = {
     private void shotImages(int p) {
         int field, table;
         switch (m.w(p + 0x5c)) {
-            case 1 -> { field = 0x3c; table = 0x4008; }
-            case 2 -> { field = 0x4c; table = 0x4068; }
-            case 3 -> { field = 0x50; table = 0x40d8; }
-            case 4 -> { field = 0x52; table = 0x4108; }
+            case 1 -> { field = 0x3c; table = h0 + 0x4008; }
+            case 2 -> { field = 0x4c; table = h0 + 0x4068; }
+            case 3 -> { field = 0x50; table = h0 + 0x40d8; }
+            case 4 -> { field = 0x52; table = h0 + 0x4108; }
             default -> { return; }
         }
         int d0 = (m.uw(p + field) - 1) & 0xffff;
         d0 <<= 4;
-        int a = h0 + table + (short) d0;
+        int a = table + (short) d0;
         m.l(h0 + 0xe29a, m.l(a));
         m.l(h0 + 0xe128, m.l(a + 4));
         int w = m.w(a + 10);
@@ -719,68 +722,7 @@ METHODS = {
 }
 
 
-def method_span(s, sig):
-    i = s.find(sig)
-    if i < 0 or s.find(sig, i + 1) >= 0:
-        sys.exit(f'méthode à revoir : {sig}')
-    start = s.rfind('\n', 0, i) + 1
-    # commentaire javadoc juste au-dessus
-    prev = s.rfind('\n', 0, start - 1) + 1
-    while s[prev:start].strip().startswith(('*', '/**')):
-        start = prev
-        prev = s.rfind('\n', 0, start - 1) + 1
-    j = s.index('{', i)
-    depth = 0
-    while True:
-        depth += {'{': 1, '}': -1}.get(s[j], 0)
-        j += 1
-        if depth == 0:
-            return start, j
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fixes_lib  # noqa: E402
 
-
-p = sys.argv[1]
-s = open(p, encoding='utf-8', newline='').read()
-nl = '\r\n' if '\r\n' in s else '\n'
-for old, new in FIXES:
-    old, new = old.replace('\n', nl), new.replace('\n', nl)
-    n = s.count(old)
-    if n != 1:
-        sys.exit(f'correction à revoir ({n} occurrences) : {old[:80]}')
-    s = s.replace(old, new)
-for sig, body in METHODS.items():
-    a, b = method_span(s, sig)
-    s = s[:a] + body.strip('\n').replace('\n', nl) + s[b:]
-# Traductions propres au niveau 2 écrites à la main : tools/portage/niveau2/*.java (membres de la classe,
-# indentés de 4). Une ligne « //@objet 0x8acc -> rampe(obj); » (ou @init, @coup, @apparition, @appel)
-# ajoute ce cas à l'aiguillage correspondant ; le reste du fichier est inséré avant la fin de la classe.
-ANCHORS = {
-    'objet': 'case 0x5918 -> enemyShot(obj);',
-    'init': 'case 0x598c -> aimShot(obj);',
-    'coup': 'case 0x4e68 -> pickUp(obj, shot);',
-    'apparition': 'case 0, 29, 30, 31, 32, 33, 34, 35 -> { }',
-    'appel': 'case 0xcd12 -> endOfLevelGraphics();',
-}
-cases = {k: [] for k in ANCHORS}
-parts = []
-for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'niveau2', '*.java'))):
-    t = open(f, encoding='utf-8').read().replace('\r\n', '\n')
-    for kind, case in re.findall(r'^\s*//@(\w+)\s+(.*?)\s*$', t, re.M):
-        if kind not in cases:
-            sys.exit(f'{f} : aiguillage inconnu @{kind}')
-        cases[kind].append(case)
-    parts.append(t.strip('\n'))
-for kind, anchor in ANCHORS.items():
-    if not cases[kind]:
-        continue
-    i = s.find(anchor)
-    if i < 0 or s.find(anchor, i + 1) >= 0:
-        sys.exit(f'repère à revoir : {anchor}')
-    line = s.rfind('\n', 0, i) + 1
-    indent = s[line:i]
-    s = s[:line] + ''.join(f'{indent}case {c}{nl}' for c in cases[kind]) + s[line:]
-if parts:
-    end = s.rstrip().rfind('}')
-    s = s[:end] + nl + (nl + nl).join(parts).replace('\n', nl) + nl + s[end:]
-open(p, 'w', encoding='utf-8', newline='').write(s)
-print(len(FIXES), 'corrections,', len(METHODS), 'méthodes remplacées,', len(parts), 'fichiers du niveau 2,',
-      sum(map(len, cases.values())), 'cas')
+fixes_lib.apply(sys.argv[1], FIXES, METHODS, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'niveau2'), 'niveau 2')
