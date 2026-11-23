@@ -331,7 +331,7 @@ l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le déco
 | Trame complète : objets, défilement, manette, vaisseau, collisions, armes (canons, tirs latéraux, PLASMA chargé, rayon, missiles, lasers), améliorations, score, barre d'état, affichage des objets au blitter, musique, bruitages, voix, clavier, fondus, fin de niveau | les 39 routines de la boucle principale, du Copper et du VBL | `l1.Level1`, `Blitter` | identiques, blits compris, sur 5 parties complètes (3 vaisseaux, toutes les améliorations, tir manuel) |
 | Niveau 1 entier : démarrage (paramètres du chargeur, tables des bobs, étoiles, attentes du faisceau), interruptions Copper/VBL/audio, mort et reprise, pause (interruptions masquées puis servies), touches A/S/TAB/F1/F10/HELP, fin de niveau, sortie vers le chargeur | `h0_0`…`h0_94`, `h0_904`, `h0_1d9e`, `h0_ae8a`, `h2_162`, `h0_20e2` | `l1.Level1Runner` | 100 % des trames en Java, état identique au 68000 à chaque attente de VBL (6 parties complètes : 3 vaisseaux, touches, option arcade ; 64 000 trames) |
 
-### Niveau 2 : portage depuis le niveau 1 (en cours)
+### Niveau 2 : portage depuis le niveau 1
 
 Le niveau 2 est un autre exécutable, mais 99 de ses 238 routines sont celles du niveau 1 aux adresses
 près, et ses variables sont déplacées par blocs. `tools/portage/regen.sh` engendre donc
@@ -340,16 +340,24 @@ près, et ses variables sont déplacées par blocs. `tools/portage/regen.sh` eng
 1. `match.py` apparie les routines identiques ; `align.py` aligne les deux listings complets et déduit,
    par vote sur les instructions exécutées, l'adresse au niveau 2 de chaque variable du niveau 1 ;
 2. `port.py` réécrit les adresses de `Level1` (expressions `hN + 0x…`, constantes, tableaux, arguments
-   des méthodes qui prennent une adresse, étiquettes des répartiteurs, celles-ci seulement si la
-   routine du niveau 2 commence comme celle du niveau 1). Une adresse sans équivalent devient
-   `unmapped(…)`, qui lève `Untranslated` ;
+   des méthodes qui prennent une adresse, étiquettes des répartiteurs). Une adresse sans équivalent
+   devient `unmapped(…)`, qui lève `Untranslated` ;
 3. `port_fixes.py` applique les différences propres au niveau 2, trouvées par `cmp.py` (routine du
-   niveau 2 contre celle du niveau 1) : lasers arrêtés par le décor, carte des collisions, effets de
-   musique supplémentaires, butée du vaisseau, tables des tirs, annonces vocales…
+   niveau 2 contre celle du niveau 1) : lasers et tirs arrêtés par le décor, carte des collisions,
+   effets de musique, routines de coup, une capsule à la fois, démarrage et reprise…
+4. les ennemis du niveau 2 (codes d'apparition, serpent, grue, boss en trois parties…) sont traduits
+   à la main dans `tools/portage/niveau2/*.java`, insérés dans la classe avec leurs cas d'aiguillage
+   (`//@objet`, `//@init`, `//@coup`, `//@apparition`).
 
-`px.engine.l2.FrameParityTest` (`-Dpx.niveau2=true`) compare chaque routine au 68000 : tout est
-identique sur les 4 000 à 7 000 premières trames ; restent les ennemis du niveau 2 (codes
-d'apparition, routines des objets, coups) et quatre routines de la boucle principale.
+`px.engine.l2.FrameParityTest` compare chaque routine au 68000 sur tout le niveau, avec ou sans morts
+(`-Dpx.mortel=true`) ; `px.engine.l2.RunnerTest` joue le niveau entier en Java à côté du 68000 (vaisseau
+invincible) : identique jusqu'à la sortie. Les deux ne tournent qu'avec `-Dpx.niveau2=true`. En jeu :
+`gradle run -Ppx.java -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits ; le
+démarrage du niveau 2 reste sur le 68000).
+
+Limite connue : après une mort, la reprise dure en Java un nombre fixe de trames ; sur le 68000 elle
+finit plus ou moins tôt dans la trame selon la charge des interruptions, et le défilement peut repartir
+avec une trame de décalage.
 
 ## Données du jeu et mentions
 

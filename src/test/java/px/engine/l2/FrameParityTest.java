@@ -51,7 +51,7 @@ class FrameParityTest {
         Campaign c = new Campaign(data, 1, craft, craft, 1, true);
         c.skipTo(1);
         OriginalLevel g = c.startStage();
-        g.setInvincible(true);
+        g.setInvincible(!Boolean.getBoolean("px.mortel"));                 // -Dpx.mortel=true : avec les morts
         Probe o = new Probe(g);
         Level2[] l2 = new Level2[1];
         int[] a5 = new int[1];                                            // a5 à l'entrée (codes d'apparition)

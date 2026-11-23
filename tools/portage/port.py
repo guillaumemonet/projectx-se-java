@@ -48,6 +48,12 @@ MANUAL = {
     (0, 0x3802): 0x3856,        # message vocal « bouclier » (h0_4770 / h0_48cc)
     (0, 0x137b2): 0x154d0,      # image du tir h0_e3c6 (tables d'animation décalées autrement)
     (0, 0x5d30): 0x5ff2,        # init d'un éclat (h0_5d30 / h0_5ff2 : explosion, $46 = $10)
+    (0, 0x37d2): 0x3826,        # message « amélioration au maximum » (h0_3d84 / h0_3dfe)
+    (0, 0x137be): 0x154dc,      # image du rayon, 2 segments (h0_cbea / h0_e4f0)
+    (0, 0xe5d0): 0xff82,        # MAGMA : y du 2e tir (h0_c27a / h0_db80)
+    (2, 0x23df6): 0x27c92,      # couleurs du panneau d'arme 2-4 (h0_43ca / h0_44f8…)
+    (2, 0x23dfa): 0x27c96,
+    (2, 0x23dfe): 0x27c9a,
 }
 
 
@@ -338,8 +344,9 @@ helper = nl.join([
     '    static int unmapped(int hunk, int address) {',
     '        throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));',
     '    }', '', ''])
-anchor = '    static final class Untranslated extends RuntimeException {'
-text = text.replace(anchor, helper + anchor, 1)
+# avant la fin de la classe
+end = text.rstrip().rfind('}')
+text = text[:end] + nl + helper.rstrip() + nl + text[end:]
 open(DST, 'w', encoding='utf-8', newline='').write(text)
 
 with open(REPORT, 'w', encoding='utf-8') as r:

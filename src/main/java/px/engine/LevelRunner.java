@@ -1,31 +1,32 @@
-package px.engine.l1;
+package px.engine;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Semaphore;
-import px.engine.Mem;
 import px.game.AmigaBus;
 import px.game.OriginalLevel;
 
 /**
- * Fait tourner le niveau 1 en Java (démarrage, boucle principale, interruption Copper, VBL,
+ * Fait tourner un niveau traduit en Java ({@link LevelCode} : démarrage, boucle principale, interruption Copper, VBL,
  * interruption audio, reprise après une mort, sortie) sur la même couche matérielle que l'émulateur
  * (mémoire, blitter, Paula, affichage) : le 68000 n'exécute rien.
  *
  * <p>Le code du niveau tourne dans son propre fil, qui alterne strictement avec celui des trames.
  * Il reprend la main en début de trame (après la VBL qui l'a libéré), ou à la ligne 256 pour les
- * attentes du faisceau ({@code h0_96}), comme sur le 68000. Si un tour de boucle principale
+ * attentes du faisceau, comme sur le 68000. Si un tour de boucle principale
  * rencontre une routine non traduite, ses écritures sont annulées et le 68000 fait ce tour ; Java
  * reprend dès qu'il attend de nouveau la VBL.
  */
-public final class Level1Runner {
+public final class LevelRunner {
 
     private final OriginalLevel g;
     private final AmigaBus bus;
     private final Mem m;
-    private final Level1 l;
+    private final LevelCode l;
+    private final String name;
     private final int waitPc1, waitPc2, entryPc;
+    private final boolean entryTranslated;
 
     private Thread main;
     private final Semaphore toMain = new Semaphore(0), toFrame = new Semaphore(0);
@@ -46,7 +47,22 @@ public final class Level1Runner {
     public long javaFrames, cpuFrames;
     public final Map<String, Integer> handbacks = new TreeMap<>();
 
-    public Level1Runner(OriginalLevel g) {
+    /** Niveau 1 (étape 1) ou 2 (étape 2) en Java ; null si l'étape n'est pas traduite. */
+    public static LevelRunner forStage(OriginalLevel g, int stage) {
+        return switch (stage) {
+            case 1 -> new LevelRunner(g, "niveau 1", (m, base) -> new px.engine.l1.Level1(m, base));
+            case 2 -> new LevelRunner(g, "niveau 2", (m, base) -> new px.engine.l2.Level2(m, base), false);
+            default -> null;
+        };
+    }
+
+    public LevelRunner(OriginalLevel g, String name, java.util.function.BiFunction<Mem, int[], LevelCode> code) {
+        this(g, name, code, true);
+    }
+
+    /** {@code fromEntry} : démarrage du niveau traduit aussi (sinon Java prend la main à la première attente de la VBL). */
+    public LevelRunner(OriginalLevel g, String name, java.util.function.BiFunction<Mem, int[], LevelCode> code, boolean fromEntry) {
+        this.entryTranslated = fromEntry;
         this.g = g;
         this.bus = g.bus;
         this.m = new Mem(bus.ram);
@@ -56,13 +72,14 @@ public final class Level1Runner {
         m.writes = a -> {
             if (undo != null) undo.putIfAbsent(a, bus.ram[a]);
         };
-        this.l = new Level1(m, g.base);
+        this.name = name;
+        this.l = code.apply(m, g.base);
         l.frameWait = n -> { for (int i = 0; i < n; i++) yieldFrame(false); };
         l.lineWait = () -> yieldFrame(true);
         l.interruptsOn = this::pendingInterrupts;
         l.framesRun = true;
-        this.waitPc1 = g.base[0] + 0x928;
-        this.waitPc2 = g.base[0] + 0x92e;
+        this.waitPc1 = l.waitLoopStart();
+        this.waitPc2 = l.waitLoopEnd();
         this.entryPc = g.base[0];
     }
 
@@ -75,7 +92,7 @@ public final class Level1Runner {
     public void frame() {
         if (g.finished) return;
         if (main == null) {
-            if (g.cpu.pc == entryPc && g.frame == 0) start(true);
+            if (entryTranslated && g.cpu.pc == entryPc && g.frame == 0) start(true);
             else if (g.cpu.pc >= waitPc1 && g.cpu.pc <= waitPc2 && !g.cpu.supervisor) start(false);
         }
         if (main == null) {
@@ -141,13 +158,13 @@ public final class Level1Runner {
                 pastLine256 = true;
                 if (main != null && atLine256) {
                     resume();
-                    if (state != WAITING) throw new IllegalStateException("niveau 1 : sortie à la ligne 256");
+                    if (state != WAITING) throw new IllegalStateException(name + " : sortie à la ligne 256");
                 }
             }
             int upto = OriginalLevel.AUDIO_FRAMES * slice / SLICES;
             bus.paula.render(g.audio, produced * 2, upto - produced);
             produced = upto;
-            if ((bus.pendingInterrupts() & 0x780) != 0 && bus.read32(0x70) == g.base[0] + 0x20e2) l.audioInterrupt();
+            if ((bus.pendingInterrupts() & 0x780) != 0 && bus.read32(0x70) == l.audioHandler()) l.audioInterrupt();
         }
         if (enabled()) l.verticalBlank();
         else vblPending = true;
@@ -177,8 +194,8 @@ public final class Level1Runner {
         atLine256 = false;
         int block = g.cpu.a[0];
         // pile du 68000 comme dans la boucle principale (jsr h0_904 depuis h0_58), pour lui rendre la main
-        if (fromEntry) g.cpu.push32(g.base[0] + 0x5e);
-        main = new Thread(() -> levelThread(fromEntry, block), "niveau 1");
+        if (fromEntry) g.cpu.push32(l.mainReturn());
+        main = new Thread(() -> levelThread(fromEntry, block), name);
         main.setDaemon(true);
         main.start();
     }
@@ -202,19 +219,19 @@ public final class Level1Runner {
             if (fromEntry) {
                 int next = l.levelEntry(block);
                 atLine256 = false;
-                if (next != Level1.RESTART) { finish(next); return; }
+                if (next != LevelCode.RESTART) { finish(next); return; }
                 l.mainPreamble();
             }
             while (true) {
                 idle = true;
-                while (m.w(g.base[0] + 0x294) == 0) yieldFrame(false);   // attente de la VBL
+                while (m.w(l.vblFlag()) == 0) yieldFrame(false);         // attente de la VBL
                 idle = false;
                 undo = new LinkedHashMap<>();
                 bus.ramWrite = m.writes;                                 // blits annulables aussi
                 int r;
                 try {
                     r = l.mainIteration();
-                } catch (Level1.Untranslated u) {
+                } catch (LevelCode.Untranslated u) {
                     for (var e : undo.entrySet()) bus.ram[e.getKey()] = e.getValue();
                     reason = u.getMessage();
                     state = HANDBACK;
@@ -228,20 +245,20 @@ public final class Level1Runner {
                     int next;
                     try {
                         next = l.afterMainLoop();
-                    } catch (Level1.Untranslated u) {
+                    } catch (LevelCode.Untranslated u) {
                         handbacks.merge("reprise : " + u.getMessage(), 1, Integer::sum);
-                        exitPc = g.base[0] + 0x5e;
+                        exitPc = l.mainReturn();
                         state = EXIT;
                         return;
                     }
-                    if (next != Level1.RESTART) { finish(next); return; }
+                    if (next != LevelCode.RESTART) { finish(next); return; }
                 }
                 l.mainPreamble();
             }
         } catch (RuntimeException ex) {
             reason = "erreur : " + ex;
             state = HANDBACK;
-            System.err.println("ATTENTION : moteur Java du niveau 1 : " + ex);
+            System.err.println("ATTENTION : moteur Java du " + name + " : " + ex);
             ex.printStackTrace();
         } finally {
             toFrame.release();
@@ -255,9 +272,9 @@ public final class Level1Runner {
             g.cpu.d[0] = 0;
             g.cpu.d[7] = (g.cpu.d[7] & ~0xff) | key;
             state = FINISHED;
-        } catch (Level1.Untranslated u) {
+        } catch (LevelCode.Untranslated u) {
             handbacks.merge("sortie : " + u.getMessage(), 1, Integer::sum);
-            exitPc = g.base[0] + at;
+            exitPc = l.exitPc(at);
             state = EXIT;
         }
     }
@@ -271,7 +288,7 @@ public final class Level1Runner {
     /** Part des trames jouées en Java. */
     public String summary() {
         long all = javaFrames + cpuFrames;
-        return String.format("niveau 1 en Java : %d trames sur %d (%.1f %%) ; rendu au 68000 : %s",
-                javaFrames, all, all == 0 ? 0.0 : 100.0 * javaFrames / all, handbacks);
+        return String.format("%s en Java : %d trames sur %d (%.1f %%) ; rendu au 68000 : %s",
+                name, javaFrames, all, all == 0 ? 0.0 : 100.0 * javaFrames / all, handbacks);
     }
 }

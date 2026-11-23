@@ -163,3 +163,22 @@
         if (createA5(spawnX(), spawnY(), h0 + 0x8212) < 0) return;
         speakNow(h0 + 0x386e);
     }
+
+    // ------------------------------------------------------------------ niveau 2 : démarrage
+
+    /**
+     * {@code h0_16b50} : liste Copper du dégradé ({@code h2_278a6}) : 61 lignes (attente, couleur $1b4 =
+     * valeur de {@code h0_16bda}), puis les attentes recalées ({@link #gradientWaits}).
+     */
+    void gradientInit() {
+        int d1 = m.uw(h0 + 0x16b4e) - (divu(m.l(h0 + 0x1c0), 0x5c) & 0xffff);
+        int a0 = h0 + 0x16bda, a1 = h2 + 0x278a6;
+        for (int i = 0; i < 0x3d; i++, a1 += 8, a0 += 4) {
+            m.w(a1, (d1 << 8) | 1);
+            m.w(a1 + 2, 0xff00);
+            m.w(a1 + 4, 0x1b4);
+            m.w(a1 + 6, m.w(a0));
+            d1 += m.w(a0 + 2);
+        }
+        gradientWaits();
+    }

@@ -1,5 +1,6 @@
     // ------------------------------------------------------------------ niveau 2 : boss (trois parties)
 
+    //@coup 0x17a2 -> { }                                                   // morceau du vaisseau : rts
     //@init 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
     //@objet 0xb79c -> bossCore2(obj);
     //@init 0xb902 -> picture(obj, 0x11088);

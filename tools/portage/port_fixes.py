@@ -7,6 +7,83 @@ Usage : port_fixes.py Level2.java — chaque correction doit s'appliquer exactem
 import glob, os, re, sys
 
 FIXES = [
+    # h0_63a4 au niveau 2 : fini après la ligne 256 de la trame suivante (une trame et demie)
+    ("""        m.w(h0 + 0x1a8, saved);
+        frameWait.accept(SCROLL_INIT_FRAMES);""", """        m.w(h0 + 0x1a8, saved);
+        frameWait.accept(SCROLL_INIT_FRAMES);
+        lineWait.run();"""),
+    # durées sur le 68000 au niveau 2 : h0_63a4 (défilement initial, 800 pas) dure 2 trames
+    ("static final int UNPACK_FRAMES = 11, SCROLL_INIT_FRAMES = 1;", "static final int UNPACK_FRAMES = 11, SCROLL_INIT_FRAMES = 1;"),
+    # reprise du niveau 2 (h0_c788)
+    ("""        m.w(h0 + 0x3134, 1);
+        m.b(h0 + 0x3136, 0);
+        musicStart();""", """        m.w(h0 + 0x3134, 0);
+        m.b(h0 + 0x3136, 0);
+        musicStart();"""),
+    ("""        objectsReset();
+        panelGraphics();
+        int start = m.w(h0 + 0x67c);
+        if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) start = 0x1b10;""", """        objectsReset();
+        panelGraphics();
+        for (int i = 0; i < 0xc8; i++) lineWait.run();                   // h0_cca2 : $c8 trames
+        int start = m.w(h0 + 0x67c);
+        if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) start = 0;"""),
+    ("""        m.w(h0 + 0xe3c, m.w(h0 + 0x1f0));
+        m.w(h0 + 0x1c4, m.w(h0 + 0x1f2));
+        panelColours();
+        copperCopy();
+        if (m.w(h0 + 0x1c4) == 0) {""", """        m.w(h0 + 0xe3c, m.w(h0 + 0x1f0));
+        m.w(h0 + 0x1c4, -1);
+        panelColours();
+        copperCopy();
+        m.w(h0 + 0x1c4, m.w(h0 + 0x1f2));
+        if (m.w(h0 + 0x1c4) == 0) {"""),
+    ("""        m.customL(0x80, h2 + unmapped(2, 0x23946));
+        m.l(h0 + 0x178, h2 + unmapped(2, 0x23946));""", """        m.customL(0x80, h2 + 0x275e6);
+        m.l(h0 + 0x178, h2 + 0x275e6);"""),
+    # h0_ce6a : la 1re colonne est dans le hunk 2 (4e7e, 5076, 526e, 5466 au niveau 2)
+    ("""        int[][] c = {{0x9e0, 4, 0x18f02}, {0x9e0, 0x100, 0x18f82}, {0xe00, 4, 0x18f02}, {0xe00, 0x100, 0x18f82},
+                {0x9e0, 0xa0, 0x19002}, {0x9e0, 0x19c, 0x19082}, {0xe00, 0xa0, 0x19002}, {0xe00, 0x19c, 0x19082},
+                {unmapped(0, 0xebc), 4, 0x18f42}, {unmapped(0, 0xebc), 0x100, 0x18fc2}, {0x11ee, 4, 0x18f42}, {0x11ee, 0x100, 0x18fc2},
+                {unmapped(0, 0xebc), 0xa0, 0x19042}, {unmapped(0, 0xebc), 0x19c, 0x190c2}, {0x11ee, 0xa0, 0x19042}, {0x11ee, 0x19c, 0x190c2}};""",
+     """        int[][] c = {{0x4e7e, 4, 0x18f02}, {0x4e7e, 0x100, 0x18f82}, {0x5076, 4, 0x18f02}, {0x5076, 0x100, 0x18f82},
+                {0x4e7e, 0xa0, 0x19002}, {0x4e7e, 0x19c, 0x19082}, {0x5076, 0xa0, 0x19002}, {0x5076, 0x19c, 0x19082},
+                {0x526e, 4, 0x18f42}, {0x526e, 0x100, 0x18fc2}, {0x5466, 4, 0x18f42}, {0x5466, 0x100, 0x18fc2},
+                {0x526e, 0xa0, 0x19042}, {0x526e, 0x19c, 0x190c2}, {0x5466, 0xa0, 0x19042}, {0x5466, 0x19c, 0x190c2}};"""),
+    # interruptions du niveau 2 (h2_162) : pas d'étoiles dans l'interruption Copper ; fondus dans l'ordre h0_1737a, h0_17596, h0_171d6
+    ("""        music();
+        stars();
+        if (m.w(h0 + 0x1c6) == 0) {""", """        music();
+        if (m.w(h0 + 0x1c6) == 0) {"""),
+    ("""        fadeStep();
+        fadeSmooth();
+        fadeOut();
+        weaponPanelDelay();""", """        fadeSmooth();
+        fadeOut();
+        fadeStep();
+        weaponPanelDelay();"""),
+    # démarrage du niveau 2 : pas d'attentes de 50 trames (h0_96 au niveau 1) ; dégradé (h0_16b50) après h0_ad2
+    ("""        m.custom(0x9a, 0xc000);
+        waitFrames50();
+        m.custom(0x34, 0xff01);                                           // h0_203a : POTGO
+        m.custom(0x34, 0xff01);
+        waitFrames50();
+""", """        m.custom(0x9a, 0xc000);
+        m.custom(0x34, 0xff01);                                           // h0_203a : POTGO
+        m.custom(0x34, 0xff01);
+"""),
+    ("""        if (m.w(h0 + 0x680) != 0) return 0x70;
+        int d1 = levelRestart();""", """        if (m.w(h0 + 0x680) != 0) return 0x70;
+        gradientInit();
+        int d1 = levelRestart();"""),
+    ("""        if (m.w(h0 + 0x680) != 0) return 0x70;                            // h0_ad2 : niveau fini
+""", """        if (m.w(h0 + 0x680) != 0) return 0x70;                            // h0_ad2 : niveau fini
+        gradientInit();
+"""),
+    # boucle principale du niveau 2 (h0_83a…h0_892)
+    ("""        for (int r : new int[]{0xcdba, 0x12ae, 0x1206, 0xd9d6, 0x1322, 0x4f16, 0x4914, 0x4bcc, 0x1018, 0xee34,
+                0x18a4, 0x4138, 0x4f60, 0xa12}) {""", """        for (int r : new int[]{0xcdba, 0x12ae, 0x1206, 0x16b9c, 0xd9d6, 0x1322, 0x4f16, 0x4914, 0x4bcc, 0x1018,
+                0xee34, 0x18a4, 0x4138, 0x4f60, 0xa50, 0xce8, 0xb7c, 0xa12}) {"""),
     # h0_25be : au niveau 2, les voix sont les sons $1b à $2d ($2e est un bruitage)
     ("boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;", "boolean speech = (short) (n - 0x2e) < 0 && n >= 0x1b;"),
     # h0_5960 : au niveau 2, un tir ennemi qui touche le décor disparaît
@@ -110,6 +187,22 @@ FIXES = [
 ]
 
 METHODS = {
+    # h0_cd32 : variables des ennemis du niveau 2 remises à zéro
+    'void enemyReset()': '''
+    /** {@code h0_cd32} : variables des ennemis du niveau 2 remises à zéro, voie 0 muette, grue et boss oubliés. */
+    void enemyReset() {
+        m.w(h0 + 0xa90, 0);
+        m.w(h0 + 0xa92, 0);
+        m.l(h0 + 0x92ae, h0 + 0x92b2);
+        m.w(h0 + 0xa72a, 0);
+        m.w(h0 + 0x6bd6, 0);
+        m.custom(0xa8, 0);
+        for (int i = 0; i < 30; i += 4) {
+            if (i + 4 <= 30) m.l(h0 + 0x86c0 + i, m.l(h0 + 0x8684 + i));
+            else m.w(h0 + 0x86c0 + i, m.w(h0 + 0x8684 + i));
+        }
+        m.w(h0 + 0xcd88, 0);
+    }''',
     # h0_3f76 : entrées de 16 octets ; le mot +10 va dans les quatre canons (+$28)
     'private void shotImages(int p)': '''
     /**

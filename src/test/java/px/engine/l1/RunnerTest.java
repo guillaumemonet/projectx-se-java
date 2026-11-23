@@ -11,7 +11,7 @@ import px.game.OriginalLevel;
 import px.tools.Coverage;
 
 /**
- * Le niveau 1 joué par le moteur Java ({@link Level1Runner}) à côté du 68000, mêmes commandes : à
+ * Le niveau 1 joué par le moteur Java ({@link px.engine.LevelRunner}) à côté du 68000, mêmes commandes : à
  * chaque trame, l'état du jeu (défilement, vaisseau, score, objets) doit être le même.
  */
 class RunnerTest {
@@ -28,7 +28,7 @@ class RunnerTest {
             ref.setInvincible(true);
             jav.setInvincible(true);
         }
-        Level1Runner runner = new Level1Runner(jav);
+        px.engine.LevelRunner runner = px.engine.LevelRunner.forStage(jav, 1);
         int h0r = ref.base[0], h0j = jav.base[0];
         // la graine du hasard vient du faisceau (VHPOSR) : on reprend celle de l'original
         runner.seedOverride(() -> System.arraycopy(ref.bus.ram, h0r + 0x36ee, jav.bus.ram, h0j + 0x36ee, 8));

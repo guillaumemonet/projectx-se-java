@@ -17,7 +17,7 @@ import px.engine.Mem;
  *   +$4e état (−1 = libre)
  * </pre>
  */
-public final class Level1 {
+public final class Level1 extends px.engine.LevelCode {
 
     final Mem m;
     /** adresses de chargement des hunks (comme le chargeur d'origine) */
@@ -1545,15 +1545,6 @@ public final class Level1 {
      */
     public int entryD1;
 
-    /**
-     * Attente de n trames au milieu d'un tour de boucle principale : une routine très longue sur le
-     * 68000 (décompression) dure plusieurs trames pendant lesquelles les interruptions continuent ;
-     * le moteur ({@link Level1Runner}) fait passer ces trames. Sans moteur : rien.
-     */
-    public java.util.function.IntConsumer frameWait = n -> { };
-
-    /** vrai quand un moteur fait passer les trames ({@link #frameWait}) : les attentes de VBL sont possibles */
-    public boolean framesRun;
 
     /**
      * {@code h0_4dce} : appel différé ({@code h0_4dec}), posé par un coup fatal (vague suivante, fin
@@ -2589,11 +2580,6 @@ public final class Level1 {
         return 0;
     }
 
-    /**
-     * Interruptions rouvertes ({@code INTENA $c000}) après les avoir coupées : le moteur lance celles
-     * restées en attente (audio, Copper, VBL), comme le 68000 dès la réouverture.
-     */
-    public Runnable interruptsOn = () -> { throw new Untranslated("interruptions rouvertes hors moteur"); };
 
     /**
      * {@code h0_1d9e} : pause : interruptions et trois voies coupées, sprites effacés, « PAUSE » posé
@@ -2714,16 +2700,36 @@ public final class Level1 {
         m.w(h0 + 0x75c, 0);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) + 3);
         if ((short) (m.w(h0 + MAX_OBJECTS) - 0x10) >= 0) m.w(h0 + MAX_OBJECTS, 0x10);
-        m.l(h0 + 0x1730, 0); m.l(h0 + 0x1734, 0); m.l(h0 + 0x1738, 0);
-        m.l(h0 + 0x1740, h0 + 0x1744);
-        for (int slot : new int[]{0x1730, 0x1734, 0x1738}) {
-            int obj = create(m.w(h0 + 0x6f4), m.w(h0 + 0x6f8), h0 + 0x6a7c, 0);
-            if (obj < 0) throw new Untranslated("h0_16e0 (place pour les éclats)");
-            m.l(h0 + slot, obj);
+        pieces:
+        while (true) {
+            m.l(h0 + 0x1730, 0); m.l(h0 + 0x1734, 0); m.l(h0 + 0x1738, 0);
+            m.l(h0 + 0x1740, h0 + 0x1744);
+            for (int slot : new int[]{0x1730, 0x1734, 0x1738}) {
+                int obj = create(m.w(h0 + 0x6f4), m.w(h0 + 0x6f8), h0 + 0x6a7c, 0);
+                if (obj < 0) {                                          // h0_16e0 : pas de place
+                    makeRoom();
+                    continue pieces;
+                }
+                m.l(h0 + slot, obj);
+            }
+            break;
         }
         m.w(h0 + 0x75c, 1);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) - 3);
         m.custom(0x9a, 0xc000);
+    }
+
+    /** {@code h0_16e0} : place pour les éclats : les trois derniers objets (en partant de la fin des emplacements) sont retirés, limite remise à 16. */
+    private void makeRoom() {
+        int n = 3;
+        for (int a2 = h0 + SLOTS + 0x40; a2 != h0 + SLOTS; ) {
+            a2 -= 4;
+            int obj = m.l(a2);
+            if (obj == 0) continue;
+            remove(obj);
+            if (--n == 0) break;
+        }
+        m.w(h0 + MAX_OBJECTS, 0x10);
     }
 
     /** {@code h0_1790} : éclat de la traînée : image suivante, position suivante de la traînée. */
@@ -2858,8 +2864,6 @@ public final class Level1 {
 
     // ------------------------------------------------------------------ reprise du niveau
 
-    /** Suite après la boucle principale : reprendre le niveau, ou rendre la main au 68000 (adresse h0). */
-    public static final int RESTART = -1;
 
     /**
      * {@code h0_5e} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
@@ -3411,11 +3415,6 @@ public final class Level1 {
 
     // ------------------------------------------------------------------ démarrage et sortie du niveau
 
-    /** Attente « ligne 256 » ({@code h0_96} : VHPOSR à $ff puis à 0), fournie par le moteur. */
-    public Runnable lineWait = () -> { throw new Untranslated("attente du faisceau hors moteur"); };
-
-    /** Graine du hasard imposée (outils de test : celle de l'original) ; null : lue au faisceau. */
-    public Runnable seedOverride;
 
     /**
      * {@code h0_0}-{@code h0_20} : démarrage du niveau : paramètres du chargeur ({@code a0} = bloc),
@@ -3642,6 +3641,25 @@ public final class Level1 {
         }
     }
 
+    // adresses du niveau pour le moteur (portées comme les autres)
+    @Override public int vblFlag() { return h0 + 0x294; }
+    @Override public int waitLoopStart() { return h0 + 0x928; }
+    @Override public int waitLoopEnd() { return h0 + 0x92e; }
+    @Override public int mainReturn() { return h0 + 0x5e; }
+    @Override public int audioHandler() { return h0 + 0x20e2; }
+
+    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
+    @Override
+    public int exitPc(int at) {
+        return switch (at) {
+            case 0x6a -> h0 + 0x6a;
+            case 0x70 -> h0 + 0x70;
+            case 0x5e -> h0 + 0x5e;
+            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
+        };
+    }
+
+
     /**
      * Sortie du niveau ({@code h0_6a} : fin de partie ; {@code h0_70} : niveau fini ou abandon) :
      * musique coupée, VBL du chargeur rendue, joueurs rendus au chargeur. Renvoie d7 (touche).
@@ -3673,12 +3691,6 @@ public final class Level1 {
         }
     }
 
-    /** Branche du code d'origine pas encore traduite (l'appel est alors laissé au code d'origine). */
-    static final class Untranslated extends RuntimeException {
-        Untranslated(String where) {
-            super(where, null, false, false);
-        }
-    }
 
     /** Recopie la position dans l'entrée d'affichage de l'objet ({@code move.l $1a(a0),([$1e,a0])}). */
     void show(int obj) {

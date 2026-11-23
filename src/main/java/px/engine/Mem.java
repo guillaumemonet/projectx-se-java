@@ -31,32 +31,56 @@ public final class Mem {
         this.ram = ram;
     }
 
+    /** hors de la mémoire (adresse sur 24 bits comme le 68000, au-delà de la RAM : rien) */
+    private boolean outside(int a, int n) {
+        return a < 0 || a > ram.length - n;
+    }
+
+    /** octet lu comme le bus : adresse sur 24 bits ; 0 au-delà de la RAM */
+    private int slow8(int a) {
+        a &= 0xffffff;
+        return a < ram.length ? ram[a] & 0xff : 0;
+    }
+
     public int u8(int a) {
+        if (outside(a, 1)) return slow8(a);
         return ram[a] & 0xff;
     }
 
     /** mot signé */
     public short w(int a) {
         if ((a & 0xfff000) == 0xdff000) return (short) chipRead.applyAsInt(a & 0x1fe);
+        if (outside(a, 2)) return (short) ((slow8(a) << 8) | slow8(a + 1));
         return (short) (((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff));
     }
 
     /** mot non signé */
     public int uw(int a) {
         if ((a & 0xfff000) == 0xdff000) return chipRead.applyAsInt(a & 0x1fe) & 0xffff;
+        if (outside(a, 2)) return (slow8(a) << 8) | slow8(a + 1);
         return ((ram[a] & 0xff) << 8) | (ram[a + 1] & 0xff);
     }
 
     public int l(int a) {
+        if (outside(a, 4)) return (uw(a) << 16) | uw(a + 2);
         return ((ram[a] & 0xff) << 24) | ((ram[a + 1] & 0xff) << 16) | ((ram[a + 2] & 0xff) << 8) | (ram[a + 3] & 0xff);
     }
 
     public void b(int a, int v) {
+        if (outside(a, 1)) {
+            a &= 0xffffff;
+            if (a >= ram.length) return;
+        }
         if (writes != null) writes.accept(a);
         ram[a] = (byte) v;
     }
 
     public void w(int a, int v) {
+        if (outside(a, 2)) {
+            b(a, v >> 8);
+            b(a + 1, v);
+            return;
+        }
         if (writes != null) { writes.accept(a); writes.accept(a + 1); }
         ram[a] = (byte) (v >> 8);
         ram[a + 1] = (byte) v;

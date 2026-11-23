@@ -17,7 +17,7 @@ import px.engine.Mem;
  *   +$4e état (−1 = libre)
  * </pre>
  */
-public final class Level2 {
+public final class Level2 extends px.engine.LevelCode {
 
     final Mem m;
     /** adresses de chargement des hunks (comme le chargeur d'origine) */
@@ -966,6 +966,7 @@ public final class Level2 {
                 }
             }
             case 0x8978 -> { flash(obj); debrisHitAt(obj, shot, 0, 0, 3); }
+            case 0x17a2 -> { }                                                   // morceau du vaisseau : rts
             case 0x4e68 -> pickUp(obj, shot);
             default -> throw new Untranslated(String.format("coup h0_%x", routine - h0));
         }
@@ -1819,15 +1820,6 @@ public final class Level2 {
      */
     public int entryD1;
 
-    /**
-     * Attente de n trames au milieu d'un tour de boucle principale : une routine très longue sur le
-     * 68000 (décompression) dure plusieurs trames pendant lesquelles les interruptions continuent ;
-     * le moteur ({@link Level1Runner}) fait passer ces trames. Sans moteur : rien.
-     */
-    public java.util.function.IntConsumer frameWait = n -> { };
-
-    /** vrai quand un moteur fait passer les trames ({@link #frameWait}) : les attentes de VBL sont possibles */
-    public boolean framesRun;
 
     /**
      * {@code h0_4f60} : appel différé ({@code h0_4f7e}), posé par un coup fatal (vague suivante, fin
@@ -2006,7 +1998,7 @@ public final class Level2 {
             if (m.w(p + 0x50) == 1) return;
             if (!beamFrame(m.l(h0 + 0xff24))) return;
             if (m.w(p + 0x50) != 2) { m.w(h0 + 0xff1a, 0x7d00); m.w(h0 + 0xff1c, 0x160); }
-            m.w(h0 + 0xff80, 0x7d00); m.w(h0 + unmapped(0, 0xe5d0), 0x160);
+            m.w(h0 + 0xff80, 0x7d00); m.w(h0 + 0xff82, 0x160);
             m.w(h0 + 0x100b2, 0x3e80); m.w(h0 + 0x100b4, 0x160);
             m.w(h0 + 0x10118, 0x3e80); m.w(h0 + 0x1011a, 0x160);
             return;
@@ -2230,7 +2222,7 @@ public final class Level2 {
         m.w(a1 + 4, d4);
         m.w(a2, d3);
         m.w(a2 + 2, d4);
-        m.l(a2 + 0x2a, n == 2 ? h0 + unmapped(0, 0x137be) : a4);
+        m.l(a2 + 0x2a, n == 2 ? h0 + 0x154dc : a4);
     }
 
     /** {@code h0_e4fa} : missiles à tête chercheuse (BUILD, +$48 = nombre, 1-4). */
@@ -2577,7 +2569,7 @@ public final class Level2 {
         int msg;
         if (m.w(a6) == 1) {
             sound(0x10, 1);
-            msg = h0 + unmapped(0, 0x37d2);
+            msg = h0 + 0x3826;
         } else {
             sound((short) d7 == m.w(a6) ? 1 : 0, 1);
             msg = h0 + 0x380e;
@@ -2668,9 +2660,9 @@ public final class Level2 {
     void weaponColours(int p) {
         int a0 = switch (m.w(p + 0x5c)) {
             case 1 -> h2 + 0x27c9e;
-            case 2 -> h2 + unmapped(2, 0x23df6);
-            case 3 -> h2 + unmapped(2, 0x23dfa);
-            case 4 -> h2 + unmapped(2, 0x23dfe);
+            case 2 -> h2 + 0x27c92;
+            case 3 -> h2 + 0x27c96;
+            case 4 -> h2 + 0x27c9a;
             default -> p;
         };
         for (int c : new int[]{0x276c2, 0x27896, 0x27bd2}) {
@@ -2774,7 +2766,6 @@ public final class Level2 {
     /** {@code h2_23e} : interruption Copper (ligne $F0). */
     public void copperInterrupt() {
         music();
-        stars();
         if (m.w(h0 + 0x1c6) == 0) {
             movePlayer();
             statusSprites();
@@ -2805,9 +2796,9 @@ public final class Level2 {
             recoil();
             wiggle();
         }
-        fadeStep();
         fadeSmooth();
         fadeOut();
+        fadeStep();
         weaponPanelDelay();
         m.w(h0 + 0x19c, m.w(h0 + 0x19c) + 1);
         if ((short) (m.w(h0 + 0x19c) - 2) >= 0) {
@@ -2829,8 +2820,8 @@ public final class Level2 {
      */
     public int mainIteration() {
         if (m.w(h0 + 0x1ba) == 0) m.w(h0 + 0x1ba, -1);
-        for (int r : new int[]{0xcdba, 0x12ae, 0x1206, 0xd9d6, 0x1322, 0x4f16, 0x4914, 0x4bcc, 0x1018, 0xee34,
-                0x18a4, 0x4138, 0x4f60, 0xa12}) {
+        for (int r : new int[]{0xcdba, 0x12ae, 0x1206, 0x16b9c, 0xd9d6, 0x1322, 0x4f16, 0x4914, 0x4bcc, 0x1018,
+                0xee34, 0x18a4, 0x4138, 0x4f60, 0xa50, 0xce8, 0xb7c, 0xa12}) {
             if (!system(h0 + r)) throw new Untranslated(untranslated);
         }
         if (m.l(h0 + 0x1ec) >= 0) {
@@ -2896,11 +2887,6 @@ public final class Level2 {
         return 0;
     }
 
-    /**
-     * Interruptions rouvertes ({@code INTENA $c000}) après les avoir coupées : le moteur lance celles
-     * restées en attente (audio, Copper, VBL), comme le 68000 dès la réouverture.
-     */
-    public Runnable interruptsOn = () -> { throw new Untranslated("interruptions rouvertes hors moteur"); };
 
     /**
      * {@code h0_1d9e(N1)} : pause : interruptions et trois voies coupées, sprites effacés, « PAUSE » posé
@@ -3021,16 +3007,36 @@ public final class Level2 {
         m.w(h0 + 0x668, 0);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) + 3);
         if ((short) (m.w(h0 + MAX_OBJECTS) - 0x10) >= 0) m.w(h0 + MAX_OBJECTS, 0x10);
-        m.l(h0 + 0x17b8, 0); m.l(h0 + 0x17bc, 0); m.l(h0 + 0x17c0, 0);
-        m.l(h0 + 0x17c8, h0 + 0x17cc);
-        for (int slot : new int[]{0x17b8, 0x17bc, 0x17c0}) {
-            int obj = create(m.w(h0 + 0x600), m.w(h0 + 0x604), h0 + 0x6eec, 0);
-            if (obj < 0) throw new Untranslated("h0_16e0 (place pour les éclats)");
-            m.l(h0 + slot, obj);
+        pieces:
+        while (true) {
+            m.l(h0 + 0x17b8, 0); m.l(h0 + 0x17bc, 0); m.l(h0 + 0x17c0, 0);
+            m.l(h0 + 0x17c8, h0 + 0x17cc);
+            for (int slot : new int[]{0x17b8, 0x17bc, 0x17c0}) {
+                int obj = create(m.w(h0 + 0x600), m.w(h0 + 0x604), h0 + 0x6eec, 0);
+                if (obj < 0) {                                          // h0_1768 : pas de place
+                    makeRoom();
+                    continue pieces;
+                }
+                m.l(h0 + slot, obj);
+            }
+            break;
         }
         m.w(h0 + 0x668, 1);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) - 3);
         m.custom(0x9a, 0xc000);
+    }
+
+    /** {@code h0_1768} : place pour les éclats : les trois derniers objets (en partant de la fin des emplacements) sont retirés, limite remise à 16. */
+    private void makeRoom() {
+        int n = 3;
+        for (int a2 = h0 + SLOTS + 0x40; a2 != h0 + SLOTS; ) {
+            a2 -= 4;
+            int obj = m.l(a2);
+            if (obj == 0) continue;
+            remove(obj);
+            if (--n == 0) break;
+        }
+        m.w(h0 + MAX_OBJECTS, 0x10);
     }
 
     /** {@code h0_1818} : éclat de la traînée : image suivante, position suivante de la traînée. */
@@ -3165,8 +3171,6 @@ public final class Level2 {
 
     // ------------------------------------------------------------------ reprise du niveau
 
-    /** Suite après la boucle principale : reprendre le niveau, ou rendre la main au 68000 (adresse h0). */
-    public static final int RESTART = -1;
 
     /**
      * {@code h0_5c} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
@@ -3182,6 +3186,7 @@ public final class Level2 {
         // h0_1e
         choosePlayer();
         if (m.w(h0 + 0x680) != 0) return 0x70;                            // h0_ad2 : niveau fini
+        gradientInit();
         d1 = levelRestart();
         m.w(h0 + 0x1ca, 0);
         shotSettings(h0 + PLAYER, d1);
@@ -3362,7 +3367,7 @@ public final class Level2 {
         m.w(h0 + 0x577e, -1);                                             // h0_6da4
         nextWave();
         m.w(h0 + 0x1fa, 1);
-        m.w(h0 + 0x3134, 1);
+        m.w(h0 + 0x3134, 0);
         m.b(h0 + 0x3136, 0);
         musicStart();
         playerReset(p);
@@ -3378,8 +3383,9 @@ public final class Level2 {
         m.w(h0 + 0x1ac, 0);
         objectsReset();
         panelGraphics();
+        for (int i = 0; i < 0xc8; i++) lineWait.run();                   // h0_cca2 : $c8 trames
         int start = m.w(h0 + 0x67c);
-        if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) start = 0x1b10;
+        if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) start = 0;
         scrollInit(start);
         m.w(h0 + FADE_RATE, 1);
         fadeInSetup(h2 + 0x276aa, h2 + 0x27ca2, 0x20);
@@ -3387,16 +3393,17 @@ public final class Level2 {
         shotsReset();
         shotImages(p);
         m.w(h0 + 0xe3c, m.w(h0 + 0x1f0));
-        m.w(h0 + 0x1c4, m.w(h0 + 0x1f2));
+        m.w(h0 + 0x1c4, -1);
         panelColours();
         copperCopy();
+        m.w(h0 + 0x1c4, m.w(h0 + 0x1f2));
         if (m.w(h0 + 0x1c4) == 0) {
             m.l(h2 + 0x27ae6, 0x980000); m.l(h2 + 0x27aea, 0x980000); m.l(h2 + 0x27aee, 0x980000);
         } else m.l(h2 + 0x27aee, -2);
         hiscorePanel();
         shipGraphics();
-        m.customL(0x80, h2 + unmapped(2, 0x23946));
-        m.l(h0 + 0x178, h2 + unmapped(2, 0x23946));
+        m.customL(0x80, h2 + 0x275e6);
+        m.l(h0 + 0x178, h2 + 0x275e6);
         weaponPanel();
         craftCaps();
         if (m.w(h0 + 0x644) != 0) m.w(h0 + 0x4778, 0x16);
@@ -3425,17 +3432,19 @@ public final class Level2 {
         for (int o : new int[]{0x60, 0x68, 0x6c, 0x64, 0x56}) m.w(a0 + o, 0);
     }
 
-    /** {@code h0_cd32} : variables des ennemis et du boss remises à zéro. */
+    /** {@code h0_cd32} : variables des ennemis du niveau 2 remises à zéro, voie 0 muette, grue et boss oubliés. */
     void enemyReset() {
-        for (int a : new int[]{0xa90, 0xa92, unmapped(0, 0x8a2a), unmapped(0, 0x8c58)}) m.w(h0 + a, 0);
-        m.l(h0 + unmapped(0, 0x8c5a), h0 + unmapped(0, 0x8c5e));
-        m.l(h0 + unmapped(0, 0x8c9a), 0);
-        m.w(h0 + unmapped(0, 0x8c9e), 0);
-        m.w(h0 + unmapped(0, 0x9c64), 0);
-        m.l(h0 + unmapped(0, 0x9c66), 0);
-        for (int a : new int[]{unmapped(0, 0xa650), unmapped(0, 0xa6c4), unmapped(0, 0xa6c6), unmapped(0, 0xa6c8), unmapped(0, 0xa6ca), unmapped(0, 0xa6cc), unmapped(0, 0xa6ce), unmapped(0, 0xa6d0)}) m.w(h0 + a, 0);
-        m.l(h0 + unmapped(0, 0xa6d2), 0); m.l(h0 + unmapped(0, 0xa6d6), 0); m.l(h0 + unmapped(0, 0xa6da), 0);
-        m.w(h0 + unmapped(0, 0x64f4), 0);
+        m.w(h0 + 0xa90, 0);
+        m.w(h0 + 0xa92, 0);
+        m.l(h0 + 0x92ae, h0 + 0x92b2);
+        m.w(h0 + 0xa72a, 0);
+        m.w(h0 + 0x6bd6, 0);
+        m.custom(0xa8, 0);
+        for (int i = 0; i < 30; i += 4) {
+            if (i + 4 <= 30) m.l(h0 + 0x86c0 + i, m.l(h0 + 0x8684 + i));
+            else m.w(h0 + 0x86c0 + i, m.w(h0 + 0x8684 + i));
+        }
+        m.w(h0 + 0xcd88, 0);
     }
 
     /** {@code h0_4ed6} : tous les objets retirés, leurs structures effacées, affichage nettoyé. */
@@ -3491,6 +3500,7 @@ public final class Level2 {
         }
         m.w(h0 + 0x1a8, saved);
         frameWait.accept(SCROLL_INIT_FRAMES);
+        lineWait.run();
     }
 
     /** {@code h0_ed98} : sprites du vaisseau rangés à gauche, barre d'état. */
@@ -3558,10 +3568,10 @@ public final class Level2 {
 
     /** {@code h0_ce6a} : images des options (lasers latéraux) recopiées, sprites rangés. */
     void optionSprites() {
-        int[][] c = {{0x9e0, 4, 0x18f02}, {0x9e0, 0x100, 0x18f82}, {0xe00, 4, 0x18f02}, {0xe00, 0x100, 0x18f82},
-                {0x9e0, 0xa0, 0x19002}, {0x9e0, 0x19c, 0x19082}, {0xe00, 0xa0, 0x19002}, {0xe00, 0x19c, 0x19082},
-                {unmapped(0, 0xebc), 4, 0x18f42}, {unmapped(0, 0xebc), 0x100, 0x18fc2}, {0x11ee, 4, 0x18f42}, {0x11ee, 0x100, 0x18fc2},
-                {unmapped(0, 0xebc), 0xa0, 0x19042}, {unmapped(0, 0xebc), 0x19c, 0x190c2}, {0x11ee, 0xa0, 0x19042}, {0x11ee, 0x19c, 0x190c2}};
+        int[][] c = {{0x4e7e, 4, 0x18f02}, {0x4e7e, 0x100, 0x18f82}, {0x5076, 4, 0x18f02}, {0x5076, 0x100, 0x18f82},
+                {0x4e7e, 0xa0, 0x19002}, {0x4e7e, 0x19c, 0x19082}, {0x5076, 0xa0, 0x19002}, {0x5076, 0x19c, 0x19082},
+                {0x526e, 4, 0x18f42}, {0x526e, 0x100, 0x18fc2}, {0x5466, 4, 0x18f42}, {0x5466, 0x100, 0x18fc2},
+                {0x526e, 0xa0, 0x19042}, {0x526e, 0x19c, 0x190c2}, {0x5466, 0xa0, 0x19042}, {0x5466, 0x19c, 0x190c2}};
         for (int[] e : c) for (int i = 0; i < 0x40; i += 4) m.l(h2 + e[0] + e[1] + i, m.l(h0 + e[2] + i));
         m.l(h0 + 0xce66, h2 + 0x4e7e);
         int[][] s = {{0x16ade, 6}, {0x16afa, 6}, {0x16b16, 0x104}, {0x16b32, 0x104}};
@@ -3718,11 +3728,6 @@ public final class Level2 {
 
     // ------------------------------------------------------------------ démarrage et sortie du niveau
 
-    /** Attente « ligne 256 » ({@code h0_b6} : VHPOSR à $ff puis à 0), fournie par le moteur. */
-    public Runnable lineWait = () -> { throw new Untranslated("attente du faisceau hors moteur"); };
-
-    /** Graine du hasard imposée (outils de test : celle de l'original) ; null : lue au faisceau. */
-    public Runnable seedOverride;
 
     /**
      * {@code h0_0}-{@code h0_1e} : démarrage du niveau : paramètres du chargeur ({@code a0} = bloc),
@@ -3743,10 +3748,8 @@ public final class Level2 {
         m.l(0x6c, h2 + 0x162);
         m.custom(0x9a, 0x8030);
         m.custom(0x9a, 0xc000);
-        waitFrames50();
         m.custom(0x34, 0xff01);                                           // h0_203a : POTGO
         m.custom(0x34, 0xff01);
-        waitFrames50();
         bobTables();                                                      // h0_ebda
         frameWait.accept(1);                                              // ~0,8 trame sur le 68000
         starPointers();
@@ -3768,6 +3771,7 @@ public final class Level2 {
         unpackLate = 1;
         choosePlayer();
         if (m.w(h0 + 0x680) != 0) return 0x70;
+        gradientInit();
         int d1 = levelRestart();
         m.w(h0 + 0x1ca, 0);
         shotSettings(h0 + PLAYER, d1);
@@ -3949,6 +3953,25 @@ public final class Level2 {
         }
     }
 
+    // adresses du niveau pour le moteur (portées comme les autres)
+    @Override public int vblFlag() { return h0 + 0x1a0; }
+    @Override public int waitLoopStart() { return h0 + 0x824; }
+    @Override public int waitLoopEnd() { return h0 + 0x82a; }
+    @Override public int mainReturn() { return h0 + 0x5c; }
+    @Override public int audioHandler() { return h0 + 0x2170; }
+
+    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
+    @Override
+    public int exitPc(int at) {
+        return switch (at) {
+            case 0x6a -> h0 + 0x68;
+            case 0x70 -> h0 + 0x6e;
+            case 0x5e -> h0 + 0x5c;
+            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
+        };
+    }
+
+
     /**
      * Sortie du niveau ({@code h0_68} : fin de partie ; {@code h0_6e} : niveau fini ou abandon) :
      * musique coupée, VBL du chargeur rendue, joueurs rendus au chargeur. Renvoie d7 (touche).
@@ -3980,20 +4003,6 @@ public final class Level2 {
         }
     }
 
-    /** Branche du code d'origine pas encore traduite (l'appel est alors laissé au code d'origine). */
-    /**
-     * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par
-     * l'outil de portage) : la branche n'est pas encore traduite pour ce niveau.
-     */
-    static int unmapped(int hunk, int address) {
-        throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));
-    }
-
-    static final class Untranslated extends RuntimeException {
-        Untranslated(String where) {
-            super(where, null, false, false);
-        }
-    }
 
     /** Recopie la position dans l'entrée d'affichage de l'objet ({@code move.l $1a(a0),([$1e,a0])}). */
     void show(int obj) {
@@ -5391,6 +5400,14 @@ public final class Level2 {
         if (n < 0) m.w(h0 + OBJECT_COUNT, 0);
     }
 
+    /**
+     * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par
+     * l'outil de portage) : la branche n'est pas encore traduite pour ce niveau.
+     */
+    static int unmapped(int hunk, int address) {
+        throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));
+    }
+
     // ------------------------------------------------------------------ niveau 2 : codes d'apparition
 
     //@apparition 1 -> { m.w(h0 + MAX_OBJECTS, 3); m.w(h0 + 0x6540, ~m.w(h0 + 0x6540)); create(spawnX(), spawnY(), h0 + (m.w(h0 + 0x6540) != 0 ? 0x70b4 : 0x7042), 0); }
@@ -5555,10 +5572,30 @@ public final class Level2 {
         if ((short) (random(0x14) - 8) < 0) return;
         if (createA5(spawnX(), spawnY(), h0 + 0x8212) < 0) return;
         speakNow(h0 + 0x386e);
+    }
+
+    // ------------------------------------------------------------------ niveau 2 : démarrage
+
+    /**
+     * {@code h0_16b50} : liste Copper du dégradé ({@code h2_278a6}) : 61 lignes (attente, couleur $1b4 =
+     * valeur de {@code h0_16bda}), puis les attentes recalées ({@link #gradientWaits}).
+     */
+    void gradientInit() {
+        int d1 = m.uw(h0 + 0x16b4e) - (divu(m.l(h0 + 0x1c0), 0x5c) & 0xffff);
+        int a0 = h0 + 0x16bda, a1 = h2 + 0x278a6;
+        for (int i = 0; i < 0x3d; i++, a1 += 8, a0 += 4) {
+            m.w(a1, (d1 << 8) | 1);
+            m.w(a1 + 2, 0xff00);
+            m.w(a1 + 4, 0x1b4);
+            m.w(a1 + 6, m.w(a0));
+            d1 += m.w(a0 + 2);
+        }
+        gradientWaits();
     }
 
     // ------------------------------------------------------------------ niveau 2 : boss (trois parties)
 
+    //@coup 0x17a2 -> { }                                                   // morceau du vaisseau : rts
     //@init 0xb764 -> { m.l(obj + 0x42, h0 + 0xbf56); m.l(obj + 0x3e, h0 + 0xbf56); m.w(obj + 0x1a, scrollX() + 0x1c8); m.w(obj + 0x12, 0x2e); picture(obj, 0x11088); m.w(obj + 0x46, 0x96); }
     //@objet 0xb79c -> bossCore2(obj);
     //@init 0xb902 -> picture(obj, 0x11088);
