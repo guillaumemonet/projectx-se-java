@@ -110,6 +110,10 @@ public final class Level2 {
             int r = routine - h0;
             switch (r) {
                 case 0x4f16 -> objectLoop();
+                case 0xa50 -> voiceZeroRelease();
+                case 0xb7c -> sceneryHitsShip();
+                case 0xce8 -> shotsHitScenery();
+                case 0x16b9c -> gradientWaits();
                 case 0x60a8 -> scroll();
                 case 0x6144 -> columnStep();
                 case 0x462e -> steer();
@@ -170,6 +174,93 @@ public final class Level2 {
         for (int i = 0; i < 16; i++) {
             int e = m.l(h0 + DISPLAY_FREE + 4 * i);
             if (e != 0) m.w(e, -1);
+        }
+    }
+
+    /**
+     * {@code h0_a50} : un son continu sur la voie 0 avance {@code h0_a90} à chaque trame ; quand le
+     * compteur n'a pas bougé depuis la trame précédente, la voie 0 est coupée (volume et longueur nuls).
+     */
+    void voiceZeroRelease() {
+        if (m.w(h0 + 0xa90) == 0) return;
+        if (m.w(h0 + 0xa90) != m.w(h0 + 0xa92)) {
+            m.w(h0 + 0xa92, m.w(h0 + 0xa90));
+            return;
+        }
+        m.w(h0 + 0xa90, 0);
+        m.w(h0 + 0xa92, 0);
+        m.custom(0xa8, 0);
+        m.custom(0xa4, 0);
+    }
+
+    /** BZERO du dernier blit (DMACONR bit 13). */
+    boolean blitZero() {
+        if (m.blitter != null) return m.blitter.zero;
+        return (m.uw(0xdff002) & 0x2000) != 0;
+    }
+
+    /**
+     * {@code h0_b7c} : collision du vaisseau avec le décor. Les 20 lignes de 48 pixels de la carte du
+     * décor ({@code h1_2800}, $2e octets par ligne, adresses de ligne {@code h0_ee64}) sous le vaisseau
+     * sont recopiées en {@code h2_45c6}, puis le blitter fait le ET avec le masque du vaisseau
+     * ({@code h2_454e}) : un résultat non nul blesse comme un ennemi (sauf bouclier).
+     */
+    void sceneryHitsShip() {
+        int x = m.uw(h0 + 0x600);
+        int a0 = h1 + 0x2800 + ((x >>> 4) << 1);
+        int y = m.uw(h0 + 0x604);
+        a0 += 2 + m.uw(h0 + 0xee64 + (short) (2 * y));
+        int a1 = h2 + 0x45c6;
+        for (int k = 0; k < 20; k++, a1 += 6) {
+            m.l(a1, m.l(a0 + 0x2e * k));
+            m.w(a1 + 4, m.w(a0 + 0x2e * k + 4));
+        }
+        int shift = (x & 0xf) << 12;
+        m.customL(0x44, 0xffff0000);
+        m.custom(0x42, shift);
+        m.custom(0x40, shift | 0xcc0);
+        m.customL(0x62, 0);
+        m.customL(0x4c, h2 + 0x45c6);
+        m.customL(0x50, h2 + 0x454e);
+        m.custom(0x58, 0x503);
+        if (blitZero()) return;
+        if (m.w(h0 + 0x1c8) != 0) return;
+        m.w(h0 + 0x660, -1);
+        if (m.w(h0 + 0x1da) != 0) return;
+        m.w(h0 + 0x664, m.w(h0 + 0x664) - 1);
+        if (m.w(h0 + 0x664) >= 0) return;
+        m.w(h0 + 0x668, 2);
+    }
+
+    /**
+     * {@code h0_ce8} : un tir du joueur (affiché) dont le point de la carte du décor ({@code h1_2800})
+     * est plein repart de sa position de départ (+$18, +$1a).
+     */
+    void shotsHitScenery() {
+        int d6 = ((m.uw(h0 + 0x1ae) >>> 4) << 1) & 0xffff;
+        int a0 = h0 + (m.w(h0 + 0x65c) == 4 ? 0x1acc : 0x1af0);
+        do {
+            int a1 = m.l(a0);
+            a0 += 4;
+            int a2 = m.l(a1 + 8);
+            if (m.l(a2 + 0x12) == 0) continue;
+            short d7 = (short) ((m.w(a2 + 0x1e) & ~1) + m.w(a1 + 0x28) + d6);
+            if (m.w(h1 + 0x2800 + d7) == 0) continue;
+            m.w(a1, m.w(a1 + 0x18));
+            m.w(a1 + 4, m.w(a1 + 0x1a));
+        } while (m.l(a0) != 0);
+    }
+
+    /**
+     * {@code h0_16b9c} : attentes Copper du dégradé ({@code h2_278a6}, 61 lignes de 8 octets) : la
+     * première ligne remonte avec le défilement vertical ({@code h0_1c0} / $5c), écarts {@code h0_16bdc}.
+     */
+    void gradientWaits() {
+        int d1 = m.uw(h0 + 0x16b4e) - (divu(m.l(h0 + 0x1c0), 0x5c) & 0xffff);
+        int a0 = h0 + 0x16bdc, a1 = h2 + 0x278a6;
+        for (int i = 0; i < 0x3d; i++, a1 += 8, a0 += 4) {
+            m.w(a1, (d1 << 8) | 1);
+            d1 += m.w(a0);
         }
     }
 
