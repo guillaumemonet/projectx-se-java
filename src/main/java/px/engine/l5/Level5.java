@@ -106,7 +106,7 @@ public final class Level5 extends px.engine.LevelCode {
                 case -0x9898 -> { move2(obj); if (m.w(obj + 0x14) != 0) m.w(obj + 0x14, m.w(obj + 0x14) - 1); leaveOrShow(obj, -0x10); }
                 case -0x98fe -> boss4(obj);
                 case -0x99c0 -> boss4Dive(obj);
-                case -0x9a28 -> { m.w(obj + 0x1a, m.w(obj + 0x1a) + 1); if ((short) ((short) (scrollX() + 0xf0) - m.w(obj + 0x1a)) < 0) { m.l(obj, h0 + unmapped(0, 0x98fe)); picture(obj, unmapped(0, 0xf9d0)); m.l(obj + 8, h0 + 0xa97a); m.l(obj + 0xc, h0 + unmapped(0, 0x8402)); m.w(obj + 0x58, 1); } show(obj); }
+                case -0x9a28 -> { m.w(obj + 0x1a, m.w(obj + 0x1a) + 1); if ((short) ((short) (scrollX() + 0xf0) - m.w(obj + 0x1a)) < 0) { m.l(obj, h0 + unmapped(0, 0x98fe)); picture(obj, unmapped(0, 0xf9d0)); m.l(obj + 8, h0 + 0x8c); m.l(obj + 0xc, h0 + unmapped(0, 0x8402)); m.w(obj + 0x58, 1); } show(obj); }
                 case -0x9a9c -> { move2(obj); short y = m.w(obj + 0x1c); if ((short) (y - 0x30) < 0 || (short) (y - 0x100) >= 0) { remove(obj); return; } leaveOrShow(obj, -0x20); }
                 case -0x8a62 -> waver(obj);
                 case -0x8b9c -> faller(obj);
@@ -231,7 +231,7 @@ public final class Level5 extends px.engine.LevelCode {
                 case 0xcf0 -> sceneryHitsShip();
                 case 0xe5c -> shotsHitScenery();
                 case -0x16b9c -> gradientWaits();
-                case 0x63f8 -> scroll();
+                case 0x639e, 0x63f8 -> scroll();
                 case 0x6494 -> columnStep();
                 case 0x480c -> steer();
                 case 0x4958 -> movePlayer();
@@ -241,7 +241,7 @@ public final class Level5 extends px.engine.LevelCode {
                     if (a0 != 0) { m.l(h0 + 0x2e2, 0); call(a0, 0); }
                 }
                 case 0x5130 -> deferred();
-                case 0xa97a -> { }                                          // rts (VBL : routine h0_280 vide)
+                case 0x8c -> { }                                          // rts (VBL : routine h0_280 vide)
                 case 0x1562 -> { if (m.w(h0 + 0x2d4) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
                 case 0x14ba -> { if (m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_1216 (démo)"); }
                 case 0x15d6 -> death();
@@ -1024,7 +1024,7 @@ public final class Level5 extends px.engine.LevelCode {
             case -0x847a -> machineHit(obj, shot);
             case -0x8830 -> bossHit3(obj, shot);
             case -0x17a2 -> { }                                                   // morceau du vaisseau : rts
-            case 0xa97a -> { }
+            case 0x8c -> { }
             case -0x871c -> triadHit(obj, shot);
             case -0x7fff0001 -> {
                 flashWithParent(obj);
@@ -1479,39 +1479,10 @@ public final class Level5 extends px.engine.LevelCode {
         copperColours();
     }
 
-    /**
-     * {@code h0_15e3c} : couleurs recopiées dans les autres listes Copper, plus deux palettes sous l'eau :
-     * {@code h2_23804(N1)} (rouge −2, bleu −1) et {@code h2_23780(N1)} (chaque composante −1), depuis {@code h2_1b470}.
-     */
+    /** {@code h0_15e3c} : couleurs recopiées dans les autres listes Copper ({@code h2_1b7ae}, {@code h2_1b20e}). */
     void copperColours() {
         for (int i = 0; i < 0x7c; i++) m.b(h2 + 0x1b7ae + i, m.u8(h2 + 0x1b46e + i));
         for (int i = 0; i < 0x80; i += 4) m.l(h2 + 0x1b20e + i, m.l(h2 + 0x1b46a + i));
-        for (int i = 0; i < 0x1f; i++) {
-            int c = m.uw(h2 + 0x1b470 + 4 * i);
-            int r = c & 0xf00;
-            c &= 0xf0ff;
-            r = r >= 0x200 ? r - 0x200 : 0;
-            c |= r;
-            int b = c & 0xf;
-            c &= 0xfff0;
-            if (b != 0) b--;
-            m.w(h2 + unmapped(2, 0x23804) + 4 * i, c | b);
-        }
-        for (int i = 0; i < 0x1f; i++) {
-            int c = m.uw(h2 + 0x1b470 + 4 * i);
-            int r = c & 0xf00;
-            c &= 0xf0ff;
-            if (r != 0) r -= 0x100;
-            c |= r;
-            int g = c & 0xf0;
-            c &= 0xff0f;
-            if (g != 0) g -= 0x10;
-            c |= g;
-            int b = c & 0xf;
-            c &= 0xfff0;
-            if (b != 0) b--;
-            m.w(h2 + unmapped(2, 0x23780) + 4 * i, c | b);
-        }
         copperCopy();
     }
 
@@ -1653,7 +1624,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** {@code h0_2f46} (VBL après une nouvelle ligne) : départ des notes marquées (bit 15 de la période). */
     void musicNotes() {
-        m.l(h0 + 0x280, h0 + 0xa97a);
+        m.l(h0 + 0x280, h0 + 0x8c);
         int a2 = h0 + MUSIC, reg = 0xa0;
         int d1 = 1;
         for (int v = 0; v < 4; v++, a2 += 0x20, reg += 0x10) {
@@ -2471,26 +2442,28 @@ public final class Level5 extends px.engine.LevelCode {
     }
 
     /**
-     * {@code h0_c4c8} / {@code h0_c5b8} (interruption Copper) : lasers latéraux (+$44) : deux tirs vers
-     * le haut, deux vers le bas, $e pixels par trame ; repartent du vaisseau toutes les 4 trames.
+     * {@code h0_b6b4} (interruption Copper) : lasers latéraux (SIDE, +$44) : deux vers le haut, deux vers le
+     * bas, $e pixels par trame ; repartent du vaisseau toutes les 4 trames. Les deux décomptes
+     * ({@code h0_c5b4}, {@code h0_c6a4}) n'avancent que si {@code h0_c5b4} n'est pas à -1.
      */
     void sideLasers() {
         int p = h0 + PLAYER;
         fire = m.l(h0 + 0xb6d8);
-        if (m.w(p + 0x44) == 0) return;
-        m.l(h0 + 0xc5b4, m.l(h0 + 0xc5b4) - 1);
-        laserUp(p, h0 + 0xb2c0);
-        laserUp(p, h0 + 0xb300);
+        if (m.w(p + 0x44) != 0) {
+            if (m.l(h0 + 0xc5b4) != -1) m.l(h0 + 0xc5b4, m.l(h0 + 0xc5b4) - 1);
+            laserUp(p, h0 + 0xb2c0);
+            laserUp(p, h0 + 0xb300);
+        }
         fire = m.l(h0 + 0xb6d8);
         if (m.w(p + 0x44) == 0) return;
-        m.l(h0 + 0xc6a4, m.l(h0 + 0xc6a4) - 1);
+        if (m.l(h0 + 0xc5b4) != -1) m.l(h0 + 0xc6a4, m.l(h0 + 0xc6a4) - 1);
         laserDown(p, h0 + 0xb340);
         laserDown(p, h0 + 0xb380);
     }
 
     /** {@code h0_c4f2} : laser latéral vers le haut ; arrêté par le décor ({@link #laserScenery}). */
     private void laserUp(int p, int a1) {
-        m.w(a1 + 4, m.w(a1 + 4) - 0xe);
+        if ((short) (m.w(a1 + 4) + 0x200) >= 0) m.w(a1 + 4, m.w(a1 + 4) - 0xe);
         int a2 = m.l(a1 + 8);
         if ((short) (m.w(a2 + 2) - 0x10) >= 0) {
             m.w(a2 + 2, m.w(a2 + 2) - 0xe);
@@ -2508,7 +2481,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** {@code h0_c5e2} : laser latéral vers le bas ; arrêté par le décor. */
     private void laserDown(int p, int a1) {
-        m.w(a1 + 4, m.w(a1 + 4) + 0xe);
+        if ((short) (m.w(a1 + 4) + 0x200) >= 0) m.w(a1 + 4, m.w(a1 + 4) + 0xe);
         if ((short) (m.w(a1 + 4) - 0x140) < 0) {
             int a2 = m.l(a1 + 8);
             m.w(a2 + 2, m.w(a2 + 2) + 0xe);
@@ -2788,8 +2761,6 @@ public final class Level5 extends px.engine.LevelCode {
             m.w(h2 + c + 2, m.w(a0));
             m.w(h2 + c + 6, m.w(a0 + 2));
         }
-        m.w(h2 + unmapped(2, 0x23818), m.w(a0) + 0x10);
-        m.w(h2 + unmapped(2, 0x2381c), m.w(a0 + 2) + 0x10);
     }
 
     // ------------------------------------------------------------------ fin de niveau
@@ -2928,7 +2899,7 @@ public final class Level5 extends px.engine.LevelCode {
         }
         int next = m.l(h0 + 0x280);
         if (next == h0 + 0x2f46) musicNotes();
-        else if (next != h0 + 0xa97a) throw new Untranslated(String.format("h0_%x (VBL)", next - h0));
+        else if (next != h0 + 0x8c) throw new Untranslated(String.format("h0_%x (VBL)", next - h0));
         soundUpdate();
         speechEnd();
         m.custom(0x9c, 0x20);
@@ -3480,11 +3451,6 @@ public final class Level5 extends px.engine.LevelCode {
         shipAnimation(); shipAnimation(); shipAnimation();
         m.l(h0 + 0x2ba, 0); m.l(h0 + 0x2be, 0); m.l(h0 + 0x2c2, 0);
         m.w(h0 + 0x224a, 0);
-        m.l(h0 + unmapped(0, 0xb08), 0x9f);
-        m.l(h0 + unmapped(0, 0x2b8), 0);
-        m.w(h0 + unmapped(0, 0x4b20), 0);
-        m.w(h0 + unmapped(0, 0x2b6), 0);
-        m.w(h0 + 0x6e56, 0);
         m.l(h2 + 0x1b69e, 0x960020);
         for (int a : new int[]{0x224a, 0x225e, 0x46b2, 0x3de6, 0x39e6, 0x26fc}) m.w(h0 + a, 0);
         m.l(h0 + 0xd430, 0);
@@ -3492,13 +3458,14 @@ public final class Level5 extends px.engine.LevelCode {
         m.w(h0 + 0x5a4e, -1);                                             // h0_6e5a
         nextWave();
         m.w(h0 + 0x2e6, 1);
-        m.l(h0 + unmapped(0, 0xb74), h0 + unmapped(0, 0xb78));
         m.w(h0 + 0x335a, 0);
         m.b(h0 + 0x335c, 0);
         musicStart();
         playerReset(p);
         if (m.l(h0 + 0x2d0) != 0) m.w(p + 0x78, 0);
-        enemyReset();
+        m.l(h0 + 0xbaa, h0 + 0xbb2);
+        m.l(h0 + 0xbae, h0 + 0xbce);
+        copperBands();
         unpack(h0 + 0x17658, h3 + 0x6c22);                                // h0_a942
         buildMask();
         frameWait.accept(UNPACK_FRAMES + unpackLate);
@@ -3508,17 +3475,12 @@ public final class Level5 extends px.engine.LevelCode {
         for (int i = 0; i < 0x28; i++) m.b(h0 + 0x44ea0 + i, 0);
         m.w(h0 + 0x298, 0);
         objectsReset();
-        m.w(h0 + MAX_OBJECTS, 0x10);
-        create(0x61a8, 0x200, h0 + unmapped(0, 0x77be), 0);                           // gerbe de l'eau (h0_8d86(N1))
-        m.w(h0 + MAX_OBJECTS, 0);
-        m.w(h0 + 0x534c, 0);
         panelGraphics();
         for (int i = 0; i < 0xc8; i++) lineWait.run();                   // h0_a8ea : $c8 trames
         int start = m.w(h0 + 0x768);
         if (m.w(h0 + 0x2d4) != 0 || m.l(h0 + 0x2d0) != 0) start = 0;
         scrollInit(start);
         m.l(h0 + 0x2ac, 0x33c);
-        waterLine();
         m.w(h0 + FADE_RATE, 1);
         fadeInSetup(h2 + 0x1b46a, h2 + 0x1b886, 0x20);
         shipSpriteReset();
@@ -3543,7 +3505,7 @@ public final class Level5 extends px.engine.LevelCode {
     }
 
     /** durées sur le 68000 des longues routines de la reprise (mesurées), rendues par le moteur */
-    static final int UNPACK_FRAMES = 9, SCROLL_INIT_FRAMES = 1;
+    static final int UNPACK_FRAMES = 9, SCROLL_INIT_FRAMES = 2;
     /**
      * trame de plus pour le décompactage du premier démarrage : il commence alors au milieu d'une
      * trame (après {@code h0_c6aa}), non au début, et finit donc une trame plus tard
@@ -3692,10 +3654,10 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** {@code h0_aa5c} : images des options (lasers latéraux) recopiées, sprites rangés. */
     void optionSprites() {
-        int[][] c = {{unmapped(0, 0xbf0), 4, 0x17458}, {unmapped(0, 0xbf0), 0x100, 0x174d8}, {0xc6e, 4, 0x17458}, {0xc6e, 0x100, 0x174d8},
-                {unmapped(0, 0xbf0), 0xa0, 0x17558}, {unmapped(0, 0xbf0), 0x19c, 0x175d8}, {0xc6e, 0xa0, 0x17558}, {0xc6e, 0x19c, 0x175d8},
-                {0xe66, 4, 0x17498}, {0xe66, 0x100, 0x17518}, {0x105e, 4, 0x17498}, {0x105e, 0x100, 0x17518},
-                {0xe66, 0xa0, 0x17598}, {0xe66, 0x19c, 0x17618}, {0x105e, 0xa0, 0x17598}, {0x105e, 0x19c, 0x17618}};
+        int[][] c = {{0xbb6, 4, 0x17458}, {0xbb6, 0x100, 0x174d8}, {0xdae, 4, 0x17458}, {0xdae, 0x100, 0x174d8},
+                {0xbb6, 0xa0, 0x17558}, {0xbb6, 0x19c, 0x175d8}, {0xdae, 0xa0, 0x17558}, {0xdae, 0x19c, 0x175d8},
+                {0xfa6, 4, 0x17498}, {0xfa6, 0x100, 0x17518}, {0x119e, 4, 0x17498}, {0x119e, 0x100, 0x17518},
+                {0xfa6, 0xa0, 0x17598}, {0xfa6, 0x19c, 0x17618}, {0x119e, 0xa0, 0x17598}, {0x119e, 0x19c, 0x17618}};
         for (int[] e : c) for (int i = 0; i < 0x40; i += 4) m.l(h2 + e[0] + e[1] + i, m.l(h0 + e[2] + i));
         m.l(h0 + 0xaa58, h2 + 0xbb6);
         int[][] s = {{0x15188, 6}, {0x151a4, 6}, {0x151c0, 0x104}, {0x151dc, 0x104}};
@@ -4126,6 +4088,7 @@ public final class Level5 extends px.engine.LevelCode {
     /** Routine appelée par adresse ({@code jmp (a1)}, champ +$4a…). */
     void call(int routine, int obj) {
         switch (routine - h0) {
+            case 0xa95a -> endOfLevel5();
             case -0xa7b2 -> endOfLevel4();
             case -0xa7c4 -> endOfLevelGraphics();
             case -0xaeea -> endOfLevelGraphics();
@@ -4841,7 +4804,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** {@code h0_4e88} : l'objet devient une capsule de bonus (3 au plus à la fois, {@code h0_505e}). */
     void dropPod(int obj) {
-        if ((short) (m.w(h0 + 0x505e) - 3) >= 0) { remove(obj); return; }
+        if ((short) (m.w(h0 + 0x505e) - 2) >= 0) { remove(obj); return; }
         m.l(obj + 0x3e, h0 + 0x5000);
         m.l(obj + 0x42, h0 + 0x5000);
         m.w(obj + 0x46, m.w(obj + 0x1c));
@@ -5211,7 +5174,7 @@ public final class Level5 extends px.engine.LevelCode {
         if (m.w(h0 + 0xc8) != 2) return;
         if (m.w(h0 + 0x27e) == 0) return;
         if (m.w(h0 + 0x26fc) != 0 && voice == 2) return;
-        boolean speech = (short) (n - 0x2e) < 0 && n >= 0x1b;
+        boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;
         if (speech) {                                                    // h0_27f4 : voix, toujours sur la voie 2
             m.w(h0 + 0x26fc, 1);
             m.b(h0 + 0x27c6, 0xff);
@@ -7331,7 +7294,7 @@ public final class Level5 extends px.engine.LevelCode {
     //@init 0x98d0 -> { picture(obj, unmapped(0, 0xf9d0)); m.l(obj + 0x42, h0 + unmapped(0, 0x9ade)); m.l(obj + 0x3e, h0 + unmapped(0, 0x9ade)); m.w(obj + 0x46, m.w(obj + 0x1c)); m.w(obj + 0x58, 0x19); m.w(obj + 0x48, 0); }
     //@objet 0x98fe -> boss4(obj);
     //@objet 0x99c0 -> boss4Dive(obj);
-    //@objet 0x9a28 -> { m.w(obj + 0x1a, m.w(obj + 0x1a) + 1); if ((short) ((short) (scrollX() + 0xf0) - m.w(obj + 0x1a)) < 0) { m.l(obj, h0 + unmapped(0, 0x98fe)); picture(obj, unmapped(0, 0xf9d0)); m.l(obj + 8, h0 + 0xa97a); m.l(obj + 0xc, h0 + unmapped(0, 0x8402)); m.w(obj + 0x58, 1); } show(obj); }
+    //@objet 0x9a28 -> { m.w(obj + 0x1a, m.w(obj + 0x1a) + 1); if ((short) ((short) (scrollX() + 0xf0) - m.w(obj + 0x1a)) < 0) { m.l(obj, h0 + unmapped(0, 0x98fe)); picture(obj, unmapped(0, 0xf9d0)); m.l(obj + 8, h0 + 0x8c); m.l(obj + 0xc, h0 + unmapped(0, 0x8402)); m.w(obj + 0x58, 1); } show(obj); }
     //@init 0x9a72 -> picture(obj, unmapped(0, 0xfab0));
     //@init 0x9a80 -> picture(obj, unmapped(0, 0xfabc));
     //@init 0x9a8e -> picture(obj, unmapped(0, 0xfac8));
@@ -7795,7 +7758,7 @@ public final class Level5 extends px.engine.LevelCode {
     void copperBands() {
         int q = (short) divu(m.l(h0 + 0x2ac), 0x2e);
         int d0 = ((0x62 - q) & 0xffff) << 24;
-        d0 |= 0xff00;
+        d0 |= 0x1ff00;                                                   // attente : ligne, masque $ff00
         m.l(h2 + 0x1b6a2, d0);
         d0 += 0x14000000;
         m.l(h2 + 0x1b6aa, d0);
@@ -7816,6 +7779,16 @@ public final class Level5 extends px.engine.LevelCode {
         int a0 = m.l(h0 + ptr);
         if (m.w(a0) == -1) { a0 = h0 + 0xbb2; m.l(h0 + ptr, a0); }
         return a0;
+    }
+
+    //@appel 0xa95a -> endOfLevel5();
+
+    /** {@code h0_a95a} (appel différé, arrivée du boss) : nouvelles images décompressées, masque refait, tir rendu possible. */
+    void endOfLevel5() {
+        unpack(h0 + 0x23b10, h3 + 0x6c22);
+        buildMask();
+        frameWait.accept(5);                                             // durée sur le 68000 : 5 trames
+        m.w(h0 + 0x2e6, 1);
     }
 
     // ------------------------------------------------------------------ niveau 5 : ennemis

@@ -8,6 +8,52 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixes_lib  # noqa: E402
 
 FIXES = [
+    # durée sur le 68000 du défilement initial au niveau 5 : 2 trames
+    ("""    static final int UNPACK_FRAMES = 9, SCROLL_INIT_FRAMES = 1;""", """    static final int UNPACK_FRAMES = 9, SCROLL_INIT_FRAMES = 2;"""),
+    # h0_aa5c : options du niveau 5 (h2_bb6, h2_dae, h2_fa6, h2_119e)
+    ("""        int[][] c = {{unmapped(0, 0xbf0), 4, 0x17458}, {unmapped(0, 0xbf0), 0x100, 0x174d8}, {0xc6e, 4, 0x17458}, {0xc6e, 0x100, 0x174d8},
+                {unmapped(0, 0xbf0), 0xa0, 0x17558}, {unmapped(0, 0xbf0), 0x19c, 0x175d8}, {0xc6e, 0xa0, 0x17558}, {0xc6e, 0x19c, 0x175d8},
+                {0xe66, 4, 0x17498}, {0xe66, 0x100, 0x17518}, {0x105e, 4, 0x17498}, {0x105e, 0x100, 0x17518},
+                {0xe66, 0xa0, 0x17598}, {0xe66, 0x19c, 0x17618}, {0x105e, 0xa0, 0x17598}, {0x105e, 0x19c, 0x17618}};""",
+     """        int[][] c = {{0xbb6, 4, 0x17458}, {0xbb6, 0x100, 0x174d8}, {0xdae, 4, 0x17458}, {0xdae, 0x100, 0x174d8},
+                {0xbb6, 0xa0, 0x17558}, {0xbb6, 0x19c, 0x175d8}, {0xdae, 0xa0, 0x17558}, {0xdae, 0x19c, 0x175d8},
+                {0xfa6, 4, 0x17498}, {0xfa6, 0x100, 0x17518}, {0x119e, 4, 0x17498}, {0x119e, 0x100, 0x17518},
+                {0xfa6, 0xa0, 0x17598}, {0xfa6, 0x19c, 0x17618}, {0x119e, 0xa0, 0x17598}, {0x119e, 0x19c, 0x17618}};"""),
+    # h0_a3b6 : reprise du niveau 5 : ni eau ni gerbe ; bandes Copper remises au début de leur table
+    ("""        m.l(h0 + unmapped(0, 0xb08), 0x9f);
+        m.l(h0 + unmapped(0, 0x2b8), 0);
+        m.w(h0 + unmapped(0, 0x4b20), 0);
+        m.w(h0 + unmapped(0, 0x2b6), 0);
+        m.w(h0 + 0x6e56, 0);
+""", ""),
+    ("""        m.l(h0 + unmapped(0, 0xb74), h0 + unmapped(0, 0xb78));
+""", ""),
+    ("""        if (m.l(h0 + 0x2d0) != 0) m.w(p + 0x78, 0);
+        enemyReset();
+""", """        if (m.l(h0 + 0x2d0) != 0) m.w(p + 0x78, 0);
+        m.l(h0 + 0xbaa, h0 + 0xbb2);
+        m.l(h0 + 0xbae, h0 + 0xbce);
+        copperBands();
+"""),
+    ("""        m.w(h0 + MAX_OBJECTS, 0x10);
+        create(0x61a8, 0x200, h0 + unmapped(0, 0x77be), 0);                           // gerbe de l'eau (h0_8d86(N1))
+        m.w(h0 + MAX_OBJECTS, 0);
+        m.w(h0 + 0x534c, 0);
+""", ""),
+    ("""        m.l(h0 + 0x2ac, 0x33c);
+        waterLine();
+""", """        m.l(h0 + 0x2ac, 0x33c);
+"""),
+    # h0_27e4 : voix $1b-$2e au niveau 5
+    ("""        boolean speech = (short) (n - 0x2e) < 0 && n >= 0x1b;""", """        boolean speech = (short) (n - 0x2f) < 0 && n >= 0x1b;"""),
+    # h0_4e88 : au plus 2 capsules au niveau 5
+    ("""        if ((short) (m.w(h0 + 0x505e) - 3) >= 0) { remove(obj); return; }""", """        if ((short) (m.w(h0 + 0x505e) - 2) >= 0) { remove(obj); return; }"""),
+    # h0_46b4 : couleurs de l'arme : trois listes Copper, pas d'eau
+    ("""        m.w(h2 + unmapped(2, 0x23818), m.w(a0) + 0x10);
+        m.w(h2 + unmapped(2, 0x2381c), m.w(a0 + 2) + 0x10);
+""", ""),
+    # h0_639e : le défilement commence par remplir les registres de -1
+    ("""                case 0x63f8 -> scroll();""", """                case 0x639e, 0x63f8 -> scroll();"""),
     # h0_b0e : bandes de la liste Copper (niveau5/boucle.java)
     ("""                case 0x50e6 -> objectLoop();""", """                case 0x50e6 -> objectLoop();
                 case 0xb0e -> copperBands();"""),
@@ -37,6 +83,71 @@ FIXES = [
 ]
 
 METHODS = {
+    # h0_b6b4 : lasers latéraux du niveau 5 : décomptes seulement si h0_c5b4 ≠ -1 (aussi pour ceux du bas), y figé sous -$200
+    'void sideLasers()': '''
+    /**
+     * {@code h0_b6b4} (interruption Copper) : lasers latéraux (SIDE, +$44) : deux vers le haut, deux vers le
+     * bas, $e pixels par trame ; repartent du vaisseau toutes les 4 trames. Les deux décomptes
+     * ({@code h0_c5b4}, {@code h0_c6a4}) n'avancent que si {@code h0_c5b4} n'est pas à -1.
+     */
+    void sideLasers() {
+        int p = h0 + PLAYER;
+        fire = m.l(h0 + 0xb6d8);
+        if (m.w(p + 0x44) != 0) {
+            if (m.l(h0 + 0xc5b4) != -1) m.l(h0 + 0xc5b4, m.l(h0 + 0xc5b4) - 1);
+            laserUp(p, h0 + 0xb2c0);
+            laserUp(p, h0 + 0xb300);
+        }
+        fire = m.l(h0 + 0xb6d8);
+        if (m.w(p + 0x44) == 0) return;
+        if (m.l(h0 + 0xc5b4) != -1) m.l(h0 + 0xc6a4, m.l(h0 + 0xc6a4) - 1);
+        laserDown(p, h0 + 0xb340);
+        laserDown(p, h0 + 0xb380);
+    }''',
+    'private void laserUp(int p, int a1)': '''
+    /** {@code h0_c4f2} : laser latéral vers le haut ; arrêté par le décor ({@link #laserScenery}). */
+    private void laserUp(int p, int a1) {
+        if ((short) (m.w(a1 + 4) + 0x200) >= 0) m.w(a1 + 4, m.w(a1 + 4) - 0xe);
+        int a2 = m.l(a1 + 8);
+        if ((short) (m.w(a2 + 2) - 0x10) >= 0) {
+            m.w(a2 + 2, m.w(a2 + 2) - 0xe);
+            m.l(a1 + 0x2c, m.l(a1 + 0x2c) - 0x284);
+        } else {
+            m.l(a2, 0x3500005);
+            if ((short) fire != 0 && m.l(h0 + 0xc5b4) < 0) {
+                m.l(h0 + 0xc5b4, 3);
+                laserStart(p, a1, -0x14);
+                return;
+            }
+        }
+        laserScenery(a1);
+    }''',
+    'private void laserDown(int p, int a1)': '''
+    /** {@code h0_c5e2} : laser latéral vers le bas ; arrêté par le décor. */
+    private void laserDown(int p, int a1) {
+        if ((short) (m.w(a1 + 4) + 0x200) >= 0) m.w(a1 + 4, m.w(a1 + 4) + 0xe);
+        if ((short) (m.w(a1 + 4) - 0x140) < 0) {
+            int a2 = m.l(a1 + 8);
+            m.w(a2 + 2, m.w(a2 + 2) + 0xe);
+            m.l(a1 + 0x2c, m.l(a1 + 0x2c) + 0x284);
+        } else {
+            m.l(m.l(a1 + 8), 0x3500005);
+            if ((short) fire != 0 && m.l(h0 + 0xc6a4) < 0) {
+                m.l(h0 + 0xc6a4, 3);
+                laserStart(p, a1, 0x16);
+                return;
+            }
+        }
+        laserScenery(a1);
+    }''',
+    # h0_15e3c : pas de palettes sous l'eau au niveau 5
+    'void copperColours()': '''
+    /** {@code h0_15e3c} : couleurs recopiées dans les autres listes Copper ({@code h2_1b7ae}, {@code h2_1b20e}). */
+    void copperColours() {
+        for (int i = 0; i < 0x7c; i++) m.b(h2 + 0x1b7ae + i, m.u8(h2 + 0x1b46e + i));
+        for (int i = 0; i < 0x80; i += 4) m.l(h2 + 0x1b20e + i, m.l(h2 + 0x1b46a + i));
+        copperCopy();
+    }''',
     # h0_665a : codes d'apparition du niveau 5 (niveau5/apparitions.java)
     'void spawn(int code)': '''
     /** {@code h0_665a} : code d'apparition (voir {@link #spawn5}). */

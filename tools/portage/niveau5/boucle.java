@@ -8,7 +8,7 @@
     void copperBands() {
         int q = (short) divu(m.l(h0 + 0x2ac), 0x2e);
         int d0 = ((0x62 - q) & 0xffff) << 24;
-        d0 |= 0xff00;
+        d0 |= 0x1ff00;                                                   // attente : ligne, masque $ff00
         m.l(h2 + 0x1b6a2, d0);
         d0 += 0x14000000;
         m.l(h2 + 0x1b6aa, d0);
@@ -29,4 +29,14 @@
         int a0 = m.l(h0 + ptr);
         if (m.w(a0) == -1) { a0 = h0 + 0xbb2; m.l(h0 + ptr, a0); }
         return a0;
+    }
+
+    //@appel 0xa95a -> endOfLevel5();
+
+    /** {@code h0_a95a} (appel différé, arrivée du boss) : nouvelles images décompressées, masque refait, tir rendu possible. */
+    void endOfLevel5() {
+        unpack(h0 + 0x23b10, h3 + 0x6c22);
+        buildMask();
+        frameWait.accept(5);                                             // durée sur le 68000 : 5 trames
+        m.w(h0 + 0x2e6, 1);
     }

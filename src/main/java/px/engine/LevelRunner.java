@@ -54,6 +54,7 @@ public final class LevelRunner {
             case 2 -> new LevelRunner(g, "niveau 2", (m, base) -> new px.engine.l2.Level2(m, base), true);
             case 3 -> new LevelRunner(g, "niveau 3", (m, base) -> new px.engine.l3.Level3(m, base), true);
             case 4 -> new LevelRunner(g, "niveau 4", (m, base) -> new px.engine.l4.Level4(m, base), true);
+            case 5 -> new LevelRunner(g, "niveau 5", (m, base) -> new px.engine.l5.Level5(m, base), true);
             default -> null;
         };
     }
