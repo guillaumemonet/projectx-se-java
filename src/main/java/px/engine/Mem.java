@@ -97,6 +97,13 @@ public final class Mem {
         if (blitter != null) blitter.write(reg, v);
     }
 
+    /** écriture d'un octet d'un CIA (filtre audio, LED) */
+    public java.util.function.IntBinaryOperator ciaWrite = (a, v) -> 0;
+
+    public void cia(int addr, int v) {
+        ciaWrite.applyAsInt(addr, v & 0xff);
+    }
+
     /** lecture d'un octet d'un CIA (clavier, manette, port parallèle) */
     public int cia(int addr) {
         return ciaRead.applyAsInt(addr) & 0xff;

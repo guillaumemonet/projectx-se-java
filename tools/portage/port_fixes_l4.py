@@ -8,6 +8,84 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixes_lib  # noqa: E402
 
 FIXES = [
+    # h0_b26e… : au niveau 4, le premier tir latéral teste d'abord le x de l'autre tir (non signé), puis le sien (signé)
+    ("""        if (m.w(h0 + 0xbbde) != 0) {
+            m.w(h0 + 0xbbde, 0);
+        } else {
+            if (second) { shotSprite(a1); return; }
+            if (Integer.compareUnsigned(d7 & 0xffff, m.uw(a1)) > 0) { shotSprite(a1); return; }
+            m.w(a1, 0x3e80);""", """        int other = second ? h0 + 0xb26e : h0 + 0xb2ae;
+        if (!second && Integer.compareUnsigned(d7 & 0xffff, m.uw(other)) > 0) { shotSprite(a1); return; }
+        if (m.w(h0 + 0xbbde) != 0) {
+            m.w(h0 + 0xbbde, 0);
+        } else {
+            if (second) { shotSprite(a1); return; }
+            if ((short) ((short) d7 - m.w(a1)) >= 0) { shotSprite(a1); return; }
+            m.w(a1, 0x3e80);"""),
+    # h0_a1c2 : reprise du niveau 4 : eau (h0_b08 = $9f, vague h0_b78), gerbe créée (h0_77be), ligne d'eau placée
+    ("""        m.l(h0 + 0x2c0, 0); m.l(h0 + 0x2c4, 0); m.l(h0 + 0x2c8, 0); m.l(h0 + 0x2b8, 0);
+        m.w(h0 + 0x2b6, 0);""", """        m.l(h0 + 0x2c0, 0); m.l(h0 + 0x2c4, 0); m.l(h0 + 0x2c8, 0);
+        m.w(h0 + 0x2be, 0);
+        m.l(h0 + 0xb08, 0x9f);
+        m.l(h0 + 0x2b8, 0);
+        m.w(h0 + 0x4b20, 0);
+        m.w(h0 + 0x2b6, 0);
+        m.w(h0 + 0x6fda, 0);"""),
+    ("""        m.w(h0 + 0x2f0, 1);
+        m.w(h0 + 0x34d4, 0);
+        m.b(h0 + 0x34d6, 0);
+        musicStart();""", """        m.w(h0 + 0x2f0, 1);
+        m.l(h0 + 0xb74, h0 + 0xb78);
+        m.w(h0 + 0x34d4, 0);
+        m.b(h0 + 0x34d6, 0);
+        musicStart();"""),
+    ("""        objectsReset();
+        panelGraphics();
+        for (int i = 0; i < 0xc8; i++) lineWait.run();""", """        objectsReset();
+        m.w(h0 + MAX_OBJECTS, 0x10);
+        create(0x61a8, 0x200, h0 + 0x77be, 0);                           // gerbe de l'eau (h0_8d86)
+        m.w(h0 + MAX_OBJECTS, 0);
+        m.w(h0 + 0x5518, 0);
+        panelGraphics();
+        for (int i = 0; i < 0xc8; i++) lineWait.run();"""),
+    ("""        scrollInit(start);
+        m.w(h0 + FADE_RATE, 1);""", """        scrollInit(start);
+        m.l(h0 + 0x2ac, 0x33c);
+        waterLine();
+        m.w(h0 + FADE_RATE, 1);"""),
+    # h0_2942 : pas de bascule de la voie 0 au niveau 4
+    ("        if (voice == 0 && m.w(h0 + unmapped(0, 0xaa8)) != 0) voice = 1;\n", ""),
+    # h0_49b4 : sous l'eau, vitesse 1 (pas de 3 trames), filtre audio allumé ; vitesse maximale −1
+    ("""        short d1 = m.w(p + 0x24);
+        boolean d2 = false, d3 = false;""", """        short d1 = m.w(p + 0x24);
+        if ((short) ((short) (m.w(p + 4) + 0xa) - m.w(h0 + 0xb72)) >= 0) {
+            if (m.l(m.l(h0 + 0x268) + 8) == 2) {
+                m.cia(0xbfe001, m.cia(0xbfe001) & ~2);                   // filtre audio allumé
+                m.w(h0 + 0x4b20, 1);
+            }
+            d1 = 1;
+            m.w(p + 0x2c, 3);
+        } else {
+            m.cia(0xbfe001, m.cia(0xbfe001) | 2);
+            m.w(h0 + 0x4b20, 0);
+        }
+        boolean d2 = false, d3 = false;"""),
+    ("""        clampSpeed(vx, m.w(p + 0x20));
+        clampSpeed(vy, m.w(p + 0x20));""", """        short max = m.w(p + 0x20);
+        if (m.w(h0 + 0x4b20) != 0 && (short) (max - 2) >= 0) max--;
+        clampSpeed(vx, max);
+        clampSpeed(vy, m.w(p + 0x20));"""),
+    # h0_a8de : $118 octets recopiés au niveau 4
+    ("        for (int i = 0; i < 0x120; i += 4) m.l(h2 + 0x2360a + i, m.l(src + i));", "        for (int i = 0; i < 0x118; i += 4) m.l(h2 + 0x2360a + i, m.l(src + i));"),
+    # h0_a90a : 1re colonne dans le hunk 2 (bf0, de8, fe0, 11d8 au niveau 4)
+    ("""        int[][] c = {{0xe8c, 4, 0x17d7c}, {0xe8c, 0x100, 0x17dfc}, {0x1084, 4, 0x17d7c}, {0x1084, 0x100, 0x17dfc},
+                {0xe8c, 0xa0, 0x17e7c}, {0xe8c, 0x19c, 0x17efc}, {0x1084, 0xa0, 0x17e7c}, {0x1084, 0x19c, 0x17efc},
+                {0x127c, 4, 0x17dbc}, {0x127c, 0x100, 0x17e3c}, {0x1474, 4, 0x17dbc}, {0x1474, 0x100, 0x17e3c},
+                {0x127c, 0xa0, 0x17ebc}, {0x127c, 0x19c, 0x17f3c}, {0x1474, 0xa0, 0x17ebc}, {0x1474, 0x19c, 0x17f3c}};""",
+     """        int[][] c = {{0xbf0, 4, 0x17d7c}, {0xbf0, 0x100, 0x17dfc}, {0xde8, 4, 0x17d7c}, {0xde8, 0x100, 0x17dfc},
+                {0xbf0, 0xa0, 0x17e7c}, {0xbf0, 0x19c, 0x17efc}, {0xde8, 0xa0, 0x17e7c}, {0xde8, 0x19c, 0x17efc},
+                {0xfe0, 4, 0x17dbc}, {0xfe0, 0x100, 0x17e3c}, {0x11d8, 4, 0x17dbc}, {0x11d8, 0x100, 0x17e3c},
+                {0xfe0, 0xa0, 0x17ebc}, {0xfe0, 0x19c, 0x17f3c}, {0x11d8, 0xa0, 0x17ebc}, {0x11d8, 0x19c, 0x17f3c}};"""),
     # objets de $68 octets aux niveaux 4 et 5
     ("        while (m.l(obj + 0x26) != 0) obj += 0x80;", "        while (m.l(obj + 0x26) != 0) obj += 0x68;"),
     ("        for (int i = 0; i < 0x800; i++) m.b(h0 + OBJECTS + i, 0);", "        for (int i = 0; i < 0x680; i++) m.b(h0 + OBJECTS + i, 0);"),
@@ -33,6 +111,94 @@ FIXES = [
 ]
 
 METHODS = {
+    'void enemyReset()': '''
+    /** {@code h0_a7ec} : variables des ennemis du niveau 4 remises à zéro. */
+    void enemyReset() {
+        for (int a : new int[]{0x8e24, 0x6a5a, 0x6ac6, 0x6b24, 0x6daa, 0x6e94, 0x6b66, 0x6b68, 0x6ede, 0x6ee0})
+            m.w(h0 + a, 0);
+    }''',
+    # h0_480a : couleurs de l'arme aussi dans la liste Copper sous l'eau (h2_2397e) et h2_23818/1c (+$10)
+    'void weaponColours(int p)': '''
+    /** {@code h0_480a} : couleurs de l'arme (+$5c) dans les trois listes Copper ; sous l'eau, +$10. */
+    void weaponColours(int p) {
+        int a0 = switch (m.w(p + 0x5c)) {
+            case 1 -> h2 + 0x23a3e;
+            case 2 -> h2 + 0x23a32;
+            case 3 -> h2 + 0x23a36;
+            case 4 -> h2 + 0x23a3a;
+            default -> p;
+        };
+        for (int c : new int[]{0x23556, 0x23722, 0x2397e}) {
+            m.w(h2 + c + 2, m.w(a0));
+            m.w(h2 + c + 6, m.w(a0 + 2));
+        }
+        m.w(h2 + 0x23818, m.w(a0) + 0x10);
+        m.w(h2 + 0x2381c, m.w(a0 + 2) + 0x10);
+    }''',
+    # h0_c0f2 : au niveau 4 le missile vise (x + $30, y) et son image suit la direction (h0_1030, cible x + $50)
+    'private void steerMissile(int a1, int target)': '''
+    /**
+     * {@code h0_c0f2} : tous les 3 pas, vx ±2 vers x + $30 de la cible, vy ±2 vers son y (bornées à ±8) ;
+     * image d'après la direction vers (x + $50, y) de la cible ({@code h0_1030}, table {@code h0_c1cc}).
+     */
+    private void steerMissile(int a1, int target) {
+        m.w(a1 + 0x20, m.w(a1 + 0x20) + 1);
+        if ((short) (m.w(a1 + 0x20) - 3) >= 0) {
+            m.w(a1 + 0x20, 0);
+            m.w(a1 + 0xc, m.w(a1 + 0xc) + ((short) (m.w(a1) - (short) (m.w(target + 0x1a) + 0x30)) < 0 ? 2 : -2));
+            m.w(a1 + 0x10, m.w(a1 + 0x10) + ((short) (m.w(a1 + 4) - m.w(target + 0x1c)) < 0 ? 2 : -2));
+        }
+        short d0 = m.w(a1 + 0xc), d1 = m.w(a1 + 0x10);
+        if ((short) (d0 - 8) >= 0) d0 = 8;
+        if ((short) (d0 + 8) < 0) d0 = -8;
+        m.w(a1 + 0xc, d0);
+        if ((short) (d1 - 8) >= 0) d1 = 8;
+        if ((short) (d1 + 8) < 0) d1 = -8;
+        m.w(a1 + 0x10, d1);
+        m.w(a1, m.w(a1) + d0);
+        m.w(a1 + 4, m.w(a1 + 4) + d1);
+        shotSprite(a1);
+        int dir = direction(m.uw(a1), m.uw(a1 + 4), (m.w(target + 0x1a) + 0x50) & 0xffff, m.uw(target + 0x1c));
+        dir = (short) dir;
+        m.l(m.l(a1 + 8) + 0x2a, m.l(h0 + 0xc1cc + (short) (dir * 4)));
+    }''',
+    # h0_166ba : couleurs recopiées, plus deux palettes assombries pour le dessous de l'eau
+    'void copperColours()': '''
+    /**
+     * {@code h0_166ba} : couleurs recopiées dans les autres listes Copper, plus deux palettes sous l'eau :
+     * {@code h2_23804} (rouge −2, bleu −1) et {@code h2_23780} (chaque composante −1), depuis {@code h2_23544}.
+     */
+    void copperColours() {
+        for (int i = 0; i < 0x7c; i++) m.b(h2 + 0x2396a + i, m.u8(h2 + 0x23802 + i));
+        for (int i = 0; i < 0x80; i += 4) m.l(h2 + 0x232e2 + i, m.l(h2 + 0x2353e + i));
+        for (int i = 0; i < 0x1f; i++) {
+            int c = m.uw(h2 + 0x23544 + 4 * i);
+            int r = c & 0xf00;
+            c &= 0xf0ff;
+            r = r >= 0x200 ? r - 0x200 : 0;
+            c |= r;
+            int b = c & 0xf;
+            c &= 0xfff0;
+            if (b != 0) b--;
+            m.w(h2 + 0x23804 + 4 * i, c | b);
+        }
+        for (int i = 0; i < 0x1f; i++) {
+            int c = m.uw(h2 + 0x23544 + 4 * i);
+            int r = c & 0xf00;
+            c &= 0xf0ff;
+            if (r != 0) r -= 0x100;
+            c |= r;
+            int g = c & 0xf0;
+            c &= 0xff0f;
+            if (g != 0) g -= 0x10;
+            c |= g;
+            int b = c & 0xf;
+            c &= 0xfff0;
+            if (b != 0) b--;
+            m.w(h2 + 0x23780 + 4 * i, c | b);
+        }
+        copperCopy();
+    }''',
     # h0_6926 : table des codes d'apparition du niveau 4
     'void spawn(int code)': '''
     /** {@code h0_6926} : répartiteur des codes d'apparition de la carte du niveau 4 (64 entrées). */

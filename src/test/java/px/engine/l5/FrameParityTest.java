@@ -1,0 +1,86 @@
+package px.engine.l5;
+
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import px.data.ProjectXData;
+import px.disk.AdfDownload;
+import px.game.Campaign;
+import px.game.OriginalLevel;
+import px.oracle.Probe;
+import px.oracle.RoutineOracle;
+import px.tools.Coverage;
+
+/**
+ * Une trame du niveau 5, système par système : chaque appel de la boucle principale, de
+ * l'interruption Copper et du VBL est rejoué en Java ({@link Level5}) et comparé octet par octet.
+ * Le bilan donne, par routine, le nombre d'appels identiques et ceux qui restent à traduire.
+ *
+ * <p>{@link Level5} est engendré depuis {@code Level4} par {@code tools/portage/regen5.sh}.
+ */
+class FrameParityTest {
+
+    /** points d'appel (hunk, adresse du jsr/bsr, adresse suivante) */
+    static final int[][] SITES = {
+        // boucle principale
+        {0, 0x926, 0x92c}, {0, 0x92c, 0x932}, {0, 0x932, 0x938}, {0, 0x938, 0x93e}, {0, 0x93e, 0x942}, {0, 0x942, 0x948}, {0, 0x948, 0x94c}, {0, 0x94c, 0x950}, {0, 0x950, 0x954}, {0, 0x954, 0x95a}, {0, 0x95a, 0x95e}, {0, 0x95e, 0x962}, {0, 0x962, 0x966}, {0, 0x966, 0x96c}, {0, 0x96c, 0x972}, {0, 0x972, 0x976}, {0, 0x976, 0x97a},
+        {0, 0xac8, 0xacc},                                            // touche Espace : amélioration
+        // interruption Copper
+        {2, 0x23e, 0x244}, {2, 0x24c, 0x252}, {2, 0x252, 0x258}, {2, 0x258, 0x25e}, {2, 0x25e, 0x264}, {2, 0x26c, 0x272}, {2, 0x272, 0x278},
+        // VBL
+        {2, 0x1aa, 0x1b0}, {2, 0x1ba, 0x1c0}, {2, 0x1c0, 0x1c6}, {2, 0x1c6, 0x1cc}, {2, 0x1cc, 0x1d2}, {2, 0x1d2, 0x1d8}, {2, 0x1d8, 0x1de}, {2, 0x1de, 0x1e4}, {2, 0x1e4, 0x1ea}, {2, 0x1ea, 0x1f0}, {2, 0x1f0, 0x1f6}, {2, 0x21c, 0x21e}, {2, 0x21e, 0x224}, {2, 0x224, 0x22a},
+    };
+
+    static final int[] UPGRADES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 5, 6, 7, 8, 4};
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "vaisseau {0}")
+    @org.junit.jupiter.params.provider.CsvSource({"0", "1", "2"})
+    void level5FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft) throws Exception {
+        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
+        assumeTrue(Boolean.getBoolean("px.niveau5"), "portage du niveau 5 en cours : -Dpx.niveau5=true");
+        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        Campaign c = new Campaign(data, 1, craft, craft, 1, true);
+        c.skipTo(7);
+        OriginalLevel g = c.startStage();
+        g.setInvincible(!Boolean.getBoolean("px.mortel"));                 // -Dpx.mortel=true : avec les morts
+        Probe o = new Probe(g);
+        Level5[] l5 = new Level5[1];
+        int[] a5 = new int[1];                                            // a5 à l'entrée (codes d'apparition)
+        java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();
+        List<RoutineOracle.Site> sites = new ArrayList<>();
+        for (int[] s : SITES) {
+            int call = o.at(s[0], s[1]);
+            sites.add(new RoutineOracle.Site("", call, o.at(s[0], s[2]),
+                    () -> px.engine.l1.FrameParityTest.target(g, call), () -> { a5[0] = g.cpu.a[5]; return g.cpu.d[1]; },
+                    (mem, target, arg) -> {
+                        if (l5[0] == null) l5[0] = new Level5(mem, g.base);
+                        l5[0].entryD1 = arg;
+                        l5[0].entryA5 = a5[0];
+                        boolean ok = l5[0].system(target);
+                        if (!ok) reasons.merge(l5[0].untranslated, 1, Integer::sum);
+                        return ok;
+                    }));
+        }
+        RoutineOracle oracle = new RoutineOracle(g, sites, true);
+        Coverage.AutoPlayer pilot = new Coverage.AutoPlayer(g, UPGRADES).player(0x6ec);
+        int frames = Integer.getInteger("px.parityFrames", 20000);
+        for (int f = 0; f < frames && !g.finished && oracle.mismatch == null; f++) {
+            oracle.frame = f;
+            pilot.drive(g.bus, f);
+            g.runFrame();
+        }
+        StringBuilder done = new StringBuilder(), todo = new StringBuilder();
+        for (var e : oracle.stats.entrySet()) {
+            if (e.getValue().compared > 0) done.append(' ').append(e.getKey()).append('=').append(e.getValue().compared);
+            if (e.getValue().skipped > 0) todo.append(' ').append(e.getKey()).append('=').append(e.getValue().skipped);
+        }
+        System.out.println("[parité n5] vaisseau " + craft + ", " + g.frame + " trames");
+        System.out.println("[parité n5] identiques :" + done);
+        System.out.println("[parité n5] à traduire :" + todo);
+        System.out.println("[parité n5] branches : " + reasons);
+        System.out.println("[parité n5] différence : " + oracle.mismatch);
+        assertNull(oracle.mismatch);
+    }
+}

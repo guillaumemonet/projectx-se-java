@@ -53,6 +53,7 @@ public final class LevelRunner {
             case 1 -> new LevelRunner(g, "niveau 1", (m, base) -> new px.engine.l1.Level1(m, base));
             case 2 -> new LevelRunner(g, "niveau 2", (m, base) -> new px.engine.l2.Level2(m, base), true);
             case 3 -> new LevelRunner(g, "niveau 3", (m, base) -> new px.engine.l3.Level3(m, base), true);
+            case 4 -> new LevelRunner(g, "niveau 4", (m, base) -> new px.engine.l4.Level4(m, base), true);
             default -> null;
         };
     }
@@ -70,6 +71,7 @@ public final class LevelRunner {
         m.chips = (r, v) -> bus.write16(0xdff000 | r, v);
         m.chipRead = r -> bus.read16(0xdff000 | r);
         m.ciaRead = bus::read8;
+        m.ciaWrite = (a, v) -> { bus.write8(a, v); return 0; };
         m.writes = a -> {
             if (undo != null) undo.putIfAbsent(a, bus.ram[a]);
         };

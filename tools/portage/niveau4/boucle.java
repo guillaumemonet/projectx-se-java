@@ -50,3 +50,21 @@
         if (m.l(h0 + 0xb08) - 0x58 < 0) return;
         m.l(h0 + 0xb08, m.l(h0 + 0xb08) - 1);
     }
+
+    //@appel 0xa7b2 -> endOfLevel4();
+    //@appel 0xa7c4 -> endOfLevelGraphics();
+
+    /**
+     * {@code h0_a7b2} (appel différé de la fin du niveau 4) : vaisseau arrêté, défilement coupé le temps de
+     * décompresser les nouvelles images et de refaire le plan de masque ({@code h0_a7c4}), puis repris.
+     */
+    void endOfLevel4() {
+        m.w(h0 + 0x70e, 0);
+        m.w(h0 + 0x712, 0);
+        m.w(h0 + 0x284, 0);
+        unpack(h0 + 0x22398, h3 + 0x6c22);
+        buildMask();
+        frameWait.accept(9);                                             // durée sur le 68000 : 9 trames
+        m.w(h0 + 0x2f0, 1);
+        m.w(h0 + 0x284, 1);
+    }

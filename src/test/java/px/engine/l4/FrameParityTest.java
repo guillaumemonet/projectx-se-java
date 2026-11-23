@@ -39,7 +39,6 @@ class FrameParityTest {
     @org.junit.jupiter.params.provider.CsvSource({"0", "1", "2"})
     void level4FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        assumeTrue(Boolean.getBoolean("px.niveau4"), "portage du niveau 4 en cours : -Dpx.niveau4=true");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
         Campaign c = new Campaign(data, 1, craft, craft, 1, true);
         c.skipTo(5);
