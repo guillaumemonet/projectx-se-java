@@ -197,6 +197,14 @@ tasks.register('bot', JavaExec) {
          project.findProperty('frames') ?: '80000', layout.buildDirectory.dir('disasm/bot').get().asFile.absolutePath)
 }
 
+// gradle watch -Pat="1 400 d5f6" : instructions de l'original qui écrivent à h0_d5f6 (étape 1, 400 trames)
+tasks.register('watch', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'px.tools.Watch'
+    args((project.findProperty('at') ?: '1 400 0').split(' '))
+}
+
 tasks.register('ramDump', JavaExec) {
     group = 'development'
     classpath = sourceSets.test.runtimeClasspath

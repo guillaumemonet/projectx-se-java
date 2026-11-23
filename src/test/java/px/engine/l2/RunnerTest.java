@@ -13,8 +13,7 @@ import px.tools.Coverage;
 
 /**
  * Le niveau 2 joué par le moteur Java ({@link LevelRunner}) à côté du 68000, mêmes commandes : à chaque
- * trame au repos, l'état du jeu (défilement, vaisseau, score, objets) doit être le même. Le portage
- * n'est pas fini : le test ne tourne qu'avec {@code -Dpx.niveau2=true}. Vaisseau invincible : après une
+ * trame au repos, l'état du jeu (défilement, vaisseau, score, objets) doit être le même.  Vaisseau invincible : après une
  * mort, la reprise (décompactage, défilement initial, fondu) dure en Java un nombre fixe de trames, alors
  * que sur le 68000 elle finit plus ou moins tôt dans la trame selon la charge des interruptions ; le
  * défilement peut alors partir avec une trame de décalage.
@@ -25,7 +24,6 @@ class RunnerTest {
     @org.junit.jupiter.params.provider.CsvSource({"0, true", "1, true", "2, true"})
     void level2PlayedInJavaMatchesTheOriginal(int craft, boolean invincible) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        assumeTrue(Boolean.getBoolean("px.niveau2"), "portage du niveau 2 en cours : -Dpx.niveau2=true");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
         OriginalLevel ref = stage2(data, craft), jav = stage2(data, craft);
         if (invincible) {
@@ -34,8 +32,10 @@ class RunnerTest {
         }
         LevelRunner runner = LevelRunner.forStage(jav, 2);
         int h0r = ref.base[0], h0j = jav.base[0];
-        // la graine du hasard vient du faisceau (VHPOSR) : on reprend celle de l'original
-        runner.seedOverride(() -> System.arraycopy(ref.bus.ram, h0r + 0x3742, jav.bus.ram, h0j + 0x3742, 8));
+        // la graine du hasard vient du faisceau (VHPOSR) : on reprend celle de l'original dès qu'il l'a tirée
+        // (le Java démarre plus vite ; il ne s'en sert qu'après l'arrivée du vaisseau)
+        runner.seedOverride(() -> { });
+        boolean seeded = false;
         Coverage.AutoPlayer p1 = new Coverage.AutoPlayer(ref, 1, 2, 3, 4, 5, 6, 7, 8, 9).player(0x600);
         Coverage.AutoPlayer p2 = new Coverage.AutoPlayer(jav, 1, 2, 3, 4, 5, 6, 7, 8, 9).player(0x600);
         int frames = Integer.getInteger("px.parityFrames", 32000);
@@ -49,6 +49,10 @@ class RunnerTest {
             p2.drive(jav.bus, f);
             ref.runFrame();
             runner.frame();
+            if (!seeded && ref.bus.read32(h0r + 0x3742) != 0) {
+                System.arraycopy(ref.bus.ram, h0r + 0x3742, jav.bus.ram, h0j + 0x3742, 8);
+                seeded = true;
+            }
             if (f >= Integer.getInteger("px.debugFrom", -1) && f <= Integer.getInteger("px.debugTo", -1)) {
                 StringBuilder sb = new StringBuilder("[moteur n2] trame " + f + " :");
                 for (int a : new int[]{0x1ae, 0x1ba, 0x1a8, 0x198, 0x1ac, 0x1a0})
@@ -60,6 +64,13 @@ class RunnerTest {
             if (refRest != runner.atRest() && first == null) first = "trame " + f + " : au repos d'un côté seulement (original " + refRest + ")";
             if (first == null && refRest) {
                 compared++;
+                if (compared == Integer.getInteger("px.dumpAt", -1)) {
+                    StringBuilder sb = new StringBuilder("[moteur n2] différences au repos n° " + compared + " (trame " + f + ") :");
+                    int n = 0;
+                    for (int a = 0; a < 0x60000 && n < 80; a++)
+                        if (ref.bus.ram[h0r + a] != jav.bus.ram[h0j + a]) { sb.append(String.format(" %x:%02x/%02x", a, ref.bus.ram[h0r + a] & 0xff, jav.bus.ram[h0j + a] & 0xff)); n++; }
+                    System.out.println(sb);
+                }
                 for (int[] w : watch) {
                     for (int k = 0; k < w[1]; k++) {
                         if (ref.bus.ram[h0r + w[0] + k] != jav.bus.ram[h0j + w[0] + k]) {

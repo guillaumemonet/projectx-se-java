@@ -351,9 +351,8 @@ près, et ses variables sont déplacées par blocs. `tools/portage/regen.sh` eng
 
 `px.engine.l2.FrameParityTest` compare chaque routine au 68000 sur tout le niveau, avec ou sans morts
 (`-Dpx.mortel=true`) ; `px.engine.l2.RunnerTest` joue le niveau entier en Java à côté du 68000 (vaisseau
-invincible) : identique jusqu'à la sortie. Les deux ne tournent qu'avec `-Dpx.niveau2=true`. En jeu :
-`gradle run -Ppx.java -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits ; le
-démarrage du niveau 2 reste sur le 68000).
+invincible) : identique du démarrage à la sortie, 100 % des trames en Java. En jeu :
+`gradle run -Ppx.java -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits).
 
 Limite connue : après une mort, la reprise dure en Java un nombre fixe de trames ; sur le 68000 elle
 finit plus ou moins tôt dans la trame selon la charge des interruptions, et le défilement peut repartir

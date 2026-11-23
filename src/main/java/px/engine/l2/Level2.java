@@ -3527,8 +3527,8 @@ public final class Level2 extends px.engine.LevelCode {
         m.w(a1 + 2, d0 >>> 16);
     }
 
-    /** {@code h0_d4a2} : un tir rangé (structure, position de départ, image). */
-    private void shot(int a0, int a1, int d0, int d1, int d2, int d7) {
+    /** {@code h0_d4a2} : structure d'un tir : position (d1, d2), départ, sprite a1, d0, d7, décalage d6 (+$28). */
+    private void shot(int a0, int a1, int d0, int d1, int d2, int d7, int d6) {
         m.w(a0, d1);
         m.w(a0 + 4, d2);
         m.w(a0 + 0x18, d1);
@@ -3537,20 +3537,21 @@ public final class Level2 extends px.engine.LevelCode {
         m.l(a0 + 8, a1);
         m.w(a0 + 0xc, 0);
         m.w(a0 + 0x10, d0);
+        m.w(a0 + 0x28, d6);
         m.w(a0 + 0x14, d7);
     }
 
     /** {@code h0_d27a} : tous les tirs du joueur rangés, missiles et rayon remis à zéro, sprites d'option. */
     void shotsReset() {
-        int[][] a = {{0xd4ce, 0xfe4e, -1}, {0xd50e, 0xfeb4, 0}, {0xd54e, 0xff1a, 1}, {0xd58e, 0xff80, 0},
-                {0xd7ce, 0x100b2, -16}, {0xd80e, 0x10118, 0x10}};
-        for (int[] s : a) shot(h0 + s[0], h0 + s[1], s[2], 0x3e80, 0x12c, 8);
+        int[][] a = {{0xd4ce, 0xfe4e, -1, 0xbc}, {0xd50e, 0xfeb4, 0, 0xbc}, {0xd54e, 0xff1a, 1, 0xbc}, {0xd58e, 0xff80, 0, 0xbc},
+                {0xd7ce, 0x100b2, -16, -0xb4}, {0xd80e, 0x10118, 0x10, 0x39c}};
+        for (int[] s : a) shot(h0 + s[0], h0 + s[1], s[2], 0x3e80, 0x12c, 8, s[3]);
         for (int[] s : new int[][]{{0xd5ce, 0xffe6}, {0xd60e, 0x1004c}, {0xd64e, 0x1017e}, {0xd68e, 0x101e4}})
-            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 0x20);
-        shot(h0 + 0xd6ce, h0 + 0x16ade, 0, 0, -20, 8);
-        shot(h0 + 0xd70e, h0 + 0x16afa, 0, 0, -20, 8);
-        shot(h0 + 0xd74e, h0 + 0x16b16, 0, 0, 0x12c, 8);
-        shot(h0 + 0xd78e, h0 + 0x16b32, 0, 0, 0x12c, 8);
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 0x20, 0x172);
+        shot(h0 + 0xd6ce, h0 + 0x16ade, 0, 0, -20, 8, -0x2de);
+        shot(h0 + 0xd70e, h0 + 0x16afa, 0, 0, -20, 8, -0x2de);
+        shot(h0 + 0xd74e, h0 + 0x16b16, 0, 0, 0x12c, 8, 0x50a);
+        shot(h0 + 0xd78e, h0 + 0x16b32, 0, 0, 0x12c, 8, 0x50a);
         m.l(h0 + 0xd9ce, 0);
         m.w(h0 + 0xe74c, 1);
         m.w(h0 + 0xe768, 0x3e80);
@@ -3563,7 +3564,7 @@ public final class Level2 extends px.engine.LevelCode {
         optionSprites();
         for (int[] s : new int[][]{{0xd84e, 0xfe4e}, {0xd88e, 0xfeb4}, {0xd8ce, 0xff1a}, {0xd90e, 0xff80},
                 {0xd94e, 0x1017e}, {0xd98e, 0x101e4}})
-            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 8);
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 8, 0xc0);
     }
 
     /** {@code h0_ce6a} : images des options (lasers latéraux) recopiées, sprites rangés. */
@@ -3663,7 +3664,7 @@ public final class Level2 extends px.engine.LevelCode {
 
     /**
      * {@code h0_c12c} : « GET READY » : le vaisseau entre par la gauche (48 trames), message affiché
-     * après le fondu, départ au tir ; protection de départ ($96 pas).
+     * après le fondu, départ au tir ; protection de départ ($96 pas, {@code h0_658} et {@code h0_1c8}).
      */
     void getReady() {
         statusBlits();
@@ -3674,20 +3675,17 @@ public final class Level2 extends px.engine.LevelCode {
         m.w(s + 2, 0x70);
         m.l(h0 + SHIP_SPRITE2, m.l(s));
         m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 0x10);
-        spriteControl(s);
-        spriteControl(h0 + SHIP_SPRITE2);
-        statusSprites();
         m.l(h2 + 0x278a2, 0x960020);
         getReadyMessage();
         for (int i = 0; i < 0x30; i++) {
             waitVbl();
+            m.w(s, m.w(s) + 3);
+            m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 3);
+            statusBlits();
             spriteControl(s);
             spriteControl(h0 + SHIP_SPRITE2);
             statusSprites();
             m.l(h2 + 0x278a2, 0x968020);
-            m.w(s, m.w(s) + 3);
-            m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 3);
-            statusBlits();
             m.w(h0 + 0xfe4e, scrollX() + 0x60);
             m.w(h0 + 0xfe50, 0x140);
             drawObjects();
@@ -3696,12 +3694,26 @@ public final class Level2 extends px.engine.LevelCode {
         m.w(h0 + PLAYER, scrollX() + m.w(s));
         m.w(h0 + 0x606, m.w(s + 2));
         m.w(h0 + 0x658, 0x96);
+        m.w(h0 + 0x1c8, 0x96);
         m.w(h0 + 0x656, 1);
     }
 
-    /** {@code h0_c228} : après le fondu, couleurs du panneau, « GET READY » et attente du tir. */
+    /**
+     * {@code h0_c228} : pendant le fondu, la liste Copper du haut est recopiée ($120 octets) et le
+     * dégradé recalé ; puis couleurs du panneau, « GET READY » et attente du tir.
+     */
     private void getReadyMessage() {
-        waitFade();
+        while (true) {
+            m.w(h2 + 0x27714, m.w(h2 + 0x27cd6));
+            gradientWaits();
+            for (int i = 0; i < 0x120; i += 4) m.l(h2 + 0x27776 + i, m.l(h2 + 0x274c6 + i));
+            if (m.w(h0 + FADE_DONE) != 0) break;
+            if (!framesRun) throw new Untranslated("attente du fondu hors moteur");
+            frameWait.accept(1);
+        }
+        gradientWaits();
+        panelColours();
+        copperCopy();
         int a0 = h2 + 0x27cae;
         for (int c : new int[]{0x276c2, 0x27896, 0x27bd2}) {
             m.w(h2 + c + 2, m.w(a0));
@@ -3751,9 +3763,7 @@ public final class Level2 extends px.engine.LevelCode {
         m.custom(0x34, 0xff01);                                           // h0_203a : POTGO
         m.custom(0x34, 0xff01);
         bobTables();                                                      // h0_ebda
-        frameWait.accept(1);                                              // ~0,8 trame sur le 68000
-        starPointers();
-        starsInit();
+        frameWait.accept(3);                                              // démarrage : 2,8 trames sur le 68000
         m.l(h0 + 0x462a, 0x10);                                           // h0_460a
         if (m.w(h0 + 0x1fc) != 0) m.l(h0 + 0x462a, 0x4c4b400);
         if (seedOverride != null) seedOverride.run();

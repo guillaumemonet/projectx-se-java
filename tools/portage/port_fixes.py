@@ -7,6 +7,12 @@ Usage : port_fixes.py Level2.java — chaque correction doit s'appliquer exactem
 import glob, os, re, sys
 
 FIXES = [
+    # démarrage du niveau 2 (h0_c72a) : pas d'étoiles
+    ("""        frameWait.accept(1);                                              // ~0,8 trame sur le 68000
+        starPointers();
+        starsInit();
+""", """        frameWait.accept(3);                                              // démarrage : 2,8 trames sur le 68000
+"""),
     # h0_63a4 au niveau 2 : fini après la ligne 256 de la trame suivante (une trame et demie)
     ("""        m.w(h0 + 0x1a8, saved);
         frameWait.accept(SCROLL_INIT_FRAMES);""", """        m.w(h0 + 0x1a8, saved);
@@ -187,6 +193,124 @@ FIXES = [
 ]
 
 METHODS = {
+    # h0_c12c : départ du niveau 2 (arrivée du vaisseau, bouclier de départ h0_1c8)
+    'void getReady()': '''
+    /**
+     * {@code h0_c12c} : « GET READY » : le vaisseau entre par la gauche (48 trames), message affiché
+     * après le fondu, départ au tir ; protection de départ ($96 pas, {@code h0_658} et {@code h0_1c8}).
+     */
+    void getReady() {
+        statusBlits();
+        m.w(h0 + 0x198, 1);
+        m.l(h0 + 0x1c0, 0x33c);
+        int s = h0 + SHIP_SPRITE;
+        m.w(s, -0x20);
+        m.w(s + 2, 0x70);
+        m.l(h0 + SHIP_SPRITE2, m.l(s));
+        m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 0x10);
+        m.l(h2 + 0x278a2, 0x960020);
+        getReadyMessage();
+        for (int i = 0; i < 0x30; i++) {
+            waitVbl();
+            m.w(s, m.w(s) + 3);
+            m.w(h0 + SHIP_SPRITE2, m.w(h0 + SHIP_SPRITE2) + 3);
+            statusBlits();
+            spriteControl(s);
+            spriteControl(h0 + SHIP_SPRITE2);
+            statusSprites();
+            m.l(h2 + 0x278a2, 0x968020);
+            m.w(h0 + 0xfe4e, scrollX() + 0x60);
+            m.w(h0 + 0xfe50, 0x140);
+            drawObjects();
+        }
+        m.w(h0 + 0x1aa, 1);
+        m.w(h0 + PLAYER, scrollX() + m.w(s));
+        m.w(h0 + 0x606, m.w(s + 2));
+        m.w(h0 + 0x658, 0x96);
+        m.w(h0 + 0x1c8, 0x96);
+        m.w(h0 + 0x656, 1);
+    }''',
+    'private void getReadyMessage()': '''
+    /**
+     * {@code h0_c228} : pendant le fondu, la liste Copper du haut est recopiée ($120 octets) et le
+     * dégradé recalé ; puis couleurs du panneau, « GET READY » et attente du tir.
+     */
+    private void getReadyMessage() {
+        while (true) {
+            m.w(h2 + 0x27714, m.w(h2 + 0x27cd6));
+            gradientWaits();
+            for (int i = 0; i < 0x120; i += 4) m.l(h2 + 0x27776 + i, m.l(h2 + 0x274c6 + i));
+            if (m.w(h0 + FADE_DONE) != 0) break;
+            if (!framesRun) throw new Untranslated("attente du fondu hors moteur");
+            frameWait.accept(1);
+        }
+        gradientWaits();
+        panelColours();
+        copperCopy();
+        int a0 = h2 + 0x27cae;
+        for (int c : new int[]{0x276c2, 0x27896, 0x27bd2}) {
+            m.w(h2 + c + 2, m.w(a0));
+            m.w(h2 + c + 6, m.w(a0 + 2));
+        }
+        int sprite = h0 + 0xfe4e;
+        int anim = h0 + (m.w(h0 + 0x674) == 1 ? 0x151e8 : 0x151f4);
+        if (m.l(h0 + 0x1e4) != 0) anim = h0 + 0x15218;
+        m.l(sprite + 0x2a, anim);
+        for (int i = 0; i < 2; i++) {
+            m.w(sprite, scrollX() + 0x60);
+            m.w(sprite + 2, 0x80);
+            drawObjects();
+        }
+        m.w(h0 + 0xc346, 0x80);
+        int d1 = m.l(h0 + 0x1e4) != 0 ? 0x64 : 0x1b7740;
+        while (true) {
+            waitVbl();
+            if (--d1 == 0) break;
+            if (((m.cia(0xbfe001) >>> (m.l(h0 + 0x60c) & 7)) & 1) == 0) break;
+        }
+        m.w(h0 + 0x1a8, 1);
+    }''',
+    # h0_d27a : au niveau 2, chaque tir reçoit aussi un décalage (+$28, d6)
+    'private void shot(int a0, int a1, int d0, int d1, int d2, int d7)': '''
+    /** {@code h0_d4a2} : structure d'un tir : position (d1, d2), départ, sprite a1, d0, d7, décalage d6 (+$28). */
+    private void shot(int a0, int a1, int d0, int d1, int d2, int d7, int d6) {
+        m.w(a0, d1);
+        m.w(a0 + 4, d2);
+        m.w(a0 + 0x18, d1);
+        m.w(a0 + 0x1a, d2);
+        m.w(a0 + 4, 0x150);
+        m.l(a0 + 8, a1);
+        m.w(a0 + 0xc, 0);
+        m.w(a0 + 0x10, d0);
+        m.w(a0 + 0x28, d6);
+        m.w(a0 + 0x14, d7);
+    }''',
+    'void shotsReset()': '''
+    /** {@code h0_d27a} : tous les tirs du joueur rangés, missiles et rayon remis à zéro, sprites d'option. */
+    void shotsReset() {
+        int[][] a = {{0xd4ce, 0xfe4e, -1, 0xbc}, {0xd50e, 0xfeb4, 0, 0xbc}, {0xd54e, 0xff1a, 1, 0xbc}, {0xd58e, 0xff80, 0, 0xbc},
+                {0xd7ce, 0x100b2, -16, -0xb4}, {0xd80e, 0x10118, 0x10, 0x39c}};
+        for (int[] s : a) shot(h0 + s[0], h0 + s[1], s[2], 0x3e80, 0x12c, 8, s[3]);
+        for (int[] s : new int[][]{{0xd5ce, 0xffe6}, {0xd60e, 0x1004c}, {0xd64e, 0x1017e}, {0xd68e, 0x101e4}})
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 0x20, 0x172);
+        shot(h0 + 0xd6ce, h0 + 0x16ade, 0, 0, -20, 8, -0x2de);
+        shot(h0 + 0xd70e, h0 + 0x16afa, 0, 0, -20, 8, -0x2de);
+        shot(h0 + 0xd74e, h0 + 0x16b16, 0, 0, 0x12c, 8, 0x50a);
+        shot(h0 + 0xd78e, h0 + 0x16b32, 0, 0, 0x12c, 8, 0x50a);
+        m.l(h0 + 0xd9ce, 0);
+        m.w(h0 + 0xe74c, 1);
+        m.w(h0 + 0xe768, 0x3e80);
+        m.w(h0 + 0xe76a, 0xa0);
+        m.l(h0 + 0xe774, 1);
+        m.w(h0 + 0xe79c, 0);
+        m.l(h0 + 0xe76c, h0 + 0xe7a6);
+        for (int e : new int[]{0xffe6, 0x1004c, 0x1017e, 0x101e4}) m.w(h0 + e, 0x7d00);
+        m.l(h0 + 0xe29a, h0 + 0x155e4);
+        optionSprites();
+        for (int[] s : new int[][]{{0xd84e, 0xfe4e}, {0xd88e, 0xfeb4}, {0xd8ce, 0xff1a}, {0xd90e, 0xff80},
+                {0xd94e, 0x1017e}, {0xd98e, 0x101e4}})
+            shot(h0 + s[0], h0 + s[1], 0, 0x3e80, 0x12c, 8, 0xc0);
+    }''',
     # h0_cd32 : variables des ennemis du niveau 2 remises à zéro
     'void enemyReset()': '''
     /** {@code h0_cd32} : variables des ennemis du niveau 2 remises à zéro, voie 0 muette, grue et boss oubliés. */
