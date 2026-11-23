@@ -8,6 +8,46 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixes_lib  # noqa: E402
 
 FIXES = [
+    # h0_aeea : décompactage des graphismes de fin : 6 trames au niveau 3
+    ("        frameWait.accept(8);                                             // durée sur le 68000 : 8 trames",
+     "        frameWait.accept(6);                                             // durée sur le 68000 : 6 trames"),
+    # durées sur le 68000 au niveau 3 : démarrage plus long, décompactage plus court
+    ("frameWait.accept(3);                                              // démarrage : 2,8 trames sur le 68000",
+     "frameWait.accept(6);                                              // démarrage : 5,8 trames sur le 68000"),
+    ("static final int UNPACK_FRAMES = 11, SCROLL_INIT_FRAMES = 1;", "static final int UNPACK_FRAMES = 9, SCROLL_INIT_FRAMES = 1;"),
+    # h0_b00e : 1re colonne dans le hunk 2 (bb6, dae, fa6, 119e au niveau 3)
+    ("""        int[][] c = {{0x4db4, 4, 0x17362}, {0x4db4, 0x100, 0x173e2}, {0x4fac, 4, 0x17362}, {0x4fac, 0x100, 0x173e2},
+                {0x4db4, 0xa0, 0x17462}, {0x4db4, 0x19c, 0x174e2}, {0x4fac, 0xa0, 0x17462}, {0x4fac, 0x19c, 0x174e2},
+                {unmapped(0, 0x526e), 4, 0x173a2}, {unmapped(0, 0x526e), 0x100, 0x17422}, {unmapped(0, 0x5466), 4, 0x173a2}, {unmapped(0, 0x5466), 0x100, 0x17422},
+                {unmapped(0, 0x526e), 0xa0, 0x174a2}, {unmapped(0, 0x526e), 0x19c, 0x17522}, {unmapped(0, 0x5466), 0xa0, 0x174a2}, {unmapped(0, 0x5466), 0x19c, 0x17522}};""",
+     """        int[][] c = {{0xbb6, 4, 0x17362}, {0xbb6, 0x100, 0x173e2}, {0xdae, 4, 0x17362}, {0xdae, 0x100, 0x173e2},
+                {0xbb6, 0xa0, 0x17462}, {0xbb6, 0x19c, 0x174e2}, {0xdae, 0xa0, 0x17462}, {0xdae, 0x19c, 0x174e2},
+                {0xfa6, 4, 0x173a2}, {0xfa6, 0x100, 0x17422}, {0x119e, 4, 0x173a2}, {0x119e, 0x100, 0x17422},
+                {0xfa6, 0xa0, 0x174a2}, {0xfa6, 0x19c, 0x17522}, {0x119e, 0xa0, 0x174a2}, {0x119e, 0x19c, 0x17522}};"""),
+    # h0_a98c : la reprise du niveau 3 arrête aussi le tremblement (h0_1a4)
+    ("""        m.l(h0 + 0x1ac, 0); m.l(h0 + 0x1b0, 0); m.l(h0 + 0x1b4, 0);
+        m.w(h0 + 0x1a2, 0);""", """        m.l(h0 + 0x1ac, 0); m.l(h0 + 0x1b0, 0); m.l(h0 + 0x1b4, 0); m.l(h0 + 0x1a4, 0);
+        m.w(h0 + 0x1a2, 0);"""),
+    # pas de dégradé au niveau 3 (h0_16b50 / h0_16b9c du niveau 2)
+    ("""        if (m.w(h0 + 0x65e) != 0) return 0x70;                            // h0_aea : niveau fini
+        gradientInit();
+""", """        if (m.w(h0 + 0x65e) != 0) return 0x70;                            // h0_aea : niveau fini
+"""),
+    ("""        if (m.w(h0 + 0x65e) != 0) return 0x70;
+        gradientInit();
+""", """        if (m.w(h0 + 0x65e) != 0) return 0x70;
+"""),
+    ("""            m.w(h2 + 0x23b02, m.w(h2 + 0x23ed4));
+            gradientWaits();
+            for (int i = 0; i < 0x120; i += 4)""", """            for (int i = 0; i < 0x120; i += 4)"""),
+    ("""        gradientWaits();
+        panelColours();
+        copperCopy();
+        int a0 = h2 + 0x23eac;""", """        panelColours();
+        copperCopy();
+        int a0 = h2 + 0x23eac;"""),
+    # h0_4bf4 : trois capsules à la fois au niveau 3 (une seule au niveau 2)
+    ("if ((short) (m.w(h0 + 0x4dca) - 1) >= 0) { remove(obj); return; }", "if ((short) (m.w(h0 + 0x4dca) - 3) >= 0) { remove(obj); return; }"),
     # objets de $80 octets au niveau 3 ($58 au niveau 2)
     ("        while (m.l(obj + 0x26) != 0) obj += 0x58;", "        while (m.l(obj + 0x26) != 0) obj += 0x80;"),
     ("        for (int i = 0; i < 0x580; i++) m.b(h0 + OBJECTS + i, 0);", "        for (int i = 0; i < 0x800; i++) m.b(h0 + OBJECTS + i, 0);"),
@@ -33,6 +73,15 @@ FIXES = [
 ]
 
 METHODS = {
+    # h0_af0a : variables des ennemis du niveau 3 remises à zéro
+    'void enemyReset()': '''
+    /** {@code h0_af0a} : variables des ennemis du niveau 3 remises à zéro (balancier, vers, volcan, boss). */
+    void enemyReset() {
+        m.w(h0 + 0x8f34, 0);
+        m.l(h0 + 0x8780, h0 + 0x8784);
+        m.w(h0 + 0x9262, 0);
+        m.w(h0 + 0x9ec8, 0);
+    }''',
     # h0_6638 : table des codes d'apparition du niveau 3
     'void spawn(int code)': '''
     /** {@code h0_6638} : répartiteur des codes d'apparition de la carte du niveau 3 (64 entrées). */

@@ -18,8 +18,7 @@ import px.tools.Coverage;
  * l'interruption Copper et du VBL est rejoué en Java ({@link Level3}) et comparé octet par octet.
  * Le bilan donne, par routine, le nombre d'appels identiques et ceux qui restent à traduire.
  *
- * <p>{@link Level3} est engendré depuis {@code Level2} par {@code tools/portage/regen3.sh} ; tant que le
- * portage n'est pas fini, le test ne tourne qu'avec {@code -Dpx.niveau3=true}.
+ * <p>{@link Level3} est engendré depuis {@code Level2} par {@code tools/portage/regen3.sh}.
  */
 class FrameParityTest {
 
@@ -43,7 +42,6 @@ class FrameParityTest {
     @org.junit.jupiter.params.provider.CsvSource({"0", "1", "2"})
     void level3FrameSystemsWriteExactlyWhatTheOriginalWrites(int craft) throws Exception {
         assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        assumeTrue(Boolean.getBoolean("px.niveau3"), "portage du niveau 3 en cours : -Dpx.niveau3=true");
         ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
         Campaign c = new Campaign(data, 1, craft, craft, 1, true);
         c.skipTo(3);

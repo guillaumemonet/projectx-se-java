@@ -224,7 +224,7 @@ METHODS = {
             statusSprites();
             m.l(h2 + 0x278a2, 0x968020);
             m.w(h0 + 0xfe4e, scrollX() + 0x60);
-            m.w(h0 + 0xfe50, 0x140);
+            m.w(h0 + 0xfe4e + 2, 0x140);
             drawObjects();
         }
         m.w(h0 + 0x1aa, 1);

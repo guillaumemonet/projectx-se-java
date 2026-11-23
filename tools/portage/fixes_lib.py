@@ -48,7 +48,7 @@ def dedupe(s, nl):
         if s.find(sig) < 0:
             continue
         a, b = method_span(s, sig)
-        seen, out = set(), []
+        seen, out, dead = set(), [], [0]
         for line in s[a:b].split(chr(10)):
             m = re.match(r'^(\s*case )(.*?)( ->.*)$', line)
             if m:
@@ -56,6 +56,10 @@ def dedupe(s, nl):
                 fresh = [x for x in labs if x not in seen]
                 seen.update(labs)
                 if not fresh:
+                    if line.rstrip().endswith('{'):          # cas sur plusieurs lignes : étiquette impossible
+                        dead[0] += 1
+                        line = m.group(1) + f'-0x7fff{dead[0]:04x}' + m.group(3)
+                        out.append(line)
                     continue
                 if len(fresh) < len(labs):
                     line = m.group(1) + ', '.join(fresh) + m.group(3)
@@ -64,9 +68,13 @@ def dedupe(s, nl):
     return s
 
 
-def apply(p, fixes, methods, fragdir, what='niveau'):
+def apply(p, fixes, methods, fragdir, what='niveau', regex=()):
     s = open(p, encoding='utf-8', newline='').read()
     nl = '\r\n' if '\r\n' in s else '\n'
+    for pat, rep in regex:                      # expressions régulières, toutes occurrences, avant le reste
+        s, k = re.subn(pat, rep, s)
+        if k == 0:
+            sys.exit(f'expression à revoir (aucune occurrence) : {pat}')
     for old, new in fixes:
         old, new = old.replace('\n', nl), new.replace('\n', nl)
         n = s.count(old)

@@ -52,6 +52,7 @@ public final class LevelRunner {
         return switch (stage) {
             case 1 -> new LevelRunner(g, "niveau 1", (m, base) -> new px.engine.l1.Level1(m, base));
             case 2 -> new LevelRunner(g, "niveau 2", (m, base) -> new px.engine.l2.Level2(m, base), true);
+            case 3 -> new LevelRunner(g, "niveau 3", (m, base) -> new px.engine.l3.Level3(m, base), true);
             default -> null;
         };
     }

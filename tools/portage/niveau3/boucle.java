@@ -13,3 +13,4 @@
         if (m.w(h0 + 0x1a2) == 0) return;
         m.l(h2 + 0x23b24, 0x8e2079);
     }
+    //@appel 0xaeea -> endOfLevelGraphics();
