@@ -20,7 +20,8 @@ public final class Stages {
         var program = campaign.startStage();
         if (program == null) return title;
         if (data.titleMod != null) Music.play(data.titleModule());
-        return new ProgramScreen(host, program, null, 60 * 50, false, true, () -> hiscores(host, data, campaign, title));
+        return new ProgramScreen(host, program, null, 60 * 50, false, true, () -> hiscores(host, data, campaign, title))
+                .java(px.engine.front.Ending::new);
     }
 
     /** Après une étape : suite de la partie, ou retour au titre. */

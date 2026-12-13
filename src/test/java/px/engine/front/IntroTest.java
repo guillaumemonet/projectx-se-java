@@ -40,6 +40,20 @@ class IntroTest {
         report("intro " + level, r);
     }
 
+    @ParameterizedTest(name = "fin, tir à la trame {0}")
+    @CsvSource({"100", "40", "400"})
+    void ending(int fireAt) throws Exception {
+        ProjectXData d = data();
+        FrontParity.Result r = FrontParity.run(ending(d), ending(d), Ending::new, 3000, FrontParity.fireAt(fireAt, fireAt + 3));
+        report("fin", r);
+    }
+
+    private static OriginalLevel ending(ProjectXData d) {
+        px.game.Campaign c = new px.game.Campaign(d, 1, 0, 0, 1, true);
+        c.skipTo(8);
+        return c.startStage();
+    }
+
     static void report(String what, FrontParity.Result r) {
         System.out.println("[" + what + "] " + r.frames() + " trames ; fin : original " + r.refFinished() + ", java "
                 + r.javaFinished() + " ; première différence : " + r.firstDifference());

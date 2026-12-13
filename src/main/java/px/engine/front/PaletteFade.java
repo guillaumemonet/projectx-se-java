@@ -14,15 +14,22 @@ import px.engine.Mem;
  */
 final class PaletteFade {
 
-    private static final int MODE = 0, DELAY = 2, COUNT = 4, DONE = 6, N = 8, SRC = 0xa, DST = 0xe, DIRS = 0x12,
-            STEPS = 0x74, ACC = 0x134;
+    private static final int MODE = 0, DELAY = 2, COUNT = 4, DONE = 6, N = 8, SRC = 0xa, DST = 0xe, DIRS = 0x12;
 
     private final Mem m;
-    private final int v;
+    private final int v, STEPS, ACC;
 
+    /** Variables en {@code vars}, pas en +$74, cumuls en +$134 (logo, meilleurs scores). */
     PaletteFade(Mem m, int vars) {
+        this(m, vars, 0x74);
+    }
+
+    /** Pas en {@code vars + steps}, cumuls $c0 octets plus loin (la fin : +$72). */
+    PaletteFade(Mem m, int vars, int steps) {
         this.m = m;
         this.v = vars;
+        this.STEPS = steps;
+        this.ACC = steps + 0xc0;
     }
 
     boolean done() {
