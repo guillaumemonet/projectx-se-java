@@ -19,6 +19,8 @@ public final class ProgramScreen implements Screen {
     private final int maxFrames;
     private final boolean stopMusic;
     private final boolean holdUntilKey;
+    /** traduction Java du programme (null : le 68000) */
+    private px.engine.front.ProgramRunner runner;
     private boolean done;
 
     /**
@@ -46,6 +48,12 @@ public final class ProgramScreen implements Screen {
         if (prepare != null) prepare.accept(program);
     }
 
+    /** Le programme joué par sa traduction Java plutôt que par le 68000 (sauf {@code -Dpx.java=false}). */
+    public ProgramScreen java(java.util.function.BiFunction<px.engine.Mem, Integer, px.engine.front.BeamProgram> factory) {
+        if (!"false".equals(System.getProperty("px.java"))) runner = new px.engine.front.ProgramRunner(program, factory);
+        return this;
+    }
+
     @Override
     public void onShow() {
         if (stopMusic) Music.stop();
@@ -56,7 +64,7 @@ public final class ProgramScreen implements Screen {
         if (done) return;
         if (!program.finished && program.frame < maxFrames) {
             try {
-                program.runFrame();
+                if (runner != null) runner.frame(); else program.runFrame();
             } catch (RuntimeException ex) {
                 System.err.println("ATTENTION : programme d'origine interrompu : " + ex.getMessage());
                 program.finished = true;

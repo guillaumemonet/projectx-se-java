@@ -25,6 +25,8 @@ public final class LevelIntroScreen implements Screen {
     private final Campaign campaign;
     private final Screen back;
     private final OriginalLevel program;
+    /** traduction Java du programme d'intro (null : le 68000) */
+    private final px.engine.front.ProgramRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
     private boolean leaving;
@@ -38,6 +40,7 @@ public final class LevelIntroScreen implements Screen {
         if (intro == null) throw new IllegalStateException("programme d'intro du niveau " + campaign.stage() + " absent");
         this.program = new OriginalLevel(new HunkExe(intro.data()));
         program.blankDisplay();
+        runner = "false".equals(System.getProperty("px.java")) ? null : new px.engine.front.ProgramRunner(program, px.engine.front.LevelIntro::new);
     }
 
     @Override
@@ -51,7 +54,7 @@ public final class LevelIntroScreen implements Screen {
     public void update() {
         if (!program.finished) {
             try {
-                program.runFrame();
+                if (runner != null) runner.frame(); else program.runFrame();
             } catch (RuntimeException ex) {
                 System.err.println("ATTENTION : intro du niveau " + campaign.stage() + " interrompue : " + ex.getMessage());
                 program.finished = true;
