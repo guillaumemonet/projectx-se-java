@@ -26,6 +26,8 @@ public final class HiscoreScreen implements Screen {
     private final ProjectXData data;
     private final Screen next;
     private final OriginalLevel program;
+    /** traduction Java du programme (null : le 68000) */
+    private final px.engine.front.ProgramRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
     private final boolean entry;
@@ -63,6 +65,8 @@ public final class HiscoreScreen implements Screen {
         program.cpu.d[3] = craft2;
         program.cpu.a[0] = Hiscores.ADDRESS;
         program.cpu.a[1] = KEY_BYTE;
+        runner = "false".equals(System.getProperty("px.java")) ? null
+                : new px.engine.front.ProgramRunner(program, (m, h0) -> new px.engine.front.Hiscores(m, h0).registers(program.cpu.d, program.cpu.a));
     }
 
     @Override
@@ -86,7 +90,7 @@ public final class HiscoreScreen implements Screen {
                     // une frappe = le code de la touche pendant une seule trame (le programme lit l'octet à
                     // chaque trame tant qu'il n'est pas nul : maintenir la touche répéterait la lettre)
                     if (!typed.isEmpty()) program.bus.ram[KEY_BYTE] = (byte) (int) typed.poll();
-                    program.runFrame();
+                    if (runner != null) runner.frame(); else program.runFrame();
                     program.bus.ram[KEY_BYTE] = 0;
                 } catch (RuntimeException ex) {
                     System.err.println("ATTENTION : programme des meilleurs scores interrompu : " + ex.getMessage());

@@ -48,6 +48,15 @@ public abstract class BeamProgram {
         beam.nextFrame();
     }
 
+    /**
+     * {@code cmpi.b #v,VHPOSR / bcs} : attend une ligne dont l'octet bas vaut au moins {@code v} ; sans attendre
+     * si le faisceau y est déjà.
+     */
+    protected final void waitByteAtLeast(int v) {
+        if ((beam.line() & 0xff) >= v) return;
+        waitLine(v);
+    }
+
     /** {@code divu.w} : reste:quotient ; débordement : dividende inchangé. */
     protected static int divu(int dividend, int divisor) {
         int dv = divisor & 0xffff;
