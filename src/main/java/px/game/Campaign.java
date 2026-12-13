@@ -23,7 +23,8 @@ public final class Campaign {
     public static final int MENU_BLOCK = 0x3c88, LEVEL_BLOCK = 0x3ce0, P1 = 0x4194, P2 = 0x4394;
     /** bloc passé au bonus dans a1 : score, vies, vaisseau de chaque joueur (chargeur $3a9c) */
     public static final int BONUS_BLOCK = 0x0b14;
-    private static final int INIT_P1 = 0x0efe, INIT_P2 = 0x0f50, BUILD_LEVEL_BLOCK = 0x0ea4;
+    /** routines du chargeur (traduites : {@link LoaderRoutines}) */
+    public static final int INIT_P1 = 0x0efe, INIT_P2 = 0x0f50, BUILD_LEVEL_BLOCK = 0x0ea4;
 
     /** Étapes, dans l'ordre du chargeur ; 1-5 = niveaux, 0 = bonus, -1 = fin. */
     public static final int[] STAGES = {1, 2, 0, 3, 0, 4, 0, 5, -1};
@@ -91,19 +92,19 @@ public final class Campaign {
         this.data = data;
         this.players = Bytes.s32(image, MENU_BLOCK) == 2 ? 2 : 1;
         int startLevel = Math.max(1, Math.min(3, Bytes.s32(image, MENU_BLOCK + 0x4c) + 1));
-        OriginalLevel m = new OriginalLevel(null, image);
-        AmigaBus b = m.bus;
-        m.call(INIT_P1, 0);
-        m.call(INIT_P2, 0);
+        byte[] ram = java.util.Arrays.copyOf(image, OriginalLevel.LOW_MEMORY);
+        px.engine.Mem m = new px.engine.Mem(ram);
+        LoaderRoutines.initPlayer1(m);
+        LoaderRoutines.initPlayer2(m);
         if (startLevel > 1) {                       // chargeur $3192 / $31c6
             for (int p : new int[]{P1, P2}) {
-                b.write16(p + 0x4c, b.read16(p + 0x4c) + 4);
-                b.write16(p + 0x48, b.read16(p + 0x48) + 1);
-                b.write16(p + 0x5c, 2);
+                m.w(p + 0x4c, m.w(p + 0x4c) + 4);
+                m.w(p + 0x48, m.w(p + 0x48) + 1);
+                m.w(p + 0x5c, 2);
             }
         }
-        m.call(BUILD_LEVEL_BLOCK, 0);
-        low = m.lowMemory();
+        LoaderRoutines.buildLevelBlock(m);
+        low = ram;
         stageIndex = startLevel == 1 ? 0 : startLevel == 2 ? 1 : 3;
     }
 
