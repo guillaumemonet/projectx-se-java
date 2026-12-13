@@ -18,7 +18,7 @@ import px.game.OriginalLevel;
  * rencontre une routine non traduite, ses écritures sont annulées et le 68000 fait ce tour ; Java
  * reprend dès qu'il attend de nouveau la VBL.
  */
-public final class LevelRunner {
+public final class LevelRunner implements StageRunner {
 
     private final OriginalLevel g;
     private final AmigaBus bus;

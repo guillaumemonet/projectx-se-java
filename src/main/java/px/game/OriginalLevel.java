@@ -261,6 +261,7 @@ public final class OriginalLevel {
         if (finished) return;
         // entrelacé (BPLCON0 bit 2) : le matériel alterne trames longues et courtes
         if ((bus.custom[0x100 >> 1] & 4) != 0 || bus.laceSeen) bus.longFrame = !bus.longFrame; else bus.longFrame = true;
+        if (bus.beamOrigin >= 0) bus.beamOrigin = cpu.instructions;
         interrupt(5);
         frame++;
     }

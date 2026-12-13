@@ -24,7 +24,7 @@ public final class GameScreen implements Screen {
     private final px.game.Campaign campaign;
     private final OriginalLevel game;
     /** niveaux 1 à 5 joués par le moteur Java (par défaut ; {@code -Dpx.java=false} : le 68000 émulé) */
-    private final px.engine.LevelRunner runner;
+    private final px.engine.StageRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
     private boolean up, down, left, right, fire, leaving;
@@ -40,7 +40,7 @@ public final class GameScreen implements Screen {
         this.campaign = campaign;
         this.game = campaign.startStage();
         if (game == null) throw new IllegalStateException("fichiers de l'étape " + campaign.stage() + " absents");
-        runner = !"false".equals(System.getProperty("px.java")) ? px.engine.LevelRunner.forStage(game, campaign.stage()) : null;
+        runner = !"false".equals(System.getProperty("px.java")) ? px.engine.StageRunner.forStage(game, campaign.stage()) : null;
         if (runner != null) System.out.println("[px] étape " + campaign.stage() + " : moteur Java");
         if (Boolean.getBoolean("px.invincible")) {
             boolean ok = game.setInvincible(true);

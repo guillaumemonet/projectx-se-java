@@ -211,3 +211,13 @@ tasks.register('ramDump', JavaExec) {
     mainClass = 'px.tools.RamDump'
     args((project.findProperty('at') ?: '1 build/disasm/etape1.bin').split(' '))
 }
+
+// gradle tool -Pmain=px.tools.BonusProbe -Pargs="300 30" : outil de traduction quelconque (sources de test)
+tasks.register('tool', JavaExec) {
+    group = 'development'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = project.findProperty('main') ?: 'px.tools.BonusProbe'
+    maxHeapSize = '2g'
+    systemProperties System.properties.findAll { it.key.startsWith('px.') }
+    args((project.findProperty('args') ?: '').split(' ').findAll { it })
+}

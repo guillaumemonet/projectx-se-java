@@ -171,7 +171,10 @@ public final class Campaign {
         }
         OriginalLevel g = new OriginalLevel(exe, low);
         g.cpu.a[0] = LEVEL_BLOCK;
-        if (s == 0) g.cpu.a[1] = BONUS_BLOCK;
+        if (s == 0) {
+            g.cpu.a[1] = BONUS_BLOCK;
+            g.bus.beamOrigin = g.cpu.instructions;          // bonus calé sur le faisceau : VBL en ligne 0
+        }
         return g;
     }
 

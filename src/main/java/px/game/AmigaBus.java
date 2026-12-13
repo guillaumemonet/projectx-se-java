@@ -42,8 +42,16 @@ public final class AmigaBus implements Bus {
     java.util.function.LongSupplier clock = () -> 0;
     int instrPerFrame = 140_000;
 
+    /**
+     * Instruction de la dernière VBL : le faisceau repart alors de la ligne 0, comme sur le matériel (et la
+     * VBL tombe toujours au même endroit pour un programme calé sur le faisceau, le bonus). −1 : le faisceau
+     * suit l'horloge seule, et la VBL dérive d'une trame à l'autre de la durée de son interruption.
+     */
+    public long beamOrigin = -1;
+
     private int beamLine() {
-        return (int) ((clock.getAsLong() % instrPerFrame) * 313 / instrPerFrame);
+        long c = beamOrigin < 0 ? clock.getAsLong() % instrPerFrame : Math.min(clock.getAsLong() - beamOrigin, instrPerFrame - 1);
+        return (int) (c * 313 / instrPerFrame);
     }
 
     private int beamTick() {

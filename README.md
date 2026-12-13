@@ -104,7 +104,7 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
 ./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
 ./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
-./gradlew run -Ppx.java=false      # niveaux joués par le 68000 émulé (par défaut : moteur Java réécrit)
+./gradlew run -Ppx.java=false      # niveaux et bonus joués par le 68000 émulé (par défaut : moteur Java réécrit)
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
@@ -371,6 +371,25 @@ par le moteur Java, sans 68000, du démarrage à la sortie.
 Limite connue : après une mort, la reprise dure en Java un nombre fixe de trames ; sur le 68000 elle
 finit plus ou moins tôt dans la trame selon la charge des interruptions, et le défilement peut repartir
 avec une trame de décalage.
+
+### Bonus
+
+Le bonus (le même programme entre les niveaux 2-3, 3-4 et 4-5) est un tout autre programme, traduit à la
+main dans `px.engine.bonus.Bonus` : tunnel qui défile en profondeur (12 bandes, listes Copper recopiées
+au blitter), objets à ramasser (6 donnent une vie), accélération au tir, collisions matérielles
+sprites/décor, musique et bruitages propres, fondus, deux joueurs l'un après l'autre.
+
+Le programme d'origine est calé sur le faisceau (ligne 255, puis 304) et non sur la VBL. Pendant le bonus,
+le faisceau de l'émulateur repart donc de la ligne 0 à chaque VBL, comme sur le matériel ; sinon la VBL
+glissait d'une trame à l'autre de la durée de son interruption. `px.engine.bonus.BonusRunner` fait
+tourner la traduction sur la même couche matérielle. Les routines longues sur le 68000 (décompression du
+tunnel, précalcul de 384 pas) y laissent passer le même nombre de VBL.
+
+`px.engine.bonus.RunnerTest` joue le bonus des deux côtés avec les mêmes commandes et compare **toute** la
+mémoire du programme (512 Ko : variables, listes Copper, écrans) à chaque attente du faisceau :
+identique pour les trois vaisseaux, à deux joueurs, avec abandon (Échap) et avec la vie gagnée. L'émulateur
+ne calcule pas encore les collisions matérielles (`CLXDAT` lu à 0) : le vaisseau n'y est jamais
+touché, et la branche traduite des chocs n'est donc pas comparée.
 
 ## Données du jeu et mentions
 
