@@ -84,7 +84,9 @@ public final class ProgramRunner {
             }
         }
         if ((bus.custom[0x100 >> 1] & 4) != 0 || bus.laceSeen) bus.longFrame = !bus.longFrame; else bus.longFrame = true;
+        bus.requestInterrupt(5);                        // INTREQR bit 5 lu par le gestionnaire, comme sur le 68000
         program.verticalBlank();
+        if (g.cpu.intMask < 3) bus.acknowledgeInterrupt(5);
         g.frame++;
     }
 

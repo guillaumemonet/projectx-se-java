@@ -171,6 +171,21 @@ public final class AmigaBus implements Bus {
         return (intena & 0x4000) != 0 && (intena & (1 << bit)) != 0;
     }
 
+    /** Demande de l'interruption {@code bit} (INTREQ), sans l'exécuter : pour les programmes traduits en Java. */
+    public void requestInterrupt(int bit) {
+        intreq |= 1 << bit;
+    }
+
+    /**
+     * Fin de l'interruption {@code bit} prise par un programme traduit : INTREQ effacé si elle est autorisée,
+     * comme après le gestionnaire du 68000 ; sinon elle reste en attente. Vrai si elle était autorisée.
+     */
+    public boolean acknowledgeInterrupt(int bit) {
+        if (!enabled(bit)) return false;
+        intreq &= ~(1 << bit);
+        return true;
+    }
+
     // ------------------------------------------------------------------ CIA
 
     /** registre série du CIA-A : dernier octet reçu du clavier (code brut inversé, bit 0 = relâchée) */

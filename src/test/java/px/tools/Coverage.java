@@ -41,6 +41,11 @@ public final class Coverage {
         level.cpu.tracer = this::step;
     }
 
+    /** nombre d'exécutions de l'instruction en {@code a} */
+    int count(int a) {
+        return count[a];
+    }
+
     /** nombre d'instructions distinctes exécutées */
     int distinct() {
         int n = 0;
@@ -48,7 +53,7 @@ public final class Coverage {
         return n;
     }
 
-    private void step(int pc) {
+    void step(int pc) {
         if (pc >= 0 && pc < count.length) count[pc]++;
         if (prev >= 0 && (pc < prev + 2 || pc > prev + 10)) {
             int op = level.bus.read16(prev);

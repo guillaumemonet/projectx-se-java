@@ -22,6 +22,9 @@ import px.game.OriginalLevel;
  * SAVE HISCORE, adresses dans le bloc en {@code +$0c} / {@code +$10}) sont remplacées par le fichier
  * des meilleurs scores ({@link Hiscores}).
  *
+ * <p>Le programme est sa traduction Java ({@link px.engine.front.Menu}) ; {@code -Dpx.java=false} fait
+ * tourner l'original sur le 68000 émulé.
+ *
  * <p>Commandes : flèches = manette, Ctrl / X / Espace / Entrée = tir, Échap = touche Échap de l'Amiga
  * (annule LOAD / SAVE HISCORE) ; Échap maintenu une seconde quitte le jeu.
  */
@@ -39,6 +42,8 @@ public final class MenuScreen implements Screen {
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
     private OriginalLevel program;
+    /** le menu traduit en Java (null : 68000) */
+    private px.engine.front.ProgramRunner runner;
     private boolean up, down, left, right, fire, esc;
     private int escHeld;
     private boolean leaving;
@@ -60,7 +65,24 @@ public final class MenuScreen implements Screen {
         program.bus.write32(0x6c, LOADER_VBL);
         program.bus.write16(0xdff09a, 0xc020);        // le chargeur a déjà ouvert l'interruption VBL
         program.cpu.a[0] = BLOCK;
+        program.bus.beamOrigin = 0;                    // faisceau calé sur la VBL (ligne 0), comme le matériel
         program.cpu.tracer = this::loaderCall;
+        OriginalLevel p = program;
+        px.engine.front.Menu.Loader loader = new px.engine.front.Menu.Loader() {
+            @Override
+            public void load(px.engine.Mem m, int table) {
+                Hiscores.get(data).writeTo(p.bus.ram, table);
+            }
+
+            @Override
+            public void save(px.engine.Mem m, int table) {
+                Hiscores.update(data, p.bus.ram, table);
+            }
+        };
+        // la saisie d'un score dès l'appel (h0_162 : dernier score de la table <= 0) n'est pas traduite : 68000
+        boolean entry = 0 - program.bus.read32(program.bus.read32(BLOCK + 8) + 0x48) >= 0;
+        runner = entry || "false".equals(System.getProperty("px.java")) ? null
+                : new px.engine.front.ProgramRunner(program, (m, h0) -> new px.engine.front.Menu(m, h0, loader).registers(p.cpu.d, p.cpu.a));
         fader.set(16);
         if (data.titleMod != null) Music.play(data.titleModule());
     }
@@ -97,7 +119,7 @@ public final class MenuScreen implements Screen {
         b.fire = fire;
         b.ram[KEY_BYTE] = (byte) (esc ? 0x45 : 0);
         try {
-            program.runFrame();
+            if (runner != null) runner.frame(); else program.runFrame();
         } catch (RuntimeException ex) {
             System.err.println("ATTENTION : menu d'origine interrompu : " + ex.getMessage());
             program.finished = true;
