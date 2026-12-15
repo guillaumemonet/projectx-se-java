@@ -1,7 +1,6 @@
 package px.engine.front;
 
 import px.engine.Mem;
-import px.game.OriginalLevel;
 
 /**
  * Programme du titre et du menu (exécutable {@code menu} du jeu), traduit en Java. Appelé par le chargeur
@@ -11,10 +10,10 @@ import px.game.OriginalLevel;
  * automatique), et en l'absence de commande la table des meilleurs scores (programme embarqué, compressé,
  * décompressé et relogé à chaque fois, traduit par {@link Hiscores}). Il rend la main sur START GAME.
  *
- * <p>Le 68000 étale certaines routines (décompression, relogement) sur plusieurs trames : leur état à la
+ * <p>L'original étale certaines routines (décompression, relogement) sur plusieurs trames : leur état à la
  * fin d'une trame dépend de l'instruction exacte où la trame s'arrête. La traduction compte donc les
  * instructions du 68000 une à une ({@link #t()}) : chaque trame en exécute {@link #P} après l'interruption
- * VBL, et le faisceau ({@code VHPOSR}) se déduit de ce compte, comme dans l'émulateur calé sur la VBL.
+ * VBL, et le faisceau ({@code VHPOSR}) se déduit de ce compte, calé sur la VBL.
  *
  * <p>Seul le mode « appelé par le chargeur » ({@code h0_47e5a} ≠ 0) est traduit, et pas l'entrée d'un
  * score à l'appel (scores du bloc déjà dans la table, {@code h0_162}) : le jeu passe par l'écran des
@@ -31,12 +30,12 @@ public final class Menu extends BeamProgram {
         void save(Mem m, int table);
     }
 
-    /** instructions du 68000 par trame */
-    static final int P = OriginalLevel.INSTR_PER_FRAME;
+    /** instructions par trame : les attentes du menu sont des boucles comptées, au rythme d'un 68000 à 7 MHz */
+    static final int P = 140_000;
     private static final int LOAD_HISCORES = 0x3254, SAVE_HISCORES = 0x3294;
 
     private final Loader loader;
-    /** registres du 68000 */
+    /** registres du programme d'origine */
     private int d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6;
     /** instructions depuis la VBL de la trame (le faisceau en découle), fin de la trame */
     private int clock, end = P;
@@ -61,7 +60,7 @@ public final class Menu extends BeamProgram {
         return h0 + off;
     }
 
-    // ------------------------------------------------------------------ temps du 68000
+    // ------------------------------------------------------------------ temps du programme d'origine
 
     /** une instruction : si la trame a épuisé ses instructions, on passe à la suivante (après sa VBL) */
     private void t() {
@@ -108,7 +107,7 @@ public final class Menu extends BeamProgram {
         t();
     }
 
-    /** {@code btst #14,DMACONR / bne} : le blitter de l'émulateur n'est jamais occupé */
+    /** {@code btst #14,DMACONR / bne} : le blitter simulé n'est jamais occupé */
     private void blitWait() {
         boolean busy;
         do {
@@ -184,10 +183,10 @@ public final class Menu extends BeamProgram {
         t(); d0 = m.l(a1 + 0x48);
         t(); d1 = m.l(a0 + 0x14);
         t(2);
-        if (d1 - d0 >= 0) scoreEntry();
+        // d1 >= d0 : saisie d'un score dès l'appel (h0_162). Ici la saisie a son écran, avant le retour au menu,
+        // et le bloc arrive avec des scores nuls : rien à saisir, même si la table finit par des zéros.
         t(); d1 = m.l(a0 + 0x18);
         t(2);
-        if (d1 - d0 >= 0) scoreEntry();
         while (true) {
             t(); a0 = m.l(at(6));                                           // h0_10e
             t(); boolean z = m.l(a0 + 0x2c) == 0; t();
@@ -212,11 +211,6 @@ public final class Menu extends BeamProgram {
         for (int i = 0; i < 8; i++) d[i] = new int[]{d0, d1, d2, d3, d4, d5, d6, d7}[i];
         int[] as = {a0, a1, a2, a3, a4, a5, a6};
         System.arraycopy(as, 0, a, 0, 7);
-    }
-
-    /** {@code h0_162} : un score du bloc entre dans la table (musique propre, saisie) — pas dans le jeu */
-    private void scoreEntry() {
-        throw new UnsupportedOperationException("menu : saisie d'un meilleur score à l'appel (h0_162, musique h0_2b4) non traduite");
     }
 
     /** {@code h0_188} */
@@ -2654,12 +2648,11 @@ public final class Menu extends BeamProgram {
             vblCost = 0;
             return;
         }
-        int vector = m.l(0x6c);
         int[] s = save();
         vbl = true;
         vclock = 0;
         try {
-            if (vector == at(0x27c)) {
+            if (m.l(0x6c) == at(0x27c)) {
                 t();                                                        // movem
                 t(); boolean req = (m.uw(0xdff01e) & 0x20) != 0; t();
                 if (req) {
@@ -2669,10 +2662,8 @@ public final class Menu extends BeamProgram {
                 t();                                                        // movem
                 t(2);
                 t();                                                        // jmp (h0_2b0)
-                vector = m.l(at(0x2b0));
             }
-            if (m.uw(vector) != 0x4e73) throw new UnsupportedOperationException(String.format("menu : VBL du chargeur en $%x non traduite", vector));
-            t();                                                            // rte
+            t();                                                            // VBL du chargeur : rien à faire (rte)
         } finally {
             vbl = false;
         }

@@ -48,8 +48,8 @@ public final class Main {
         else if (skip) first = new MenuScreen(window, data);
         else if (data.team17Exe != null) {
             // le vrai programme du logo (hires entrelacé, fondus) ; puis l'écran titre
-            first = new px.ui.ProgramScreen(window, data.team17Exe.data(), null, 30 * 50, true, () -> new MenuScreen(window, data))
-                    .java(px.engine.front.Team17Logo::new);
+            first = new px.ui.ProgramScreen(window, data.team17Exe.data(), px.engine.front.Team17Logo::new,
+                    30 * 50, true, () -> new MenuScreen(window, data));
         } else first = new Team17Screen(window, data);
         if (gl != null) gl.start(first); else awt.start(first);
     }

@@ -3,13 +3,12 @@ package px.ui;
 import java.awt.event.KeyEvent;
 import px.game.AmigaBus;
 import px.game.AmigaDisplay;
-import px.game.OriginalLevel;
+import px.game.Machine;
 
 /**
- * Le niveau tel que le jeu d'origine le fait tourner : sa logique (apparitions, trajectoires, tirs,
- * collisions, armes, HUD) s'exécute dans l'interpréteur 68000 ({@link OriginalLevel}), son blitter
- * dessine dans la mémoire émulée, et l'écran est reconstruit comme le ferait l'Amiga à partir de la
- * liste Copper, des plans et des sprites ({@link AmigaDisplay}) : 320×281 lignes PAL, HUD compris.
+ * Une étape (niveau ou bonus) jouée par le moteur Java ({@link px.engine.StageRunner}), qui dessine dans la
+ * mémoire de la {@link Machine} ; l'écran est reconstruit comme le ferait l'Amiga à partir de la liste
+ * Copper, des plans et des sprites ({@link AmigaDisplay}) : 320×281 lignes PAL, HUD compris.
  *
  * <p>Contrôles (ceux du jeu) : flèches = manette, Ctrl ou X = tir (appuyer pour lancer le niveau au
  * « GET READY »), Espace = activer l'amélioration désignée par le curseur de la barre du bas (le
@@ -22,8 +21,7 @@ public final class GameScreen implements Screen {
     private final Screen back;
     private final px.data.ProjectXData data;
     private final px.game.Campaign campaign;
-    private final OriginalLevel game;
-    /** niveaux 1 à 5 joués par le moteur Java (par défaut ; {@code -Dpx.java=false} : le 68000 émulé) */
+    private final Machine game;
     private final px.engine.StageRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
@@ -31,7 +29,7 @@ public final class GameScreen implements Screen {
     private int escFrames;
     private String error;
     private javax.sound.sampled.SourceDataLine line;
-    private final byte[] pcm = new byte[OriginalLevel.AUDIO_FRAMES * 4];
+    private final byte[] pcm = new byte[Machine.AUDIO_FRAMES * 4];
 
     public GameScreen(Screen.Host host, px.data.ProjectXData data, px.game.Campaign campaign, Screen back) {
         this.host = host;
@@ -40,8 +38,7 @@ public final class GameScreen implements Screen {
         this.campaign = campaign;
         this.game = campaign.startStage();
         if (game == null) throw new IllegalStateException("fichiers de l'étape " + campaign.stage() + " absents");
-        runner = !"false".equals(System.getProperty("px.java")) ? px.engine.StageRunner.forStage(game, campaign.stage()) : null;
-        if (runner != null) System.out.println("[px] étape " + campaign.stage() + " : moteur Java");
+        runner = px.engine.StageRunner.forStage(game, campaign.stage());
         if (Boolean.getBoolean("px.invincible")) {
             boolean ok = game.setInvincible(true);
             System.out.println(ok ? "[px] mode invincible" : "ATTENTION : invincibilité introuvable dans cette étape");
@@ -108,11 +105,12 @@ public final class GameScreen implements Screen {
         bus.fire = fire;
         if (error == null && !game.finished) {
             try {
-                if (runner != null) runner.frame(); else game.runFrame();
+                runner.frame();
                 pushAudio();
             } catch (RuntimeException ex) {
-                error = ex.getMessage();
-                System.err.println("ATTENTION : le code d'origine s'est arrêté : " + error);
+                error = ex.toString();
+                System.err.println("ATTENTION : l'étape s'est arrêtée : " + error);
+                ex.printStackTrace();
             }
         }
         // Échap transmis au jeu ; s'il ne rend pas la main (écran figé, programme bloqué…), on part quand même
@@ -125,7 +123,6 @@ public final class GameScreen implements Screen {
             fader.to(0);
         }
         if (leaving && fader.done()) {
-            if (runner != null) System.out.println("[px] " + runner.summary());
             if (game.finished) {
                 var outcome = campaign.finishStage(game);
                 host.setScreen(Stages.after(host, data, campaign, outcome, back));

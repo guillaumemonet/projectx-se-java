@@ -1518,7 +1518,7 @@ public final class Bonus {
         m.custom(0x96, (d1 + 0x8000) & 0xffff);
     }
 
-    // ------------------------------------------------------------------ arithmétique du 68000
+    // ------------------------------------------------------------------ arithmétique (mots de 16 bits)
 
     /** {@code divu.w} : reste:quotient ; débordement : dividende inchangé. */
     static int divu(int dividend, int divisor) {

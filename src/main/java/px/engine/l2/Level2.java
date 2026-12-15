@@ -3,10 +3,9 @@ package px.engine.l2;
 import px.engine.Mem;
 
 /**
- * Niveau 1 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
- * l'original. Les noms {@code hN_xxxx} des commentaires sont ceux des listings de
- * {@code gradle coverage} (hunk N, décalage xxxx) ; chaque routine est vérifiée par le test de
- * parité qui la compare, appel par appel, au code d'origine.
+ * Niveau 2 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
+ * l'original. Les noms {@code hN_xxxx} des commentaires sont les adresses d'origine
+ * (hunk N, décalage xxxx) ; chaque routine a été comparée, appel par appel, au code d'origine.
  *
  * <p>Objets (ennemis, tirs ennemis, explosions…) : 16 emplacements ({@code h0_517e}, pointeurs vers
  * des structures de {@code $58} octets en {@code h0_51be}). Champs connus :
@@ -238,7 +237,6 @@ public final class Level2 extends px.engine.LevelCode {
 
     /** BZERO du dernier blit (DMACONR bit 13). */
     boolean blitZero() {
-        if (m.blitter != null) return m.blitter.zero;
         return (m.uw(0xdff002) & 0x2000) != 0;
     }
 
@@ -342,7 +340,7 @@ public final class Level2 extends px.engine.LevelCode {
 
     /**
      * {@code h0_462e} (VBL) : la manette (ou la démo) accélère le vaisseau, sinon il freine ; une fois
-     * toutes les reload + 1 trames ; vitesse bornée. Voir {@link px.engine.PlayerMotion#steer}.
+     * toutes les reload + 1 trames ; vitesse bornée.
      */
     void steer() {
         if (m.w(h0 + 0x1aa) == 0) return;
@@ -2074,7 +2072,7 @@ public final class Level2 extends px.engine.LevelCode {
                 d5 = setw(d5, d5 + 1);
                 if (d5 == m.l(p + 0x10)) {
                     sound(2, 0);
-                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + unmapped(0, 0x13926));
+                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + 0x15644);
                 }
                 short d0 = (short) (m.w(p) + 0xb), d1 = (short) (m.w(p + 4) + 1);
                 for (int g : GUNS) {
@@ -3174,8 +3172,8 @@ public final class Level2 extends px.engine.LevelCode {
 
     /**
      * {@code h0_5c} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
-     * reprend ({@code h0_b00} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le 68000
-     * continue à l'adresse renvoyée.
+     * reprend ({@code h0_b00} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le niveau
+     * se termine à l'adresse renvoyée.
      */
     public int afterMainLoop() {
         savePlayer();
@@ -4013,22 +4011,7 @@ public final class Level2 extends px.engine.LevelCode {
 
     // adresses du niveau pour le moteur (portées comme les autres)
     @Override public int vblFlag() { return h0 + 0x1a0; }
-    @Override public int waitLoopStart() { return h0 + 0x824; }
-    @Override public int waitLoopEnd() { return h0 + 0x82a; }
-    @Override public int mainReturn() { return h0 + 0x5c; }
     @Override public int audioHandler() { return h0 + 0x2170; }
-
-    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
-    @Override
-    public int exitPc(int at) {
-        return switch (at) {
-            case 0x6a -> h0 + 0x68;
-            case 0x70 -> h0 + 0x6e;
-            case 0x5e -> h0 + 0x5c;
-            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
-        };
-    }
-
 
     /**
      * Sortie du niveau ({@code h0_68} : fin de partie ; {@code h0_6e} : niveau fini ou abandon) :
@@ -5460,7 +5443,7 @@ public final class Level2 extends px.engine.LevelCode {
 
     /**
      * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par
-     * l'outil de portage) : la branche n'est pas encore traduite pour ce niveau.
+     * l'outil de portage) : branche d'un autre niveau, jamais atteinte ici.
      */
     static int unmapped(int hunk, int address) {
         throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));
@@ -5513,7 +5496,7 @@ public final class Level2 extends px.engine.LevelCode {
 
     /**
      * a5 laissé par le code précédent à l'entrée de la routine (les codes d'apparition s'en servent) :
-     * fourni par l'oracle dans les tests ; en jeu, l'objet créé en dernier.
+     * ici, l'objet créé en dernier.
      */
     public int entryA5;
 

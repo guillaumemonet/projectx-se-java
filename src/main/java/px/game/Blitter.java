@@ -2,7 +2,7 @@ package px.game;
 
 /**
  * Blitter Amiga (OCS), exécuté instantanément à l'écriture de BLTSIZE : le jeu dessine ainsi lui-même
- * ses bobs, restaure les fonds et recopie son HUD dans la mémoire émulée.
+ * ses bobs, restaure les fonds et recopie son HUD dans la mémoire de la machine.
  *
  * <p>Gère : 4 canaux A/B/C/D, décalages ASH/BSH (avec le mot précédent conservé d'une ligne à l'autre,
  * comme le circuit), masques premier/dernier mot sur A, minterm, modulos, mode descendant, et le
@@ -43,8 +43,6 @@ public final class Blitter {
 
     private void wr(int a, int v) {
         if (a >= 0 && a < AmigaBus.RAM_SIZE - 1) {
-            if (bus.watch >= 0) bus.watched(a, 2, "blitter");
-            if (bus.ramWrite != null) { bus.ramWrite.accept(a); bus.ramWrite.accept(a + 1); }
             bus.ram[a] = (byte) (v >> 8);
             bus.ram[a + 1] = (byte) v;
         }

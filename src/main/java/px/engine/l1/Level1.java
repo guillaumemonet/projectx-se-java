@@ -4,9 +4,8 @@ import px.engine.Mem;
 
 /**
  * Niveau 1 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
- * l'original. Les noms {@code hN_xxxx} des commentaires sont ceux des listings de
- * {@code gradle coverage} (hunk N, décalage xxxx) ; chaque routine est vérifiée par le test de
- * parité qui la compare, appel par appel, au code d'origine.
+ * l'original. Les noms {@code hN_xxxx} des commentaires sont les adresses d'origine
+ * (hunk N, décalage xxxx) ; chaque routine a été comparée, appel par appel, au code d'origine.
  *
  * <p>Objets (ennemis, tirs ennemis, explosions…) : 16 emplacements ({@code h0_4fec}, pointeurs vers
  * des structures de {@code $58} octets en {@code h0_502c}). Champs connus :
@@ -208,7 +207,7 @@ public final class Level1 extends px.engine.LevelCode {
 
     /**
      * {@code h0_4500} (VBL) : la manette (ou la démo) accélère le vaisseau, sinon il freine ; une fois
-     * toutes les reload + 1 trames ; vitesse bornée. Voir {@link px.engine.PlayerMotion#steer}.
+     * toutes les reload + 1 trames ; vitesse bornée.
      */
     void steer() {
         if (m.w(h0 + 0x29e) == 0) return;
@@ -800,7 +799,7 @@ public final class Level1 extends px.engine.LevelCode {
     void hit(int routine, int obj, int shot, int a0) {
         if (TRACE) System.out.printf("[coup] h0_%x objet h0_%x tir %x a0 %x%n", routine - h0, obj - h0, shot, a0);
         switch (routine - h0) {
-            case 0x94 -> { }
+            case 0x94, 0x171a -> { }                                      // rts (0x171a : canonnier détruit)
             case 0x7f12, 0x7f70 -> { flash(obj); int p = m.l(obj + 0x50); if (p != 0) m.w(m.l(p + 0x1e) + 4, -1); simpleHit(obj, shot); }
             case 0x7fa0 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4dec, h0 + 0x626c); r0 = (short) (h0 + 0x626c); } }
             case 0x7fd2 -> { flash(obj); if (debrisHit(obj, shot, 0x10, 3) != 0) { m.l(h0 + 0x4dec, h0 + 0x6714); r0 = (short) (h0 + 0x6714); } }
@@ -2867,8 +2866,8 @@ public final class Level1 extends px.engine.LevelCode {
 
     /**
      * {@code h0_5e} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
-     * reprend ({@code h0_b8a} puis {@code h0_26}) ; sinon (fin de partie, niveau fini) le 68000
-     * continue à l'adresse renvoyée.
+     * reprend ({@code h0_b8a} puis {@code h0_26}) ; sinon (fin de partie, niveau fini) le niveau
+     * se termine à l'adresse renvoyée.
      */
     public int afterMainLoop() {
         savePlayer();
@@ -3691,22 +3690,7 @@ public final class Level1 extends px.engine.LevelCode {
 
     // adresses du niveau pour le moteur (portées comme les autres)
     @Override public int vblFlag() { return h0 + 0x294; }
-    @Override public int waitLoopStart() { return h0 + 0x928; }
-    @Override public int waitLoopEnd() { return h0 + 0x92e; }
-    @Override public int mainReturn() { return h0 + 0x5e; }
     @Override public int audioHandler() { return h0 + 0x20e2; }
-
-    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
-    @Override
-    public int exitPc(int at) {
-        return switch (at) {
-            case 0x6a -> h0 + 0x6a;
-            case 0x70 -> h0 + 0x70;
-            case 0x5e -> h0 + 0x5e;
-            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
-        };
-    }
-
 
     /**
      * Sortie du niveau ({@code h0_6a} : fin de partie ; {@code h0_70} : niveau fini ou abandon) :

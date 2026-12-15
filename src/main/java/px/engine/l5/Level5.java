@@ -3,10 +3,9 @@ package px.engine.l5;
 import px.engine.Mem;
 
 /**
- * Niveau 1 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
- * l'original. Les noms {@code hN_xxxx} des commentaires sont ceux des listings de
- * {@code gradle coverage} (hunk N, décalage xxxx) ; chaque routine est vérifiée par le test de
- * parité qui la compare, appel par appel, au code d'origine.
+ * Niveau 5 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
+ * l'original. Les noms {@code hN_xxxx} des commentaires sont les adresses d'origine
+ * (hunk N, décalage xxxx) ; chaque routine a été comparée, appel par appel, au code d'origine.
  *
  * <p>Objets (ennemis, tirs ennemis, explosions…) : 16 emplacements ({@code h0_534e}, pointeurs vers
  * des structures de {@code $58} octets en {@code h0_50f4(N1)(N1)}). Champs connus :
@@ -312,7 +311,6 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** BZERO du dernier blit (DMACONR bit 13). */
     boolean blitZero() {
-        if (m.blitter != null) return m.blitter.zero;
         return (m.uw(0xdff002) & 0x2000) != 0;
     }
 
@@ -344,8 +342,8 @@ public final class Level5 extends px.engine.LevelCode {
         if (m.w(h0 + 0x2b4) != 0) return;
         m.w(h0 + 0x74c, -1);
         if (m.w(h0 + 0x2c6) != 0) return;
-        m.w(h0 + 0x74c, m.w(h0 + 0x74c) - 1);
-        if (m.w(h0 + 0x74c) >= 0) return;
+        m.w(h0 + 0x750, m.w(h0 + 0x750) - 1);
+        if (m.w(h0 + 0x750) >= 0) return;
         m.w(h0 + 0x754, 2);
     }
 
@@ -416,7 +414,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /**
      * {@code h0_480c} (VBL) : la manette (ou la démo) accélère le vaisseau, sinon il freine ; une fois
-     * toutes les reload + 1 trames ; vitesse bornée. Voir {@link px.engine.PlayerMotion#steer}.
+     * toutes les reload + 1 trames ; vitesse bornée.
      */
     void steer() {
         if (m.w(h0 + 0x296) == 0) return;
@@ -939,8 +937,8 @@ public final class Level5 extends px.engine.LevelCode {
             if ((short) (m.w(obj + 0x4e) - 1) < 0) {
                 m.w(h0 + 0x74c, -1);
                 if (m.w(h0 + 0x742) != 0 || m.w(h0 + 0x2c6) != 0) return;
-                m.w(h0 + 0x74c, m.w(h0 + 0x74c) - 1);
-                if (m.w(h0 + 0x74c) >= 0) return;
+                m.w(h0 + 0x750, m.w(h0 + 0x750) - 1);
+                if (m.w(h0 + 0x750) >= 0) return;
                 m.w(h0 + 0x754, 1);
                 return;
             }
@@ -952,8 +950,8 @@ public final class Level5 extends px.engine.LevelCode {
     /** {@code h0_5d10} : tir ennemi sur le vaisseau : bouclier −$44 ; le tir disparaît. */
     void shotHitsPlayer(int obj) {
         if (m.w(h0 + 0x742) != 0 || m.w(h0 + 0x2c6) != 0) return;
-        m.w(h0 + 0x74c, m.w(h0 + 0x74c) - 0x44);
-        if (m.w(h0 + 0x74c) < 0) m.w(h0 + 0x754, 1);
+        m.w(h0 + 0x750, m.w(h0 + 0x750) - 0x44);
+        if (m.w(h0 + 0x750) < 0) m.w(h0 + 0x754, 1);
         removeKeepCount(obj);
     }
 
@@ -1024,7 +1022,7 @@ public final class Level5 extends px.engine.LevelCode {
             case -0x847a -> machineHit(obj, shot);
             case -0x8830 -> bossHit3(obj, shot);
             case -0x17a2 -> { }                                                   // morceau du vaisseau : rts
-            case 0x8c -> { }
+            case 0x8c, 0x19c8 -> { }
             case -0x871c -> triadHit(obj, shot);
             case -0x7fff0001 -> {
                 flashWithParent(obj);
@@ -2159,7 +2157,7 @@ public final class Level5 extends px.engine.LevelCode {
                 d5 = setw(d5, d5 + 1);
                 if (d5 == m.l(p + 0x10)) {
                     sound(2, 0);
-                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + unmapped(0, 0x13926));
+                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + 0x13cee);
                 }
                 short d0 = (short) (m.w(p) + 0xb), d1 = (short) (m.w(p + 4) + 1);
                 for (int g : GUNS) {
@@ -3039,42 +3037,42 @@ public final class Level5 extends px.engine.LevelCode {
         m.w(h0 + 0x6f2, m.w(h0 + 0x6f2) + m.w(h0 + 0x19d4));
         m.w(h0 + SHIP_SPRITE, m.w(h0 + SHIP_SPRITE) + m.w(h0 + 0x19d6));
         if ((short) (m.w(h0 + 0x6f2) - 0x100) < 0 && m.w(h0 + 0x754) != 2) {
-            m.w(h0 + 0x19f6, m.w(h0 + 0x6ec));
-            m.w(h0 + 0x19f8, m.w(h0 + 0x6f2));
-            for (int a = h0 + 0x1a12, i = 0; i < 7; i++, a -= 4) m.l(a, m.l(a - 4));
+            m.w(h0 + 0x19f2, m.w(h0 + 0x6ec));
+            m.w(h0 + 0x19f4, m.w(h0 + 0x6f2));
+            for (int a = h0 + 0x1a0e, i = 0; i < 7; i++, a -= 4) m.l(a, m.l(a - 4));
             return;
         }
         m.w(h0 + 0x754, 0);                                               // h0_1678(N1) : le vaisseau se brise
         m.w(h0 + 0x758, 1);
         m.w(h0 + 0x4e86, 1);
         short x = m.w(h0 + 0x6ec), y = m.w(h0 + 0x6f0);
-        int o = m.l(h0 + 0x19e4);
+        int o = m.l(h0 + 0x19e2);
         if (o != 0) {
             m.l(o, h0 + 0x17c2);
             m.w(o + 0x12, -6); m.w(o + 0x14, 3);
             m.w(o + 0x1a, x - 4); m.w(o + 0x1c, y - 8);
-            picture(o, unmapped(0, 0x14e56));
+            picture(o, 0x14efe);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x19ea, m.w(h0 + 0x19ea) + 1);
         }
-        o = m.l(h0 + 0x19e0);
+        o = m.l(h0 + 0x19de);
         if (o != 0) {
             m.l(o, h0 + 0x17c2);
             m.w(o + 0x1a, m.w(h0 + 0x6ec) + 8); m.w(o + 0x1c, m.w(h0 + 0x6f0) - 0x10);
             m.w(o + 0x12, 0); m.w(o + 0x14, -6);
-            picture(o, unmapped(0, 0x14f2e));
+            picture(o, 0x14fd6);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x19ea, m.w(h0 + 0x19ea) + 1);
         }
-        o = m.l(h0 + 0x19e8);
+        o = m.l(h0 + 0x19e6);
         if (o != 0) {
             m.l(o, h0 + 0x17c2);
             sound(0x14, 0);
             m.w(o + 0x1a, m.w(h0 + 0x6ec) + 0x14); m.w(o + 0x1c, m.w(h0 + 0x6f0) - 8);
             m.w(o + 0x12, 6); m.w(o + 0x14, 3);
-            picture(o, unmapped(0, 0x14eca));
+            picture(o, 0x14f72);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x19ea, m.w(h0 + 0x19ea) + 1);
         }
     }
 
@@ -3085,25 +3083,25 @@ public final class Level5 extends px.engine.LevelCode {
         int a0 = m.l(h0 + 0x77c);
         for (int i = 0; i < 0x114; i++) m.b(a0 + i, 0);
         for (int i = 0; i < 0x114; i++) m.b(h3 + 0x564b2 + i, 0);
-        m.w(h0 + unmapped(0, 0x17c4), 0);
+        m.w(h0 + 0x19ea, 0);
         m.w(h0 + 0x19d4, -8);
         m.w(h0 + 0x19d6, 0);
         m.w(h0 + 0x19d8, 0);
         m.w(h0 + 0x704, 0);
         m.w(h0 + 0x708, 0);
-        m.l(h0 + 0x19e0, 0); m.l(h0 + 0x19e4, 0); m.l(h0 + 0x19e8, 0);
-        m.l(h0 + unmapped(0, 0x17b4), h0 + unmapped(0, 0x180c));
+        m.l(h0 + 0x19de, 0); m.l(h0 + 0x19e2, 0); m.l(h0 + 0x19e6, 0);
+        m.l(h0 + 0x19da, h0 + 0x1a32);
         short x = m.w(h0 + 0x6ec), y = m.w(h0 + 0x6f2);
-        for (int i = 0; i < 8; i++) { m.w(h0 + 0x19f6 + 4 * i, x); m.w(h0 + 0x19f8 + 4 * i, y); }
+        for (int i = 0; i < 8; i++) { m.w(h0 + 0x19f2 + 4 * i, x); m.w(h0 + 0x19f4 + 4 * i, y); }
         m.custom(0x9a, 0x4000);
         m.w(h0 + 0x754, 0);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) + 3);
         if ((short) (m.w(h0 + MAX_OBJECTS) - 0x10) >= 0) m.w(h0 + MAX_OBJECTS, 0x10);
         pieces:
         while (true) {
-            m.l(h0 + 0x19e0, 0); m.l(h0 + 0x19e4, 0); m.l(h0 + 0x19e8, 0);
-            m.l(h0 + unmapped(0, 0x17c8), h0 + 0x19f6);
-            for (int slot : new int[]{0x19e0, 0x19e4, 0x19e8}) {
+            m.l(h0 + 0x19de, 0); m.l(h0 + 0x19e2, 0); m.l(h0 + 0x19e6, 0);
+            m.l(h0 + 0x19ee, h0 + 0x19f2);
+            for (int slot : new int[]{0x19de, 0x19e2, 0x19e6}) {
                 int obj = create(m.w(h0 + 0x6ec), m.w(h0 + 0x6f0), h0 + 0x6fa4, 0);
                 if (obj < 0) {                                          // h0_198e : pas de place
                     makeRoom();
@@ -3133,12 +3131,12 @@ public final class Level5 extends px.engine.LevelCode {
 
     /** {@code h0_1a3e} : éclat de la traînée : image suivante, position suivante de la traînée. */
     void trailInit(int obj) {
-        int a2 = m.l(h0 + unmapped(0, 0x17b4));
+        int a2 = m.l(h0 + 0x19da);
         m.l(m.l(obj + 0x1e) + 0x2a, m.l(a2));
-        m.l(h0 + unmapped(0, 0x17b4), a2 + 4);
+        m.l(h0 + 0x19da, a2 + 4);
         m.w(obj + 0x46, 0x10);
-        m.l(obj + 0x3e, m.l(h0 + unmapped(0, 0x17c8)));
-        m.l(h0 + unmapped(0, 0x17c8), m.l(h0 + unmapped(0, 0x17c8)) + 8);
+        m.l(obj + 0x3e, m.l(h0 + 0x19ee));
+        m.l(h0 + 0x19ee, m.l(h0 + 0x19ee) + 8);
     }
 
     /** {@code h0_1a6e} : éclat de la traînée : suit une position passée du vaisseau ; bruits au hasard. */
@@ -3163,8 +3161,8 @@ public final class Level5 extends px.engine.LevelCode {
             return;
         }
         remove(obj);
-        m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) - 1);
-        if (m.w(h0 + unmapped(0, 0x17c4)) != 0) return;
+        m.w(h0 + 0x19ea, m.w(h0 + 0x19ea) - 1);
+        if (m.w(h0 + 0x19ea) != 0) return;
         lifeLost();
     }
 
@@ -3266,8 +3264,8 @@ public final class Level5 extends px.engine.LevelCode {
 
     /**
      * {@code h0_56} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
-     * reprend ({@code h0_c74} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le 68000
-     * continue à l'adresse renvoyée.
+     * reprend ({@code h0_c74} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le niveau
+     * se termine à l'adresse renvoyée.
      */
     public int afterMainLoop() {
         savePlayer();
@@ -4094,22 +4092,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     // adresses du niveau pour le moteur (portées comme les autres)
     @Override public int vblFlag() { return h0 + 0x28c; }
-    @Override public int waitLoopStart() { return h0 + 0x910; }
-    @Override public int waitLoopEnd() { return h0 + 0x916; }
-    @Override public int mainReturn() { return h0 + 0x56; }
     @Override public int audioHandler() { return h0 + 0x2396; }
-
-    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
-    @Override
-    public int exitPc(int at) {
-        return switch (at) {
-            case 0x6a -> h0 + 0x62;
-            case 0x70 -> h0 + 0x68;
-            case 0x5e -> h0 + 0x56;
-            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
-        };
-    }
-
 
     /**
      * Sortie du niveau ({@code h0_62} : fin de partie ; {@code h0_68} : niveau fini ou abandon) :
@@ -5645,7 +5628,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /**
      * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par
-     * l'outil de portage) : la branche n'est pas encore traduite pour ce niveau.
+     * l'outil de portage) : branche d'un autre niveau, jamais atteinte ici.
      */
     static int unmapped(int hunk, int address) {
         throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));
@@ -5698,7 +5681,7 @@ public final class Level5 extends px.engine.LevelCode {
 
     /**
      * a5 laissé par le code précédent à l'entrée de la routine (les codes d'apparition s'en servent) :
-     * fourni par l'oracle dans les tests ; en jeu, l'objet créé en dernier.
+     * ici, l'objet créé en dernier.
      */
     public int entryA5;
 
@@ -7357,9 +7340,11 @@ public final class Level5 extends px.engine.LevelCode {
         int dx = r0, dy = r1;
         for (int a5 = m.l(obj + 0x2e); a5 != 0; a5 = m.l(a5 + 0x2e)) {
             m.w(a5 + 0x10, -1);
-            dx = -8;
-            dy = -8;
+            r0 = -8;
+            r1 = -8;
             damage(a5, h0 + 0xb0c0, -8, -8, 0, false);
+            dx = r0;                                                     // d0 rendu par la routine de dégâts : −1 si le segment est détruit
+            dy = -8;
         }
         r0 = (short) dx;
         r1 = (short) dy;

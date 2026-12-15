@@ -4,20 +4,19 @@ import java.util.concurrent.Semaphore;
 import px.engine.Mem;
 import px.engine.StageRunner;
 import px.game.AmigaBus;
-import px.game.OriginalLevel;
+import px.game.Machine;
 
 /**
- * Fait tourner le bonus traduit en Java ({@link Bonus}) sur la couche matérielle de l'émulateur (mémoire,
- * blitter, Paula, affichage) : le 68000 n'exécute rien.
+ * Fait tourner le bonus traduit en Java ({@link Bonus}) sur les puces simulées (mémoire, blitter, Paula,
+ * affichage).
  *
- * <p>Chaque trame, comme sur le matériel (et comme l'émulateur, dont le faisceau repart de la ligne 0 à
- * chaque VBL pendant le bonus) : le programme reprend en début de trame s'il attendait la trame suivante,
+ * <p>Chaque trame, comme sur le matériel : le programme reprend en début de trame s'il attendait la trame suivante,
  * à la ligne 255 puis à la ligne 304 s'il attendait le faisceau ; la VBL termine la trame. Le programme
  * tourne dans son propre fil, qui alterne strictement avec celui des trames.
  */
 public final class BonusRunner implements StageRunner {
 
-    private final OriginalLevel g;
+    private final Machine g;
     private final AmigaBus bus;
     public final Bonus bonus;
     private final int h0;
@@ -26,18 +25,16 @@ public final class BonusRunner implements StageRunner {
     private final Semaphore toBonus = new Semaphore(0), toFrame = new Semaphore(0);
     private enum Wait { FRAME, LINE255, LINE304, DONE }
     private volatile Wait wait = Wait.FRAME;
-    /** la boucle principale attend la ligne 255 (« au repos », comparable au 68000) */
+    /** la boucle principale attend la ligne 255 (« au repos ») */
     private volatile boolean rest;
     private volatile int result;
     private volatile RuntimeException error;
 
-    public long javaFrames, cpuFrames;
-
     private static final int SLICES = 16;
-    private static final int SLICE255 = 255 * SLICES / OriginalLevel.PAL_LINES + 1;
-    private static final int SLICE304 = 304 * SLICES / OriginalLevel.PAL_LINES + 1;
+    private static final int SLICE255 = 255 * SLICES / Machine.PAL_LINES + 1;
+    private static final int SLICE304 = 304 * SLICES / Machine.PAL_LINES + 1;
 
-    public BonusRunner(OriginalLevel g) {
+    public BonusRunner(Machine g) {
         this.g = g;
         this.bus = g.bus;
         this.h0 = g.base[0];
@@ -67,18 +64,11 @@ public final class BonusRunner implements StageRunner {
         };
     }
 
-    /** Une trame : en Java dès l'entrée du programme (sinon le 68000). */
+    /** Une trame. */
     @Override
     public void frame() {
         if (g.finished) return;
-        if (thread == null) {
-            if (g.frame == 0 && g.cpu.pc == h0) start();
-            else {
-                g.runFrame();
-                cpuFrames++;
-                return;
-            }
-        }
+        if (thread == null) start();
         if (wait == Wait.FRAME) resume();
         int produced = 0;
         for (int slice = 1; slice <= SLICES; slice++) {
@@ -88,18 +78,17 @@ public final class BonusRunner implements StageRunner {
                 finish();
                 return;
             }
-            int upto = OriginalLevel.AUDIO_FRAMES * slice / SLICES;
+            int upto = Machine.AUDIO_FRAMES * slice / SLICES;
             bus.paula.render(g.audio, produced * 2, upto - produced);
             produced = upto;
         }
         // VBL : seulement si le programme l'a installée et ouverte
         if ((bus.read16(0xdff01c) & 0x4020) == 0x4020 && bus.read32(0x6c) == h0 + 0x2de2) bonus.verticalBlank();
         g.frame++;
-        javaFrames++;
     }
 
     private void start() {
-        int a0 = g.cpu.a[0], a1 = g.cpu.a[1];
+        int a0 = g.a[0], a1 = g.a[1];
         thread = new Thread(() -> {
             toBonus.acquireUninterruptibly();
             try {
@@ -130,10 +119,8 @@ public final class BonusRunner implements StageRunner {
 
     /** Programme terminé : retour au chargeur avec d0 (0, ou −1 : abandon). */
     private void finish() {
-        g.cpu.d[0] = error == null ? result : 0;
-        g.cpu.pc = OriginalLevel.EXIT;
+        g.d[0] = error == null ? result : 0;
         g.finished = true;
-        javaFrames++;
     }
 
     /** Erreur du programme traduit (null si aucune). */
@@ -143,20 +130,6 @@ public final class BonusRunner implements StageRunner {
 
     @Override
     public boolean atRest() {
-        if (thread != null) return rest && wait == Wait.LINE255;
-        return cpuAtRest(g);
-    }
-
-    /** Le 68000 attend la ligne 255 dans la boucle principale du bonus ({@code h0_c4}-{@code h0_d4}). */
-    public static boolean cpuAtRest(OriginalLevel g) {
-        int pc = g.cpu.pc - g.base[0];
-        return pc >= 0xc4 && pc <= 0xd4 && !g.cpu.supervisor;
-    }
-
-    @Override
-    public String summary() {
-        long all = javaFrames + cpuFrames;
-        return String.format("bonus en Java : %d trames sur %d (%.1f %%)%s", javaFrames, all,
-                all == 0 ? 0.0 : 100.0 * javaFrames / all, error == null ? "" : " ; erreur : " + error);
+        return rest && wait == Wait.LINE255;
     }
 }

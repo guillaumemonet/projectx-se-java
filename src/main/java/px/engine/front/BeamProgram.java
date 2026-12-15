@@ -25,7 +25,7 @@ public abstract class BeamProgram {
     protected final Mem m;
     protected final int h0;
     Beam beam;
-    /** registres rendus au chargeur (d0-d7, a0-a7), recopiés dans le 68000 à la fin */
+    /** registres rendus au chargeur (d0-d7, a0-a7), recopiés dans la machine à la fin */
     public final int[] d = new int[8], a = new int[8];
 
     protected BeamProgram(Mem m, int h0) {

@@ -8,14 +8,13 @@ Le shoot'em up **Project X** (Team 17, Amiga, 1993) qui tourne en Java, **à par
 d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, les trois images de
 disquettes (ADF) sont téléchargées, vérifiées, puis tout est lu et décodé au démarrage.
 
-Le code 68000 du jeu tourne dans un émulateur écrit pour l'occasion (processeur, Copper, blitter,
-sprites, son) : logo Team 17, titre et menu, intros animées, les 5 niveaux, les 3 bonus, l'écran de fin
-et le tableau des meilleurs scores sont ceux de 1993. L'enchaînement de la partie, la fenêtre, la
-cadence et la sauvegarde des scores sont en Java.
+Tout le jeu est en Java, sans émulateur de processeur : logo Team 17, titre et menu, intros animées, les
+5 niveaux, les 3 bonus, l'écran de fin et le tableau des meilleurs scores sont la traduction, routine par
+routine, des programmes de 1993, vérifiée contre l'original. Le Copper, le blitter, les sprites et la puce
+son de l'Amiga, que ces programmes pilotent, sont reproduits en Java eux aussi.
 
-> **Étape suivante** : une réécriture complète en Java (logique de jeu et rendu), qui consommera les
-> assets extraits en formats modernes (PNG, JSON, WAV, MOD) ; l'émulateur servira de référence pour
-> comparer image par image.
+> **Étape suivante** : remplacer aussi cette couche graphique et sonore par un rendu moderne, qui
+> consommera les assets extraits (PNG, JSON, WAV, MOD).
 
 ---
 
@@ -37,12 +36,12 @@ cadence et la sauvegarde des scores sont en Java.
 
 ## Captures
 
-Images rendues par le programme (émulation du jeu d'origine), à la résolution Amiga doublée.
+Images rendues par le programme, à la résolution Amiga doublée.
 
 | | |
 |:---:|:---:|
 | ![Logo Team 17](docs/screenshots/01-team17.png) | ![Écran titre](docs/screenshots/02-titre.png) |
-| Logo Team 17 (programme d'origine) | Écran titre et menu |
+| Logo Team 17 | Écran titre et menu |
 | ![Intro du niveau 3](docs/screenshots/03-intro-niveau3.png) | ![Niveau 1](docs/screenshots/04-niveau1.png) |
 | Intro animée d'un niveau | Niveau 1 : l'espace |
 | ![Niveau 2](docs/screenshots/05-niveau2.png) | ![Niveau 3, boss](docs/screenshots/06-niveau3-boss.png) |
@@ -104,7 +103,6 @@ sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
 ./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
 ./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
 ./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
-./gradlew run -Ppx.java=false      # niveaux et bonus joués par le 68000 émulé (par défaut : moteur Java réécrit)
 ./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
 ./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
 ./gradlew extractAssets            # extraction des assets → build/assets
@@ -136,19 +134,19 @@ chiffres, espace, Retour arrière ; Entrée ou Ctrl pour valider.
 
 ## Ce qui fonctionne
 
-- **Démarrage** : logo Team 17 (le programme d'origine, hires entrelacé), puis le titre d'origine sur
+- **Démarrage** : logo Team 17 (hires entrelacé), puis le titre d'origine sur
   la musique « px.bladswede remix! » : arrivée des lettres « PROJECT X », générique qui défile (tir
   pour passer).
-- **Menu** (le programme d'origine, appelé avec le bloc `$3c88` du chargeur) : 1 ou 2 joueurs, niveau
+- **Menu** (appelé comme l'original, avec le bloc `$3c88` du chargeur) : 1 ou 2 joueurs, niveau
   de départ (1-3, avec le bonus d'armes du chargeur), options (fenêtre de choix du vaisseau avec son
   image et ses caractéristiques, mode arcade, tir automatique, LOAD / SAVE HISCORE sur le fichier des
   scores) ; tableau des scores quand on attend. Les choix sont gardés d'une partie à l'autre.
 - **Partie complète**, enchaînée comme le chargeur d'origine : niveau 1, niveau 2, bonus, niveau 3,
   bonus, niveau 4, bonus, niveau 5, fin. Chaque niveau commence par son intro animée (musique
   « pxloader »). Scores, vies et armes passent d'une étape à l'autre.
-- **Jeu** : le code d'origine, donc ennemis, boss, armes, plafonds d'améliorations par vaisseau,
+- **Jeu** : celui de 1993, traduit à l'identique : ennemis, boss, armes, plafonds d'améliorations par vaisseau,
   collisions au pixel près, son et musiques des niveaux.
-- **Fin de partie** : saisie du nom avec le programme d'origine, table enregistrée.
+- **Fin de partie** : saisie du nom comme dans l'original, table enregistrée.
 - **Extraction** des graphismes, cartes, sons et musiques en fichiers modernes.
 
 ## Affichage, cadence et carte graphique
@@ -173,8 +171,8 @@ et `javaw.exe` du JDK utilisé → « Hautes performances ».
 
 ## Meilleurs scores
 
-Le tableau est celui du jeu : le programme d'origine (embarqué dans l'exécutable du menu) est appelé
-comme le menu le faisait, avec la table des scores du chargeur.
+Le tableau est celui du jeu : la traduction du programme d'origine (embarqué dans l'exécutable du menu),
+appelée comme le menu le faisait, avec la table des scores du chargeur.
 
 - En fin de partie (perdue, abandonnée ou terminée), si un joueur fait au moins le dernier score de la
   table : « PLAYER 1 ENTERED TOP-TEN TABLE. PLEASE ENTER NAME », musique « 1812sampled », puis le tableau
@@ -207,19 +205,24 @@ src/main/java/px/
 ├── data/
 │   ├── ProjectXData       identification des fichiers par leur contenu, table du chargeur
 │   └── LevelData          tuiles, cartes, palettes, sprites, sons d'un niveau (extraction)
-├── cpu/M68000             interpréteur 68000 (modes utilisateur/superviseur, exceptions)
-├── game/                  la machine émulée et la partie
-│   ├── AmigaBus           RAM 2 Mo, registres des puces, CIA (clavier, tir), faisceau vidéo
+├── engine/                le jeu, traduit des programmes d'origine
+│   ├── l1 … l5/LevelN     les niveaux ; LevelRunner les fait tourner (trames, interruptions)
+│   ├── bonus/             le bonus et son moteur
+│   ├── front/             logo, menu, intros, meilleurs scores, fin, et leur moteur
+│   └── Mem                la mémoire du jeu, disposée comme l'original
+├── game/                  la machine et la partie
+│   ├── Machine            un programme chargé : mémoire, puces, paramètres et résultats
+│   ├── AmigaBus           RAM 2 Mo, registres des puces, CIA (clavier, tir)
 │   ├── AmigaDisplay       Copper, plans (lowres/hires/entrelacé, double playfield, EHB), sprites
 │   ├── Blitter            canaux A-D, décalages, masques, minterms, remplissage, BZERO
 │   ├── Paula              4 voies audio DMA, interruptions audio, filtre « LED » (sous l'eau au niveau 4)
-│   ├── OriginalLevel      exécution d'un programme d'origine, trame par trame
 │   ├── Campaign           enchaînement des étapes avec la mémoire du chargeur
+│   ├── LoaderRoutines     routines du chargeur : joueurs, équipement, bloc du niveau
 │   └── Hiscores           table des scores (mémoire du chargeur ↔ JSON)
-├── audio/                 lecteur ProTracker (musiques hors émulation)
+├── audio/                 lecteur ProTracker (musiques des écrans)
 ├── gfx/                   images planaires, palettes Amiga
 ├── ui/                    écrans (titre, intros, jeu, scores), fenêtres OpenGL et Java2D
-└── tools/                 ExtractAssets, RunLevel (diagnostic sans fenêtre)
+└── tools/                 ExtractAssets
 ```
 
 ---
@@ -269,11 +272,11 @@ chargés au-dessus. Ses propres routines préparent la partie : `$efe`/`$f50` in
   8 caractères). Programme appelé avec a0 = table, a1 = octet clavier `$1187` (code brut de la touche
   enfoncée), d0/d1 = scores, d2/d3 = vaisseaux.
 
-### Émulation (`px.cpu`, `px.game`)
+### Puces de l'Amiga (`px.game`)
 
-- **Trame** : 140 000 instructions en 16 tranches (son et interruptions audio entre les tranches),
-  interruption Copper à la ligne où la liste Copper écrit `INTREQ $8010`, puis VBL. Faisceau vidéo
-  déduit du nombre d'instructions.
+- **Trame** : 16 tranches (son et interruptions audio entre les tranches), interruption Copper à la ligne
+  où la liste Copper écrit `INTREQ $8010`, puis VBL. Les attentes du faisceau rendent la main au moteur, qui
+  reprend le programme à la ligne voulue.
 - **Copper** : il ne compare que les 8 bits bas de la ligne ; une attente sur une ligne passée ne bloque
   pas, et seules les attentes qui suivent `WAIT $FFDF` visent les lignes 256+. Les registres d'affichage
   gardent leur valeur d'une trame à l'autre (le niveau 3 fait trembler l'écran en écrasant une
@@ -283,7 +286,7 @@ chargés au-dessus. Ses propres routines préparent la partie : `$efe`/`$f50` in
 - **Blitter** : exécuté instantanément ; canaux A-D, décalages, masques, minterms, mode descendant,
   remplissage, et le drapeau **BZERO** (DMACONR bit 13), dont le jeu se sert pour les collisions au
   pixel près (le mode ligne n'est pas utilisé par le jeu).
-- **Son** : 4 voies DMA lues dans la RAM émulée, rechargement LC/LEN avec interruption audio, rendu
+- **Son** : 4 voies DMA lues dans la RAM, rechargement LC/LEN avec interruption audio, rendu
   44,1 kHz stéréo.
 - **Clavier** : codes bruts via le CIA (SDR/ICR), scrutés par le VBL du jeu.
 
@@ -297,99 +300,53 @@ chargés au-dessus. Ses propres routines préparent la partie : `$efe`/`$f50` in
 - **Vaisseaux du joueur** : sprites matériels attachés (16 couleurs), 3 vaisseaux × 5 images 32×22.
 - **Bruitages** : entrées de 18 octets (adresse, longueur, volume, période, durée).
 
-## Réécriture en Java (en cours)
+## Traduction en Java
 
-Objectif : remplacer le code 68000 émulé par du Java, **à l'identique** (trajectoires, cadences,
-collisions, scores), étape par étape. L'émulateur ne servira plus qu'aux tests, comme **oracle**.
+Chaque programme du jeu a été traduit du 68000 vers Java **à l'identique** (trajectoires, cadences,
+collisions, scores), avec l'arithmétique d'origine (mots de 16 bits, débordements, divisions). La mémoire
+garde la disposition de l'original (`px.engine.Mem`) ; les noms `hN_xxxx` des commentaires sont les adresses
+d'origine (hunk N, décalage xxxx). Les exécutables des disquettes sont toujours chargés en mémoire, mais
+pour leurs données (tables, graphismes, sons) : leur code n'est pas exécuté.
 
-Méthode, pour chaque routine du jeu :
+Organisation d'une trame d'un niveau : la boucle principale tourne à 25 Hz (une trame sur deux) ;
+l'interruption Copper (ligne `$F0`) déplace le vaisseau et fait défiler le décor ; le VBL lit la manette.
 
-1. **Couverture** — `./gradlew coverage -Pstage=0 -Pframes=40000` fait tourner l'étape avec un joueur
-   automatique et écrit dans `build/disasm/` le listing du code **réellement exécuté**, avec le nombre
-   d'exécutions de chaque instruction, les appelants de chaque routine et les branches jamais prises
-   (marquées `·`). Le niveau 1 entier : 6 103 instructions, 217 routines.
-2. **Traduction** dans `px.engine`, avec l'arithmétique exacte du 68000 (mots 16 bits, débordements,
-   divisions).
-Pour les objets, la comparaison se fait **routine par routine** (`RoutineOracle`) : la mémoire du jeu
-est gardée dans la même disposition que l'original (`px.engine.Mem`), chaque appel du code d'origine est
-rejoué en Java sur le même état, et tout ce que les deux écrivent (mémoire et registres son) doit être
-identique.
+- **Niveau 1** : traduit à la main.
+- **Niveaux 2 à 5** : chacun engendré depuis le précédent (les routines communes, aux adresses près), puis
+  complété : ennemis, boss, eau du niveau 4, objets rattachés du niveau 5…
+- **Bonus** : un tout autre programme, calé sur le faisceau (lignes 255 et 304) et non sur la VBL : tunnel
+  qui défile en profondeur, objets à ramasser (6 donnent une vie), deux joueurs l'un après l'autre.
+- **Logo, intros, menu, meilleurs scores, fin** : calés sur le faisceau eux aussi.
 
-3. **Test de parité** (`./gradlew test`) : la version Java part de l'état du jeu d'origine
-   (`px.oracle.Probe` lit la mémoire émulée), reçoit les mêmes commandes, et doit donner les mêmes valeurs
-   à chaque trame.
+### Tests de référence
 
-Organisation d'une trame du niveau 1 : la boucle principale tourne à 25 Hz (une trame sur deux) ;
-l'interruption Copper (ligne `$F0`) déplace le vaisseau, fait défiler le décor ; le VBL lit la manette.
+Le projet a longtemps embarqué un interpréteur 68000 qui faisait tourner les programmes d'origine à côté de
+leur traduction. Il a été retiré une fois tout traduit (dernier commit avec lui : `41efcdf`). Avant cela, il a
+servi à relever les **traces de référence** de `src/test/resources/reference` : pour chaque scénario
+(commandes fixées trame par trame), la graine du hasard, la trame de sortie et des sommes de contrôle de la
+mémoire du jeu toutes les 50 trames ; aucune donnée du jeu.
 
-| Système | Routines d'origine | Java | Parité |
-|---|---|---|---|
-| Déplacement du vaisseau (inertie, butées, défilement vertical, tremblement quand il est touché) | `h0_4500`, `h0_4640`, `h0_4a70` | `PlayerMotion` | identique sur 5 700 trames |
-| Défilement du décor, lecture de la carte (une case par trame, codes d'apparition), départ du niveau | `h0_5de6`, `h0_5e82`, `h0_603e` | `Scroller` | identique sur 7 700 trames (4 810 cases, 806 codes) |
-| Objets du niveau 1 : création, tirs ennemis visés, trajectoires, explosions et capsules de bonus, canonnier, épave, boss ; hasard ; bruitages | 33 routines d'objets (`h0_4e2e`, `h0_5658`, `h0_365c`, `h0_2514`…) | `l1.Level1` sur `Mem` | 76 699 appels identiques, octet pour octet (niveau complet) |
-| Colonnes de carte (cases recopiées dans les écrans), répartiteur des 64 codes d'apparition, initialisation des ennemis, fin de niveau, voix digitalisées, éclair de couleurs | `h0_5e82`, `h0_60d6`, `h0_2244`, `h0_15362`… | `l1.Level1` | 30 771 appels identiques (niveau complet) |
-| Trame complète : objets, défilement, manette, vaisseau, collisions, armes (canons, tirs latéraux, PLASMA chargé, rayon, missiles, lasers), améliorations, score, barre d'état, affichage des objets au blitter, musique, bruitages, voix, clavier, fondus, fin de niveau | les 39 routines de la boucle principale, du Copper et du VBL | `l1.Level1`, `Blitter` | identiques, blits compris, sur 5 parties complètes (3 vaisseaux, toutes les améliorations, tir manuel) |
-| Niveau 1 entier : démarrage (paramètres du chargeur, tables des bobs, étoiles, attentes du faisceau), interruptions Copper/VBL/audio, mort et reprise, pause (interruptions masquées puis servies), touches A/S/TAB/F1/F10/HELP, fin de niveau, sortie vers le chargeur | `h0_0`…`h0_94`, `h0_904`, `h0_1d9e`, `h0_ae8a`, `h2_162`, `h0_20e2` | `l1.Level1Runner` | 100 % des trames en Java, état identique au 68000 à chaque attente de VBL (6 parties complètes : 3 vaisseaux, touches, option arcade ; 64 000 trames) |
+`./gradlew test` rejoue ces scénarios (`px.reference`) et doit retrouver les mêmes sommes :
 
-### Niveau 2 : portage depuis le niveau 1
+| Programme | Scénarios | Comparé |
+|---|---|---|
+| Niveaux 1 à 5 | partie complète avec 3 vaisseaux, touches, arcade, jeu au hasard, démo | défilement, vaisseau, score, objets, à chaque attente de VBL |
+| Bonus | 3 vaisseaux, deux joueurs, abandon, vie gagnée | toute la mémoire du programme (512 Ko) |
+| Logo, intros, menu, scores, fin | 24 scripts de commandes | toute la mémoire et les registres des puces, à chaque trame |
+| Routines du chargeur | 8 choix du menu | toute la mémoire basse |
 
-Le niveau 2 est un autre exécutable, mais 99 de ses 238 routines sont celles du niveau 1 aux adresses
-près, et ses variables sont déplacées par blocs. `tools/portage/regen.sh` engendre donc
-`px.engine.l2.Level2` à partir de `Level1` :
+Des parties jouées au hasard jusqu'au bout vérifient aussi que le moteur ne tombe jamais sur une branche
+non traduite. Ces tests ont besoin des disquettes ; sans elles, ils sont ignorés.
 
-1. `match.py` apparie les routines identiques ; `align.py` aligne les deux listings complets et déduit,
-   par vote sur les instructions exécutées, l'adresse au niveau 2 de chaque variable du niveau 1 ;
-2. `port.py` réécrit les adresses de `Level1` (expressions `hN + 0x…`, constantes, tableaux, arguments
-   des méthodes qui prennent une adresse, étiquettes des répartiteurs). Une adresse sans équivalent
-   devient `unmapped(…)`, qui lève `Untranslated` ;
-3. `port_fixes.py` applique les différences propres au niveau 2, trouvées par `cmp.py` (routine du
-   niveau 2 contre celle du niveau 1) : lasers et tirs arrêtés par le décor, carte des collisions,
-   effets de musique, routines de coup, une capsule à la fois, démarrage et reprise…
-4. les ennemis du niveau 2 (codes d'apparition, serpent, grue, boss en trois parties…) sont traduits
-   à la main dans `tools/portage/niveau2/*.java`, insérés dans la classe avec leurs cas d'aiguillage
-   (`//@objet`, `//@init`, `//@coup`, `//@apparition`).
+### Différences connues avec l'original
 
-`px.engine.l2.FrameParityTest` compare chaque routine au 68000 sur tout le niveau, avec ou sans morts
-(`-Dpx.mortel=true`) ; `px.engine.l2.RunnerTest` joue le niveau entier en Java à côté du 68000 (vaisseau
-invincible) : identique du démarrage à la sortie, 100 % des trames en Java. En jeu :
-`gradle run -Ppx.stage=2` (`px.engine.LevelRunner`, commun aux niveaux traduits).
-
-### Niveaux 3, 4 et 5
-
-Même méthode, chaque niveau engendré depuis le précédent (`regen3.sh`, `regen4.sh`, `regen5.sh`), avec
-ses différences dans `port_fixes_l3.py`… et ses ennemis dans `tools/portage/niveau3/`… :
-
-- niveau 3 : tremblement de l'écran, machine et ses maillons, missiles qui tombent, boss ;
-- niveau 4 : l'eau (ligne de surface, vague, gerbe, montée, filtre audio et vitesse réduite sous
-  l'eau, couleurs sous l'eau), missiles à tête chercheuse, boss à prendre entre ses bras ;
-- niveau 5 : objets rattachés, bandes de la liste Copper, lasers latéraux propres au niveau, boss.
-
-Pour chacun, `FrameParityTest` (routine par routine) et `RunnerTest` (niveau entier, état comparé à
-chaque attente de VBL, sortie comprise) passent pour les trois vaisseaux : les cinq niveaux sont joués
-par le moteur Java, sans 68000, du démarrage à la sortie.
-
-Limite connue : après une mort, la reprise dure en Java un nombre fixe de trames ; sur le 68000 elle
-finit plus ou moins tôt dans la trame selon la charge des interruptions, et le défilement peut repartir
-avec une trame de décalage.
-
-### Bonus
-
-Le bonus (le même programme entre les niveaux 2-3, 3-4 et 4-5) est un tout autre programme, traduit à la
-main dans `px.engine.bonus.Bonus` : tunnel qui défile en profondeur (12 bandes, listes Copper recopiées
-au blitter), objets à ramasser (6 donnent une vie), accélération au tir, collisions matérielles
-sprites/décor, musique et bruitages propres, fondus, deux joueurs l'un après l'autre.
-
-Le programme d'origine est calé sur le faisceau (ligne 255, puis 304) et non sur la VBL. Pendant le bonus,
-le faisceau de l'émulateur repart donc de la ligne 0 à chaque VBL, comme sur le matériel ; sinon la VBL
-glissait d'une trame à l'autre de la durée de son interruption. `px.engine.bonus.BonusRunner` fait
-tourner la traduction sur la même couche matérielle. Les routines longues sur le 68000 (décompression du
-tunnel, précalcul de 384 pas) y laissent passer le même nombre de VBL.
-
-`px.engine.bonus.RunnerTest` joue le bonus des deux côtés avec les mêmes commandes et compare **toute** la
-mémoire du programme (512 Ko : variables, listes Copper, écrans) à chaque attente du faisceau :
-identique pour les trois vaisseaux, à deux joueurs, avec abandon (Échap) et avec la vie gagnée. L'émulateur
-ne calcule pas encore les collisions matérielles (`CLXDAT` lu à 0) : le vaisseau n'y est jamais
-touché, et la branche traduite des chocs n'est donc pas comparée.
+- Niveaux 2 à 5 : après une mort, la reprise dure un nombre fixe de trames ; sur l'Amiga elle finit plus ou
+  moins tôt selon la charge, et le défilement peut repartir avec une trame de décalage. Les traces de ces
+  niveaux s'arrêtent donc à la première reprise.
+- Démos des niveaux 2, 4 et 5 : l'original se perd dans le chargeur (niveaux 2 et 4) ou attend sans fin au « GET
+  READY » (niveau 5) ; ici la démo continue ou revient au titre.
+- Bonus : les collisions matérielles sprites/décor (`CLXDAT`) ne sont pas calculées ; le vaisseau n'y est
+  jamais touché.
 
 ## Données du jeu et mentions
 

@@ -5,12 +5,12 @@ import px.data.ProjectXData;
 import px.disk.HunkExe;
 import px.game.AmigaDisplay;
 import px.game.Campaign;
-import px.game.OriginalLevel;
+import px.game.Machine;
 
 /**
  * Transition vers un niveau, comme le chargeur d'origine :
  * <ol>
- *   <li>le programme d'intro du niveau (un exécutable, pas une simple image) tourne dans l'émulateur :
+ *   <li>le programme d'intro du niveau (un exécutable, pas une simple image) tourne :
  *       il décompresse son image <b>à l'écran</b>, qui se déroule pendant la décompression, puis
  *       installe sa liste Copper et rend la main ;</li>
  *   <li>l'image reste affichée pendant le « chargement », avec la musique « pxloader » ;</li>
@@ -24,8 +24,8 @@ public final class LevelIntroScreen implements Screen {
     private final ProjectXData data;
     private final Campaign campaign;
     private final Screen back;
-    private final OriginalLevel program;
-    /** traduction Java du programme d'intro (null : le 68000) */
+    private final Machine program;
+    /** traduction Java du programme d'intro */
     private final px.engine.front.ProgramRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
@@ -38,9 +38,9 @@ public final class LevelIntroScreen implements Screen {
         this.back = back;
         var intro = campaign.stageFiles().intro();
         if (intro == null) throw new IllegalStateException("programme d'intro du niveau " + campaign.stage() + " absent");
-        this.program = new OriginalLevel(new HunkExe(intro.data()));
+        this.program = new Machine(new HunkExe(intro.data()));
         program.blankDisplay();
-        runner = "false".equals(System.getProperty("px.java")) ? null : new px.engine.front.ProgramRunner(program, px.engine.front.LevelIntro::new);
+        runner = new px.engine.front.ProgramRunner(program, px.engine.front.LevelIntro::new);
     }
 
     @Override
@@ -54,7 +54,7 @@ public final class LevelIntroScreen implements Screen {
     public void update() {
         if (!program.finished) {
             try {
-                if (runner != null) runner.frame(); else program.runFrame();
+                runner.frame();
             } catch (RuntimeException ex) {
                 System.err.println("ATTENTION : intro du niveau " + campaign.stage() + " interrompue : " + ex.getMessage());
                 program.finished = true;

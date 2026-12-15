@@ -6,7 +6,7 @@ import px.disk.HunkExe;
 import px.game.AmigaDisplay;
 import px.game.Campaign;
 import px.game.Hiscores;
-import px.game.OriginalLevel;
+import px.game.Machine;
 
 /**
  * Meilleurs scores avec le programme d'origine (dans l'exécutable du menu), appelé comme le fait le
@@ -25,8 +25,8 @@ public final class HiscoreScreen implements Screen {
     private final Screen.Host host;
     private final ProjectXData data;
     private final Screen next;
-    private final OriginalLevel program;
-    /** traduction Java du programme (null : le 68000) */
+    private final Machine program;
+    /** traduction Java du programme */
     private final px.engine.front.ProgramRunner runner;
     private final AmigaDisplay display = new AmigaDisplay();
     private final Fader fader = new Fader(2);
@@ -56,17 +56,16 @@ public final class HiscoreScreen implements Screen {
         this.maxFrames = entry ? 5 * 60 * 50 : 60 * 50;
         Hiscores.get(data).writeTo(low, Hiscores.ADDRESS);    // table courante, même si la partie est ancienne
         low[KEY_BYTE] = 0;
-        program = new OriginalLevel(new HunkExe(data.hiscoreProgram()), low);
+        program = new Machine(new HunkExe(data.hiscoreProgram()), low);
         program.blankDisplay();
         program.bus.write16(program.addr(0, 0x168), 1);         // appelé par le menu : paramètres dans les registres
-        program.cpu.d[0] = score1;
-        program.cpu.d[1] = score2;
-        program.cpu.d[2] = craft1;
-        program.cpu.d[3] = craft2;
-        program.cpu.a[0] = Hiscores.ADDRESS;
-        program.cpu.a[1] = KEY_BYTE;
-        runner = "false".equals(System.getProperty("px.java")) ? null
-                : new px.engine.front.ProgramRunner(program, (m, h0) -> new px.engine.front.Hiscores(m, h0).registers(program.cpu.d, program.cpu.a));
+        program.d[0] = score1;
+        program.d[1] = score2;
+        program.d[2] = craft1;
+        program.d[3] = craft2;
+        program.a[0] = Hiscores.ADDRESS;
+        program.a[1] = KEY_BYTE;
+        runner = new px.engine.front.ProgramRunner(program, (m, h0) -> new px.engine.front.Hiscores(m, h0).registers(program.d, program.a));
     }
 
     @Override
@@ -90,7 +89,7 @@ public final class HiscoreScreen implements Screen {
                     // une frappe = le code de la touche pendant une seule trame (le programme lit l'octet à
                     // chaque trame tant qu'il n'est pas nul : maintenir la touche répéterait la lettre)
                     if (!typed.isEmpty()) program.bus.ram[KEY_BYTE] = (byte) (int) typed.poll();
-                    if (runner != null) runner.frame(); else program.runFrame();
+                    runner.frame();
                     program.bus.ram[KEY_BYTE] = 0;
                 } catch (RuntimeException ex) {
                     System.err.println("ATTENTION : programme des meilleurs scores interrompu : " + ex.getMessage());

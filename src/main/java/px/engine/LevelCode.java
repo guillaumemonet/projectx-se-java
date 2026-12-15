@@ -7,7 +7,7 @@ package px.engine;
  */
 public abstract class LevelCode {
 
-    /** Suite après la boucle principale : reprendre le niveau, ou rendre la main au 68000 (adresse h0). */
+    /** Suite après la boucle principale : reprendre le niveau, ou le quitter (adresse h0). */
     public static final int RESTART = -1;
 
     /**
@@ -22,14 +22,14 @@ public abstract class LevelCode {
 
     /**
      * Interruptions rouvertes ({@code INTENA $c000}) après les avoir coupées : le moteur lance celles
-     * restées en attente (audio, Copper, VBL), comme le 68000 dès la réouverture.
+     * restées en attente (audio, Copper, VBL), comme l'original dès la réouverture.
      */
     public Runnable interruptsOn = () -> { throw new Untranslated("interruptions rouvertes hors moteur"); };
 
     /** Attente « ligne 256 » (VHPOSR à $ff puis à 0), fournie par le moteur. */
     public Runnable lineWait = () -> { throw new Untranslated("attente du faisceau hors moteur"); };
 
-    /** Graine du hasard imposée (outils de test : celle de l'original) ; null : lue au faisceau. */
+    /** Graine du hasard imposée (tests : celle de l'original) ; null : lue au faisceau. */
     public Runnable seedOverride;
 
     /** Démarrage du niveau (bloc de paramètres du chargeur) : {@link #RESTART}, ou adresse de sortie. */
@@ -56,21 +56,13 @@ public abstract class LevelCode {
     /** Indicateur posé par la VBL, attendu par la boucle principale (adresse absolue). */
     public abstract int vblFlag();
 
-    /** Attente de la VBL dans la boucle principale : première et dernière instruction (adresses absolues). */
-    public abstract int waitLoopStart();
-
-    public abstract int waitLoopEnd();
-
-    /** Retour de la boucle principale dans le code de démarrage (adresse absolue empilée). */
-    public abstract int mainReturn();
-
     /** Routine de l'interruption audio du niveau (adresse absolue, vecteur $70). */
     public abstract int audioHandler();
 
-    /** Adresse absolue d'une sortie renvoyée par {@link #levelEntry} / {@link #afterMainLoop} (décalages du niveau 1). */
-    public abstract int exitPc(int at);
-
-    /** Branche du code d'origine pas encore traduite (l'appel est alors laissé au code d'origine). */
+    /**
+     * Branche du code d'origine que la traduction n'a pas : jamais atteinte dans le jeu (code des autres
+     * niveaux, enregistrement des démos…). Y arriver est une erreur du moteur.
+     */
     public static final class Untranslated extends RuntimeException {
         public Untranslated(String where) {
             super(where, null, false, false);

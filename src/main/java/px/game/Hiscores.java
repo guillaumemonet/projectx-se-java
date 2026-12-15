@@ -95,7 +95,7 @@ public final class Hiscores {
 
     /** Mémoire basse du chargeur avec la table courante en place. */
     public static byte[] lowMemory(ProjectXData data) {
-        byte[] image = new byte[OriginalLevel.LOW_MEMORY];
+        byte[] image = new byte[Machine.LOW_MEMORY];
         byte[] loader = data.loaderImage();
         System.arraycopy(loader, 0, image, 0, Math.min(loader.length, image.length));
         get(data).writeTo(image, ADDRESS);

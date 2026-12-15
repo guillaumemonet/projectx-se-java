@@ -23,7 +23,7 @@ import java.util.zip.ZipInputStream;
 /**
  * Récupère les disquettes du jeu quand le dossier des ADF n'en contient pas : archive
  * {@code downloads_projectxse_ADFs.zip} du site Dream17 (Team17), décompressée dans le dossier. Chaque
- * disquette est vérifiée par son empreinte SHA-1 : celles de la version dont le code d'émulation et
+ * disquette est vérifiée par son empreinte SHA-1 : celles de la version pour laquelle le code du jeu et
  * d'extraction a été établi. Un fichier de l'archive qui ne correspond pas est refusé.
  */
 public final class AdfDownload {

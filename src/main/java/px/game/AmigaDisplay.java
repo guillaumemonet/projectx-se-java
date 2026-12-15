@@ -1,7 +1,7 @@
 package px.game;
 
 /**
- * Affichage Amiga (OCS) reconstruit à partir de la mémoire émulée, une fois par trame : la liste
+ * Affichage Amiga (OCS) reconstruit à partir de la mémoire de la machine, une fois par trame : la liste
  * Copper (COP1LC) est interprétée ligne par ligne pour connaître palette, BPLCON0/1, pointeurs et
  * modulos des plans, pointeurs des sprites ; puis chaque ligne visible est composée à partir des
  * plans en RAM et des sprites matériels. Rien n'est propre à un niveau : c'est l'écran que le jeu a

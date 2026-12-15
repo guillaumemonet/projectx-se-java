@@ -1,15 +1,12 @@
 package px.game;
 
-import px.cpu.Bus;
-
 /**
- * Mémoire et matériel Amiga réduits au strict nécessaire pour faire tourner la logique du jeu :
- * 2 Mo de RAM, et quelques registres simulés. Le blitter ({@link Blitter}) s'exécute instantanément
- * (il est donc toujours « libre »), le faisceau vidéo avance avec le nombre d'instructions, le
- * joystick, le bouton de tir et le clavier (CIA) viennent du clavier du PC. Les écritures dans les registres sont mémorisées (son, couleurs…)
- * pour qui veut les relire.
+ * Mémoire et matériel Amiga réduits au strict nécessaire pour les programmes du jeu : 2 Mo de RAM
+ * (grand-boutiste), les registres des puces, et les CIA (joystick, tir et clavier, qui viennent du clavier du
+ * PC). Le blitter ({@link Blitter}) s'exécute instantanément : il est toujours « libre ». Les écritures dans
+ * les registres sont mémorisées (son, couleurs…) pour qui veut les relire.
  */
-public final class AmigaBus implements Bus {
+public final class AmigaBus {
 
     public static final int RAM_SIZE = 0x200000;
     public final byte[] ram = new byte[RAM_SIZE];
@@ -38,46 +35,6 @@ public final class AmigaBus implements Bus {
     public boolean longFrame = true;
     /** vrai si la dernière image affichée était entrelacée (BPLCON0 bit 2 programmé par le Copper) */
     public boolean laceSeen;
-    /** horloge : le faisceau vidéo avance avec le nombre d'instructions exécutées */
-    java.util.function.LongSupplier clock = () -> 0;
-    int instrPerFrame = 140_000;
-
-    /**
-     * Instruction de la dernière VBL : le faisceau repart alors de la ligne 0, comme sur le matériel (et la
-     * VBL tombe toujours au même endroit pour un programme calé sur le faisceau, le bonus). −1 : le faisceau
-     * suit l'horloge seule, et la VBL dérive d'une trame à l'autre de la durée de son interruption.
-     */
-    public long beamOrigin = -1;
-
-    private int beamLine() {
-        long c = beamOrigin < 0 ? clock.getAsLong() % instrPerFrame : Math.min(clock.getAsLong() - beamOrigin, instrPerFrame - 1);
-        return (int) (c * 313 / instrPerFrame);
-    }
-
-    private int beamTick() {
-        long perLine = Math.max(1, instrPerFrame / 313);
-        return (int) ((clock.getAsLong() % perLine) * 227 / perLine);
-    }
-
-    /** Signale les accès hors RAM et hors matériel connu (aide au débogage). */
-    public boolean traceUnknown;
-    public java.util.function.IntSupplier pcSupplier = () -> 0;
-    private int traces;
-    /** débogage : adresse RAM surveillée (−1 = aucune) ; chaque écriture qui la touche est signalée */
-    public int watch = -1;
-    /** outils de test (oracle) : appelé avant chaque écriture d'un octet de RAM par le processeur */
-    public java.util.function.IntConsumer ramWrite;
-    /** outils de test (oracle) : écriture d'un registre des puces (registre, valeur) */
-    public java.util.function.BiConsumer<Integer, Integer> customWrite;
-    /** outils de test (oracle) : lecture d'un registre CIA (adresse, valeur lue) */
-    public java.util.function.BiConsumer<Integer, Integer> ciaRead;
-
-    void watched(int addr, int len, String who) {
-        if (watch >= 0 && addr <= watch && watch < addr + len)
-            System.err.printf("[watch] %s écrit $%06x (pc $%06x)%n", who, addr, pcSupplier.getAsInt());
-    }
-
-    @Override
     public int read8(int addr) {
         addr &= 0xffffff;
         if (addr < RAM_SIZE) return ram[addr] & 0xff;
@@ -86,11 +43,9 @@ public final class AmigaBus implements Bus {
             return (addr & 1) == 0 ? w >>> 8 : w & 0xff;
         }
         if ((addr & 0xff0000) == 0xbf0000) return readCia(addr);
-        if (traceUnknown && traces++ < 12) System.err.printf("[bus] lecture $%06x (pc $%06x)%n", addr, pcSupplier.getAsInt());
         return 0;
     }
 
-    @Override
     public int read16(int addr) {
         addr &= 0xffffff;
         if (addr < RAM_SIZE - 1) return ((ram[addr] & 0xff) << 8) | (ram[addr + 1] & 0xff);
@@ -98,37 +53,41 @@ public final class AmigaBus implements Bus {
         return (read8(addr) << 8) | read8(addr + 1);
     }
 
-    @Override
     public void write8(int addr, int value) {
         addr &= 0xffffff;
-        if (addr < RAM_SIZE) { if (watch >= 0) watched(addr, 1, "cpu"); if (ramWrite != null) ramWrite.accept(addr); ram[addr] = (byte) value; return; }
-        if ((addr & 0xfff000) == 0xdff000) { if (customWrite != null) customWrite.accept(addr & 0x1fe, (value & 0xff) * 0x101); writeCustom(addr & 0x1fe, (value & 0xff) * 0x101); return; }
+        if (addr < RAM_SIZE) { ram[addr] = (byte) value; return; }
+        if ((addr & 0xfff000) == 0xdff000) { writeCustom(addr & 0x1fe, (value & 0xff) * 0x101); return; }
         if (addr == 0xbfe001) { ciaPraOut = value & 0x03; return; }
-        if (traceUnknown && (addr & 0xff0000) != 0xbf0000 && traces++ < 12) System.err.printf("[bus] écriture $%06x (pc $%06x)%n", addr, pcSupplier.getAsInt());
     }
 
-    @Override
     public void write16(int addr, int value) {
         addr &= 0xffffff;
         if (addr < RAM_SIZE - 1) {
-            if (watch >= 0) watched(addr, 2, "cpu");
-            if (ramWrite != null) { ramWrite.accept(addr); ramWrite.accept(addr + 1); }
             ram[addr] = (byte) (value >> 8);
             ram[addr + 1] = (byte) value;
             return;
         }
-        if ((addr & 0xfff000) == 0xdff000) { if (customWrite != null) customWrite.accept(addr & 0x1fe, value & 0xffff); writeCustom(addr & 0x1fe, value & 0xffff); return; }
+        if ((addr & 0xfff000) == 0xdff000) { writeCustom(addr & 0x1fe, value & 0xffff); return; }
         write8(addr, value >> 8);
         write8(addr + 1, value);
     }
 
-    // ------------------------------------------------------------------ custom chips
+    public int read32(int addr) {
+        return (read16(addr) << 16) | read16(addr + 2);
+    }
+
+    public void write32(int addr, int value) {
+        write16(addr, value >>> 16);
+        write16(addr + 2, value);
+    }
+
+    // ------------------------------------------------------------------ registres des puces
 
     private int readCustom(int reg) {
         return switch (reg) {
             case 0x002 -> (custom[0x096 >> 1] & 0x07ff) | (blitter.zero ? 0x2000 : 0);   // DMACONR : blitter jamais occupé, BZERO
-            case 0x004 -> (longFrame ? 0x8000 : 0) | ((beamLine() >> 8) & 1);   // VPOSR (bit 15 = trame longue)
-            case 0x006 -> ((beamLine() & 0xff) << 8) | (beamTick() & 0xff); // VHPOSR
+            case 0x004 -> longFrame ? 0x8000 : 0;                // VPOSR (bit 15 = trame longue)
+            case 0x006 -> 0;                                     // VHPOSR : les attentes du faisceau passent par les moteurs
             case 0x00a -> 0;                                     // JOY0DAT (souris)
             case 0x00c -> joy1dat();                             // JOY1DAT (manette port 2)
             case 0x016 -> 0xff00;                                // POTGOR : 2e bouton relâché
@@ -178,7 +137,7 @@ public final class AmigaBus implements Bus {
 
     /**
      * Fin de l'interruption {@code bit} prise par un programme traduit : INTREQ effacé si elle est autorisée,
-     * comme après le gestionnaire du 68000 ; sinon elle reste en attente. Vrai si elle était autorisée.
+     * comme après le gestionnaire d'origine ; sinon elle reste en attente. Vrai si elle était autorisée.
      */
     public boolean acknowledgeInterrupt(int bit) {
         if (!enabled(bit)) return false;
@@ -192,12 +151,12 @@ public final class AmigaBus implements Bus {
     private int ciaSdr = 0xff;
     private boolean ciaKeyPending;
 
-    /** Touche enfoncée (code clavier Amiga brut, ex. $40 = Espace, $19 = P). */
     /** Interruptions demandées et autorisées (0 si le bit maître d'INTENA est coupé). */
     public int pendingInterrupts() {
         return (intena & 0x4000) != 0 ? intreq & intena : 0;
     }
 
+    /** Touche enfoncée (code clavier Amiga brut, ex. $40 = Espace, $19 = P). */
     public synchronized void keyDown(int code) {
         ciaSdr = ~(code << 1) & 0xff;
         ciaKeyPending = true;
@@ -208,13 +167,7 @@ public final class AmigaBus implements Bus {
         ciaKeyPending = true;
     }
 
-    private int readCia(int addr) {
-        int v = readCia0(addr);
-        if (ciaRead != null) ciaRead.accept(addr, v);
-        return v;
-    }
-
-    private synchronized int readCia0(int addr) {
+    private synchronized int readCia(int addr) {
         if (addr == 0xbfec01) return ciaSdr;    // SDR : le jeu le relit à chaque scrutation
         if (addr == 0xbfed01) {                 // ICR : bit 3 = octet série reçu (lu = acquitté)
             int r = ciaKeyPending ? 0x88 : 0;

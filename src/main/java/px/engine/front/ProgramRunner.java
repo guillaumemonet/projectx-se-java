@@ -4,18 +4,17 @@ import java.util.concurrent.Semaphore;
 import java.util.function.BiFunction;
 import px.engine.Mem;
 import px.game.AmigaBus;
-import px.game.OriginalLevel;
+import px.game.Machine;
 
 /**
- * Fait tourner un programme du front-end traduit en Java ({@link BeamProgram}) sur la couche matérielle
- * de l'émulateur (mémoire, affichage, Paula) à la place du 68000. Le programme tourne dans son propre fil,
+ * Fait tourner un programme du front-end traduit en Java ({@link BeamProgram}) sur les puces simulées
+ * (mémoire, affichage, Paula). Le programme tourne dans son propre fil,
  * qui alterne strictement avec celui des trames : chaque trame parcourt les 313 lignes et reprend le
- * programme à la ligne qu'il attend ; puis bascule trame longue / courte (entrelacé) et VBL, comme
- * {@link OriginalLevel#runFrame()}.
+ * programme à la ligne qu'il attend ; puis bascule trame longue / courte (entrelacé) et VBL.
  */
 public final class ProgramRunner {
 
-    private final OriginalLevel g;
+    private final Machine g;
     private final AmigaBus bus;
     public final BeamProgram program;
 
@@ -28,7 +27,7 @@ public final class ProgramRunner {
 
     private static final int SLICES = 16;
 
-    public ProgramRunner(OriginalLevel g, BiFunction<Mem, Integer, BeamProgram> factory) {
+    public ProgramRunner(Machine g, BiFunction<Mem, Integer, BeamProgram> factory) {
         this.g = g;
         this.bus = g.bus;
         program = factory.apply(memory(g), g.base[0]);
@@ -54,8 +53,8 @@ public final class ProgramRunner {
         };
     }
 
-    /** La mémoire du programme : celle de l'émulateur, puces et CIA par le bus. */
-    public static Mem memory(OriginalLevel g) {
+    /** La mémoire du programme : celle de la machine, puces et CIA par le bus. */
+    public static Mem memory(Machine g) {
         AmigaBus bus = g.bus;
         Mem m = new Mem(bus.ram);
         m.chips = (r, v) -> bus.write16(0xdff000 | r, v);
@@ -70,23 +69,23 @@ public final class ProgramRunner {
         if (g.finished) return;
         if (thread == null) start();
         int produced = 0;
-        for (int l = 0; l < OriginalLevel.PAL_LINES; l++) {
+        for (int l = 0; l < Machine.PAL_LINES; l++) {
             line = l;
             if (!done && targetFrame == g.frame && targetLine == l) resume();
             if (done) {
                 finish();
                 return;
             }
-            if ((l + 1) % 20 == 0 || l == OriginalLevel.PAL_LINES - 1) {
-                int upto = OriginalLevel.AUDIO_FRAMES * (l + 1) / OriginalLevel.PAL_LINES;
+            if ((l + 1) % 20 == 0 || l == Machine.PAL_LINES - 1) {
+                int upto = Machine.AUDIO_FRAMES * (l + 1) / Machine.PAL_LINES;
                 bus.paula.render(g.audio, produced * 2, upto - produced);
                 produced = upto;
             }
         }
         if ((bus.custom[0x100 >> 1] & 4) != 0 || bus.laceSeen) bus.longFrame = !bus.longFrame; else bus.longFrame = true;
-        bus.requestInterrupt(5);                        // INTREQR bit 5 lu par le gestionnaire, comme sur le 68000
+        bus.requestInterrupt(5);                        // INTREQR bit 5 lu par le gestionnaire, comme sur l'Amiga
         program.verticalBlank();
-        if (g.cpu.intMask < 3) bus.acknowledgeInterrupt(5);
+        bus.acknowledgeInterrupt(5);
         g.frame++;
     }
 
@@ -122,9 +121,8 @@ public final class ProgramRunner {
     }
 
     private void finish() {
-        System.arraycopy(program.d, 0, g.cpu.d, 0, 8);
-        System.arraycopy(program.a, 0, g.cpu.a, 0, 7);
-        g.cpu.pc = OriginalLevel.EXIT;
+        System.arraycopy(program.d, 0, g.d, 0, 8);
+        System.arraycopy(program.a, 0, g.a, 0, 7);
         g.finished = true;
     }
 

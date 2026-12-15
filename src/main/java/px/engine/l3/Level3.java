@@ -3,10 +3,9 @@ package px.engine.l3;
 import px.engine.Mem;
 
 /**
- * Niveau 1 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
- * l'original. Les noms {@code hN_xxxx} des commentaires sont ceux des listings de
- * {@code gradle coverage} (hunk N, décalage xxxx) ; chaque routine est vérifiée par le test de
- * parité qui la compare, appel par appel, au code d'origine.
+ * Niveau 3 : routines du code d'origine traduites en Java, sur la mémoire {@link Mem} disposée comme
+ * l'original. Les noms {@code hN_xxxx} des commentaires sont les adresses d'origine
+ * (hunk N, décalage xxxx) ; chaque routine a été comparée, appel par appel, au code d'origine.
  *
  * <p>Objets (ennemis, tirs ennemis, explosions…) : 16 emplacements ({@code h0_50b4}, pointeurs vers
  * des structures de {@code $58} octets en {@code h0_50f4}). Champs connus :
@@ -261,7 +260,6 @@ public final class Level3 extends px.engine.LevelCode {
 
     /** BZERO du dernier blit (DMACONR bit 13). */
     boolean blitZero() {
-        if (m.blitter != null) return m.blitter.zero;
         return (m.uw(0xdff002) & 0x2000) != 0;
     }
 
@@ -365,7 +363,7 @@ public final class Level3 extends px.engine.LevelCode {
 
     /**
      * {@code h0_4578} (VBL) : la manette (ou la démo) accélère le vaisseau, sinon il freine ; une fois
-     * toutes les reload + 1 trames ; vitesse bornée. Voir {@link px.engine.PlayerMotion#steer}.
+     * toutes les reload + 1 trames ; vitesse bornée.
      */
     void steer() {
         if (m.w(h0 + 0x182) == 0) return;
@@ -965,7 +963,7 @@ public final class Level3 extends px.engine.LevelCode {
             case 0x87c8 -> machineHit(obj, shot);
             case 0x8830 -> bossHit3(obj, shot);
             case -0x17a2 -> { }                                                   // morceau du vaisseau : rts
-            case 0x8c -> { }
+            case 0x8c, 0x172c -> { }
             case 0x853c -> { flashWithParent(obj); simpleHit(obj, shot); }
             case -0x871c -> triadHit(obj, shot);
             case -0x7fff0001 -> {
@@ -2102,7 +2100,7 @@ public final class Level3 extends px.engine.LevelCode {
                 d5 = setw(d5, d5 + 1);
                 if (d5 == m.l(p + 0x10)) {
                     sound(2, 0);
-                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + unmapped(0, 0x13926));
+                    for (int g : GUNS) m.l(m.l(h0 + g + 8) + 0x2a, h0 + 0x13c46);
                 }
                 short d0 = (short) (m.w(p) + 0xb), d1 = (short) (m.w(p + 4) + 1);
                 for (int g : GUNS) {
@@ -2976,34 +2974,34 @@ public final class Level3 extends px.engine.LevelCode {
         m.w(h0 + 0x5e4, m.w(h0 + 0x5e4) + m.w(h0 + 0x1738));
         m.w(h0 + SHIP_SPRITE, m.w(h0 + SHIP_SPRITE) + m.w(h0 + 0x173a));
         if ((short) (m.w(h0 + 0x5e4) - 0x100) < 0 && m.w(h0 + 0x646) != 2) {
-            m.w(h0 + 0x1758, m.w(h0 + 0x5de));
-            m.w(h0 + 0x175a, m.w(h0 + 0x5e4));
-            for (int a = h0 + 0x1774, i = 0; i < 7; i++, a -= 4) m.l(a, m.l(a - 4));
+            m.w(h0 + 0x1756, m.w(h0 + 0x5de));
+            m.w(h0 + 0x1758, m.w(h0 + 0x5e4));
+            for (int a = h0 + 0x1772, i = 0; i < 7; i++, a -= 4) m.l(a, m.l(a - 4));
             return;
         }
         m.w(h0 + 0x646, 0);                                               // h0_13dc(N1) : le vaisseau se brise
         m.w(h0 + 0x64a, 1);
         m.w(h0 + 0x4bf2, 1);
         short x = m.w(h0 + 0x5de), y = m.w(h0 + 0x5e2);
-        int o = m.l(h0 + 0x1748);
+        int o = m.l(h0 + 0x1746);
         if (o != 0) {
             m.l(o, h0 + 0x1526);
             m.w(o + 0x12, -6); m.w(o + 0x14, 3);
             m.w(o + 0x1a, x - 4); m.w(o + 0x1c, y - 8);
             picture(o, 0x14e56);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x174e, m.w(h0 + 0x174e) + 1);
         }
-        o = m.l(h0 + 0x1744);
+        o = m.l(h0 + 0x1742);
         if (o != 0) {
             m.l(o, h0 + 0x1526);
             m.w(o + 0x1a, m.w(h0 + 0x5de) + 8); m.w(o + 0x1c, m.w(h0 + 0x5e2) - 0x10);
             m.w(o + 0x12, 0); m.w(o + 0x14, -6);
             picture(o, 0x14f2e);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x174e, m.w(h0 + 0x174e) + 1);
         }
-        o = m.l(h0 + 0x174c);
+        o = m.l(h0 + 0x174a);
         if (o != 0) {
             m.l(o, h0 + 0x1526);
             sound(0x14, 0);
@@ -3011,7 +3009,7 @@ public final class Level3 extends px.engine.LevelCode {
             m.w(o + 0x12, 6); m.w(o + 0x14, 3);
             picture(o, 0x14eca);
             m.w(o + 0x46, 0x10);
-            m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) + 1);
+            m.w(h0 + 0x174e, m.w(h0 + 0x174e) + 1);
         }
     }
 
@@ -3022,25 +3020,25 @@ public final class Level3 extends px.engine.LevelCode {
         int a0 = m.l(h0 + 0x66e);
         for (int i = 0; i < 0x114; i++) m.b(a0 + i, 0);
         for (int i = 0; i < 0x114; i++) m.b(h3 + 0x564b2 + i, 0);
-        m.w(h0 + unmapped(0, 0x17c4), 0);
+        m.w(h0 + 0x174e, 0);
         m.w(h0 + 0x1738, -8);
         m.w(h0 + 0x173a, 0);
         m.w(h0 + 0x173c, 0);
         m.w(h0 + 0x5f6, 0);
         m.w(h0 + 0x5fa, 0);
-        m.l(h0 + 0x1744, 0); m.l(h0 + 0x1748, 0); m.l(h0 + 0x174c, 0);
-        m.l(h0 + unmapped(0, 0x17b4), h0 + unmapped(0, 0x180c));
+        m.l(h0 + 0x1742, 0); m.l(h0 + 0x1746, 0); m.l(h0 + 0x174a, 0);
+        m.l(h0 + 0x173e, h0 + 0x1796);
         short x = m.w(h0 + 0x5de), y = m.w(h0 + 0x5e4);
-        for (int i = 0; i < 8; i++) { m.w(h0 + 0x1758 + 4 * i, x); m.w(h0 + 0x175a + 4 * i, y); }
+        for (int i = 0; i < 8; i++) { m.w(h0 + 0x1756 + 4 * i, x); m.w(h0 + 0x1758 + 4 * i, y); }
         m.custom(0x9a, 0x4000);
         m.w(h0 + 0x646, 0);
         m.w(h0 + MAX_OBJECTS, m.w(h0 + MAX_OBJECTS) + 3);
         if ((short) (m.w(h0 + MAX_OBJECTS) - 0x10) >= 0) m.w(h0 + MAX_OBJECTS, 0x10);
         pieces:
         while (true) {
-            m.l(h0 + 0x1744, 0); m.l(h0 + 0x1748, 0); m.l(h0 + 0x174c, 0);
-            m.l(h0 + unmapped(0, 0x17c8), h0 + 0x1758);
-            for (int slot : new int[]{0x1744, 0x1748, 0x174c}) {
+            m.l(h0 + 0x1742, 0); m.l(h0 + 0x1746, 0); m.l(h0 + 0x174a, 0);
+            m.l(h0 + 0x1752, h0 + 0x1756);
+            for (int slot : new int[]{0x1742, 0x1746, 0x174a}) {
                 int obj = create(m.w(h0 + 0x5de), m.w(h0 + 0x5e2), h0 + 0x6e28, 0);
                 if (obj < 0) {                                          // h0_16f2 : pas de place
                     makeRoom();
@@ -3070,12 +3068,12 @@ public final class Level3 extends px.engine.LevelCode {
 
     /** {@code h0_17a2} : éclat de la traînée : image suivante, position suivante de la traînée. */
     void trailInit(int obj) {
-        int a2 = m.l(h0 + unmapped(0, 0x17b4));
+        int a2 = m.l(h0 + 0x173e);
         m.l(m.l(obj + 0x1e) + 0x2a, m.l(a2));
-        m.l(h0 + unmapped(0, 0x17b4), a2 + 4);
+        m.l(h0 + 0x173e, a2 + 4);
         m.w(obj + 0x46, 0x10);
-        m.l(obj + 0x3e, m.l(h0 + unmapped(0, 0x17c8)));
-        m.l(h0 + unmapped(0, 0x17c8), m.l(h0 + unmapped(0, 0x17c8)) + 8);
+        m.l(obj + 0x3e, m.l(h0 + 0x1752));
+        m.l(h0 + 0x1752, m.l(h0 + 0x1752) + 8);
     }
 
     /** {@code h0_17d2} : éclat de la traînée : suit une position passée du vaisseau ; bruits au hasard. */
@@ -3100,8 +3098,8 @@ public final class Level3 extends px.engine.LevelCode {
             return;
         }
         remove(obj);
-        m.w(h0 + unmapped(0, 0x17c4), m.w(h0 + unmapped(0, 0x17c4)) - 1);
-        if (m.w(h0 + unmapped(0, 0x17c4)) != 0) return;
+        m.w(h0 + 0x174e, m.w(h0 + 0x174e) - 1);
+        if (m.w(h0 + 0x174e) != 0) return;
         lifeLost();
     }
 
@@ -3203,8 +3201,8 @@ public final class Level3 extends px.engine.LevelCode {
 
     /**
      * {@code h0_56} : fin de la boucle principale : joueur sauvegardé ; s'il reste des vies, le niveau
-     * reprend ({@code h0_b18} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le 68000
-     * continue à l'adresse renvoyée.
+     * reprend ({@code h0_b18} puis {@code h0_1e}) ; sinon (fin de partie, niveau fini) le niveau
+     * se termine à l'adresse renvoyée.
      */
     public int afterMainLoop() {
         savePlayer();
@@ -4030,22 +4028,7 @@ public final class Level3 extends px.engine.LevelCode {
 
     // adresses du niveau pour le moteur (portées comme les autres)
     @Override public int vblFlag() { return h0 + 0x178; }
-    @Override public int waitLoopStart() { return h0 + 0x802; }
-    @Override public int waitLoopEnd() { return h0 + 0x808; }
-    @Override public int mainReturn() { return h0 + 0x56; }
     @Override public int audioHandler() { return h0 + 0x20fa; }
-
-    /** h0_6a : plus personne (fin de partie) ; h0_70 : niveau fini ou Échap ; h0_5e : retour de la boucle. */
-    @Override
-    public int exitPc(int at) {
-        return switch (at) {
-            case 0x6a -> h0 + 0x62;
-            case 0x70 -> h0 + 0x68;
-            case 0x5e -> h0 + 0x56;
-            default -> throw new IllegalArgumentException("sortie h0_" + Integer.toHexString(at));
-        };
-    }
-
 
     /**
      * Sortie du niveau ({@code h0_62} : fin de partie ; {@code h0_68} : niveau fini ou abandon) :
@@ -5550,7 +5533,7 @@ public final class Level3 extends px.engine.LevelCode {
 
     /**
      * Adresse du niveau 1 sans équivalent connu au niveau 2 (code propre au niveau 1, recopié par
-     * l'outil de portage) : la branche n'est pas encore traduite pour ce niveau.
+     * l'outil de portage) : branche d'un autre niveau, jamais atteinte ici.
      */
     static int unmapped(int hunk, int address) {
         throw new Untranslated(String.format("h%d_%x du niveau 1 (sans équivalent)", hunk, address));
@@ -5603,7 +5586,7 @@ public final class Level3 extends px.engine.LevelCode {
 
     /**
      * a5 laissé par le code précédent à l'entrée de la routine (les codes d'apparition s'en servent) :
-     * fourni par l'oracle dans les tests ; en jeu, l'objet créé en dernier.
+     * ici, l'objet créé en dernier.
      */
     public int entryA5;
 

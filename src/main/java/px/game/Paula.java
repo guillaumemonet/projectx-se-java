@@ -2,7 +2,7 @@ package px.game;
 
 /**
  * Puce son Paula, au niveau des registres : 4 voies DMA qui lisent leurs échantillons (8 bits signés)
- * directement dans la RAM émulée.
+ * directement dans la RAM de la machine.
  *
  * <p>Comportement reproduit :
  * <ul>

@@ -17,11 +17,7 @@ public final class Mem {
         void write(int reg, int value);
     }
 
-    /** suivi des écritures (outils de test) */
-    public java.util.function.IntConsumer writes;
     public Chips chips = (r, v) -> { };
-    /** blitter qui exécute les blits programmés (null : registres seulement notés) */
-    public Blitter blitter;
     /** lecture d'un registre des puces (manette, faisceau…) */
     public java.util.function.IntUnaryOperator chipRead = r -> 0;
     /** lecture d'un registre des CIA (adresse complète $BFxxxx) */
@@ -71,7 +67,6 @@ public final class Mem {
             a &= 0xffffff;
             if (a >= ram.length) return;
         }
-        if (writes != null) writes.accept(a);
         ram[a] = (byte) v;
     }
 
@@ -81,7 +76,6 @@ public final class Mem {
             b(a + 1, v);
             return;
         }
-        if (writes != null) { writes.accept(a); writes.accept(a + 1); }
         ram[a] = (byte) (v >> 8);
         ram[a + 1] = (byte) v;
     }
@@ -94,7 +88,6 @@ public final class Mem {
     /** écriture d'un registre des puces ({@code $DFFxxx}) */
     public void custom(int reg, int v) {
         chips.write(reg & 0x1fe, v & 0xffff);
-        if (blitter != null) blitter.write(reg, v);
     }
 
     /** écriture d'un octet d'un CIA (filtre audio, LED) */

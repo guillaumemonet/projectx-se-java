@@ -7,7 +7,7 @@ import px.data.ProjectXData.StageFiles;
 
 /**
  * Une partie, enchaînée comme le fait le chargeur résident d'origine, dont le code et les données
- * occupent la mémoire basse ({@link OriginalLevel#LOW_MEMORY}) et y persistent d'une étape à l'autre
+ * occupent la mémoire basse ({@link Machine#LOW_MEMORY}) et y persistent d'une étape à l'autre
  * (structures des joueurs, blocs de paramètres, meilleurs scores).
  *
  * <p>Séquence du chargeur : niveau 1, niveau 2, bonus, niveau 3, bonus, niveau 4, bonus, niveau 5,
@@ -92,7 +92,7 @@ public final class Campaign {
         this.data = data;
         this.players = Bytes.s32(image, MENU_BLOCK) == 2 ? 2 : 1;
         int startLevel = Math.max(1, Math.min(3, Bytes.s32(image, MENU_BLOCK + 0x4c) + 1));
-        byte[] ram = java.util.Arrays.copyOf(image, OriginalLevel.LOW_MEMORY);
+        byte[] ram = java.util.Arrays.copyOf(image, Machine.LOW_MEMORY);
         px.engine.Mem m = new px.engine.Mem(ram);
         LoaderRoutines.initPlayer1(m);
         LoaderRoutines.initPlayer2(m);
@@ -154,7 +154,7 @@ public final class Campaign {
     }
 
     /** Programme de l'étape, prêt à tourner avec la mémoire du chargeur ; null si fichiers absents. */
-    public OriginalLevel startStage() {
+    public Machine startStage() {
         int s = stage();
         StageFiles f = s > 0 ? data.levelFiles(s) : s == 0 ? data.bonusFiles() : data.endingFiles();
         if (f.exe() == null) return null;
@@ -170,11 +170,10 @@ public final class Campaign {
                 System.arraycopy(low, m[0] + 0x84, low, BONUS_BLOCK + m[3], 4);
             }
         }
-        OriginalLevel g = new OriginalLevel(exe, low);
-        g.cpu.a[0] = LEVEL_BLOCK;
+        Machine g = new Machine(exe, low);
+        g.a[0] = LEVEL_BLOCK;
         if (s == 0) {
-            g.cpu.a[1] = BONUS_BLOCK;
-            g.bus.beamOrigin = g.cpu.instructions;          // bonus calé sur le faisceau : VBL en ligne 0
+            g.a[1] = BONUS_BLOCK;
         }
         return g;
     }
@@ -185,11 +184,11 @@ public final class Campaign {
     }
 
     /** Fin d'une étape : on récupère la mémoire du chargeur et on applique le bilan d'origine. */
-    public Outcome finishStage(OriginalLevel g) {
+    public Outcome finishStage(Machine g) {
         low = g.lowMemory();
-        int d7 = g.cpu.d[7] & 0xff;
+        int d7 = g.d[7] & 0xff;
         if (stage() == 0) {                         // retour du bonus : d0 ≠ 0 = abandon, sinon on recopie
-            if ((g.cpu.d[0] & 0xffff) != 0) return Outcome.ABORTED;
+            if ((g.d[0] & 0xffff) != 0) return Outcome.ABORTED;
             int[][] map = {{P1, 0x0, 0x6}, {P2, 0x8, 0xe}};
             for (int[] m : map) {
                 System.arraycopy(low, BONUS_BLOCK + m[1], low, m[0] + 0x70, 4);

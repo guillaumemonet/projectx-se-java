@@ -33,7 +33,7 @@ public final class Hiscores extends BeamProgram {
         fade = new PaletteFade(m, h0 + 0x1ef2);
     }
 
-    /** registres d'entrée (posés par l'appelant dans le 68000) */
+    /** registres d'entrée (posés par l'appelant) */
     private int d0, d1, d2, d3, a0, a1;
 
     public Hiscores registers(int[] d, int[] a) {
