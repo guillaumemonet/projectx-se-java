@@ -112,6 +112,13 @@ public final class LevelRunner implements StageRunner {
         }
         interrupts();
         javaFrames++;
+        if (strayAudio) {                          // l'original part dans le chargeur : la démo s'arrête là
+            main = null;
+            g.cpu.d[0] = 0;
+            g.cpu.d[7] = (g.cpu.d[7] & ~0xff) | 0x45;
+            g.cpu.pc = OriginalLevel.EXIT;
+            g.finished = true;
+        }
     }
 
     /** Traite ce que le fil du niveau a fait ; vrai si la trame est finie (68000 ou niveau terminé). */
@@ -168,12 +175,24 @@ public final class LevelRunner implements StageRunner {
             int upto = OriginalLevel.AUDIO_FRAMES * slice / SLICES;
             bus.paula.render(g.audio, produced * 2, upto - produced);
             produced = upto;
-            if ((bus.pendingInterrupts() & 0x780) != 0 && bus.read32(0x70) == l.audioHandler()) l.audioInterrupt();
+            if ((bus.pendingInterrupts() & 0x780) != 0) {
+                if (bus.read32(0x70) == l.audioHandler()) l.audioInterrupt();
+                else strayAudio = true;
+            }
         }
         if (enabled()) l.verticalBlank();
         else vblPending = true;
         g.frame++;
     }
+
+    /**
+     * Interruption audio ouverte sans que le niveau ait posé son gestionnaire ({@code $70} contient encore
+     * le code du chargeur, {@code jsr $32ee}) : en démo, le niveau 2 joue une voix en flux (sons $1b-$2d,
+     * canal 2) alors que le gestionnaire n'est posé qu'avec la musique ; le 68000 part alors dans la
+     * vérification de la disquette 1 et ne revient pas. Le remake arrête la démo à cette trame, comme un
+     * abandon (retour au titre).
+     */
+    private boolean strayAudio;
 
     /** interruptions Copper et VBL arrivées pendant que le 68000 les masquait (pause) */
     private boolean copperPending, vblPending;

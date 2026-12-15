@@ -243,9 +243,9 @@ public final class Level5 extends px.engine.LevelCode {
                 case 0x5130 -> deferred();
                 case 0x8c -> { }                                          // rts (VBL : routine h0_280 vide)
                 case 0x1562 -> { if (m.w(h0 + 0x2d4) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
-                case 0x14ba -> { if (m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_1216 (démo)"); }
+                case 0x14ba -> demoInputs();
                 case 0x15d6 -> death();
-                case 0x21de -> { if (m.w(h0 + 0x2d4) != 0 || m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_1f38 (démo)"); }
+                case 0x21de -> demoUpgrade();
                 case 0x4316 -> cheatKey();
                 case 0xb6b4 -> sideLasers();
                 case 0xb5c8 -> weapons();
@@ -2884,7 +2884,7 @@ public final class Level5 extends px.engine.LevelCode {
             steer();
             speechQueue();
             if (m.w(h0 + 0x225e) != 0) m.w(h0 + 0x225e, m.w(h0 + 0x225e) - 1);
-            if (m.w(h0 + 0x2d4) != 0 || m.l(h0 + 0x2d0) != 0) throw new Untranslated("h0_1f38 (démo)");
+            demoUpgrade();
             recoil();
             wiggle();
         }
@@ -3199,7 +3199,7 @@ public final class Level5 extends px.engine.LevelCode {
                 m.w(h2 + c + 6, m.w(a0 + 2));
             }
             int sprite = h0 + 0xda98;
-            m.l(sprite + 0x2a, h0 + (m.w(h0 + 0x760) == 1 ? unmapped(0, 0x14470) : unmapped(0, 0x1447c)));
+            m.l(sprite + 0x2a, h0 + (m.w(h0 + 0x760) == 1 ? 0x138aa : 0x138b6));
             for (int i = 0; i < 2; i++) {
                 m.w(sprite, scrollX() + 0x60);
                 m.w(sprite + 2, (short) divu(m.l(h0 + 0x2ac), 0x2e) + 0x80);
@@ -3802,8 +3802,8 @@ public final class Level5 extends px.engine.LevelCode {
             m.w(h2 + c + 6, m.w(a0 + 2));
         }
         int sprite = h0 + 0xda98;
-        int anim = h0 + (m.w(h0 + 0x760) == 1 ? 0x13892 : 0x13a2a);
-        if (m.l(h0 + 0x2d0) != 0) anim = h0 + unmapped(0, 0x14488);
+        int anim = h0 + (m.w(h0 + 0x760) == 1 ? 0x13892 : 0x1389e);
+        if (m.l(h0 + 0x2d0) != 0) anim = h0 + 0x138c2;
         m.l(sprite + 0x2a, anim);
         for (int i = 0; i < 2; i++) {
             m.w(sprite, scrollX() + 0x60);
@@ -3879,15 +3879,63 @@ public final class Level5 extends px.engine.LevelCode {
         m.custom(0x9a, 0xc000);
     }
 
+    /**
+     * {@code h0_14ba} : démo : entrées enregistrées ({@code h0_155e} : [?, manette | tir, durée] par mot),
+     * rejouées dans {@code h0_155a} (manette) et {@code h0_1558} (tir, inversé). Tir ou Échap, ou fin de la
+     * liste : fin de la démo (le niveau se termine deux trames plus tard).
+     */
+    void demoInputs() {
+        if (m.l(h0 + 0x2d0) == 0) return;
+        if ((m.cia(0xbfe001) & 0x80) == 0 || m.u8(h0 + 0x274) == 0x45) { demoEnd(); return; }
+        m.w(h0 + 0x155c, m.w(h0 + 0x155c) - 1);
+        if ((short) (m.w(h0 + 0x155c) - 1) >= 0) return;
+        int a0 = m.l(h0 + 0x155e);
+        if (m.uw(a0) == 0xffff) { demoEnd(); return; }
+        m.w(h0 + 0x155c, m.w(a0 + 4));
+        int d0 = m.uw(a0 + 2);
+        m.l(h0 + 0x155e, a0 + 4);
+        m.w(h0 + 0x155a, d0 & 0x303);
+        m.w(h0 + 0x1558, (d0 & 0xf000) != 0 ? 0 : 0xf000);
+    }
+
+    /** Fin de la démo. */
+    private void demoEnd() {
+        m.b(h0 + 0x274, 0);
+        m.l(h0 + 0x2d8, 2);
+        m.l(h0 + 0x2d0, 0);
+    }
+
+    /** {@code h0_21de} : démo : toutes les 1200 trames, l'arme suivante de la liste {@code h0_223a} est activée. */
+    void demoUpgrade() {
+        if (m.w(h0 + 0x2d4) != 0) throw new Untranslated("h0_1f38 (enregistrement de démo)");
+        if (m.l(h0 + 0x2d0) == 0) return;
+        m.w(h0 + 0x224a, m.w(h0 + 0x224a) + 1);
+        if ((short) (m.w(h0 + 0x224a) - 0x4b0) < 0) return;
+        m.w(h0 + 0x224a, 0);
+        int a1 = m.l(h0 + 0x223a);
+        int d0 = (short) m.uw(a1);
+        if (d0 < 0) return;
+        m.l(h0 + 0x223a, a1 + 2);
+        m.w(h0 + 0x46b2, 4);
+        m.w(h0 + PLAYER + 0x30, d0);
+        weaponPanel();
+        activateUpgrade();
+    }
+
     /** {@code h0_a2b8} : paramètres du bloc du chargeur, structures des deux joueurs. */
     private void loaderParams(int a0) {
-        if (m.l(a0 + 0xc) != 0 || m.w(h0 + 0xc6) == 0) throw new Untranslated("h0_ad24 (démo)");
+        if (m.l(h0 + 0x2d0) != 0 || m.w(h0 + 0xc6) == 0) throw new Untranslated("h0_ad24 (lancé hors chargeur)");
         m.l(h0 + 0x268, a0);
         m.w(h0 + 0xc8, m.l(a0 + 8));
         m.w(h0 + 0x2e8, m.l(a0 + 0x10));
         m.l(h0 + 0x2c8, m.l(a0 + 0x14));
         m.l(h0 + 0x2d0, m.l(a0 + 0xc));
         m.l(h0 + 0x2cc, m.l(a0 + 0x18));
+        if (m.l(h0 + 0x2d0) != 0) {                                         // démo : joueur 2 absent
+            m.w(h0 + 0x2c6, -1);
+            m.l(h0 + 0x2c8, 0);
+            m.w(h0 + 0x2e8, -1);
+        }
         copyLongs(m.l(a0), h0 + 0x2ec, 0x80);
         copyLongs(m.l(a0 + 4), h0 + 0x4ec, 0x80);
         m.w(h0 + 0x368, 0);
@@ -5786,8 +5834,8 @@ public final class Level5 extends px.engine.LevelCode {
             d1 += m.w(a0 + 2);
         }
         gradientWaits();
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 2 : boss (trois parties)
 
     //@coup 0x17a2 -> { }                                                   // morceau du vaisseau : rts
@@ -5992,8 +6040,8 @@ public final class Level5 extends px.engine.LevelCode {
         if (m.u8(obj + 0x47) != 0) m.w(obj + 0x14, m.w(obj + 0x14) + 1);
         if ((short) (m.w(obj + 0x1c) - 0xc8) >= 0 || pastLeft(obj, -0x20)) { crash(obj, -8, -8); return; }
         show(obj);
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 2 : ennemis
 
     //@init 0x8a72 -> rampInit(obj);
@@ -6622,8 +6670,8 @@ public final class Level5 extends px.engine.LevelCode {
         if (m.w(h0 + unmapped(0, 0x2b6)) == 0) return;
         m.l(h2 + 0x1b4ee, 0x8e1f79);
     }
-    //@appel 0xaeea -> endOfLevelGraphics();
-
+    //@appel 0xaeea -> endOfLevelGraphics();
+
     // ------------------------------------------------------------------ niveau 3 : ennemis
 
     //@coup 0x8566 -> rockHit(obj, shot);
@@ -7239,8 +7287,8 @@ public final class Level5 extends px.engine.LevelCode {
         frameWait.accept(9);                                             // durée sur le 68000 : 9 trames
         m.w(h0 + 0x2e6, 1);
         m.w(h0 + 0x284, 1);
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 4 : ennemis
 
     //@coup 0x8462 -> { flash(obj); debrisHitAt(obj, shot, -4, 0x15, 3); }
@@ -7746,8 +7794,8 @@ public final class Level5 extends px.engine.LevelCode {
         int parent = m.l(obj + 0x2e);
         m.l(m.l(obj + 0x1e), m.l(parent + 0x1a));
         if (m.w(parent + 0x4e) < 0 || m.l(parent + 0x26) == 0) remove(obj);
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 5 : boucle principale
 
     /**
@@ -7789,8 +7837,8 @@ public final class Level5 extends px.engine.LevelCode {
         buildMask();
         frameWait.accept(5);                                             // durée sur le 68000 : 5 trames
         m.w(h0 + 0x2e6, 1);
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 5 : ennemis
 
     //@coup 0x7d28 -> { flashWithParent(obj); simpleHit(obj, shot); }

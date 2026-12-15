@@ -169,9 +169,9 @@ public final class Level2 extends px.engine.LevelCode {
                 case 0x4f60 -> deferred();
                 case 0x92 -> { }                                          // rts (VBL : routine h0_194 vide)
                 case 0x12ae -> { if (m.w(h0 + 0x1e8) != 0) throw new Untranslated("h0_12be (enregistrement de démo)"); }
-                case 0x1206 -> { if (m.l(h0 + 0x1e4) != 0) throw new Untranslated("h0_1216 (démo)"); }
+                case 0x1206 -> demoInputs();
                 case 0x1322 -> death();
-                case 0x1fb8 -> { if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) throw new Untranslated("h0_1f38 (démo)"); }
+                case 0x1fb8 -> demoUpgrade();
                 case 0x4138 -> cheatKey();
                 case 0xdac2 -> sideLasers();
                 case 0xd9d6 -> weapons();
@@ -2792,7 +2792,7 @@ public final class Level2 extends px.engine.LevelCode {
             steer();
             speechQueue();
             if (m.w(h0 + 0x2038) != 0) m.w(h0 + 0x2038, m.w(h0 + 0x2038) - 1);
-            if (m.w(h0 + 0x1e8) != 0 || m.l(h0 + 0x1e4) != 0) throw new Untranslated("h0_1f38 (démo)");
+            demoUpgrade();
             recoil();
             wiggle();
         }
@@ -3798,15 +3798,63 @@ public final class Level2 extends px.engine.LevelCode {
         m.custom(0x9a, 0xc000);
     }
 
+    /**
+     * {@code h0_1206} : démo : entrées enregistrées ({@code h0_12aa} : [?, manette | tir, durée] par mot),
+     * rejouées dans {@code h0_12a6} (manette) et {@code h0_12a4} (tir, inversé). Tir ou Échap, ou fin de la
+     * liste : fin de la démo (le niveau se termine deux trames plus tard).
+     */
+    void demoInputs() {
+        if (m.l(h0 + 0x1e4) == 0) return;
+        if ((m.cia(0xbfe001) & 0x80) == 0 || m.u8(h0 + 0x188) == 0x45) { demoEnd(); return; }
+        m.w(h0 + 0x12a8, m.w(h0 + 0x12a8) - 1);
+        if ((short) (m.w(h0 + 0x12a8) - 1) >= 0) return;
+        int a0 = m.l(h0 + 0x12aa);
+        if (m.uw(a0) == 0xffff) { demoEnd(); return; }
+        m.w(h0 + 0x12a8, m.w(a0 + 4));
+        int d0 = m.uw(a0 + 2);
+        m.l(h0 + 0x12aa, a0 + 4);
+        m.w(h0 + 0x12a6, d0 & 0x303);
+        m.w(h0 + 0x12a4, (d0 & 0xf000) != 0 ? 0 : 0xf000);
+    }
+
+    /** Fin de la démo. */
+    private void demoEnd() {
+        m.b(h0 + 0x188, 0);
+        m.l(h0 + 0x1ec, 2);
+        m.l(h0 + 0x1e4, 0);
+    }
+
+    /** {@code h0_1fb8} : démo : toutes les 1200 trames, l'arme suivante de la liste {@code h0_2014} est activée. */
+    void demoUpgrade() {
+        if (m.w(h0 + 0x1e8) != 0) throw new Untranslated("h0_1f38 (enregistrement de démo)");
+        if (m.l(h0 + 0x1e4) == 0) return;
+        m.w(h0 + 0x2024, m.w(h0 + 0x2024) + 1);
+        if ((short) (m.w(h0 + 0x2024) - 0x4b0) < 0) return;
+        m.w(h0 + 0x2024, 0);
+        int a1 = m.l(h0 + 0x2014);
+        int d0 = (short) m.uw(a1);
+        if (d0 < 0) return;
+        m.l(h0 + 0x2014, a1 + 2);
+        m.w(h0 + 0x44d4, 4);
+        m.w(h0 + PLAYER + 0x30, d0);
+        weaponPanel();
+        activateUpgrade();
+    }
+
     /** {@code h0_c68a} : paramètres du bloc du chargeur, structures des deux joueurs. */
     private void loaderParams(int a0) {
-        if (m.l(a0 + 0xc) != 0 || m.w(h0 + 0xee) == 0) throw new Untranslated("h0_ad24 (démo)");
+        if (m.l(h0 + 0x1e4) != 0 || m.w(h0 + 0xee) == 0) throw new Untranslated("h0_ad24 (lancé hors chargeur)");
         m.l(h0 + 0x17c, a0);
         m.w(h0 + 0xf0, m.l(a0 + 8));
         m.w(h0 + 0x1fc, m.l(a0 + 0x10));
         m.l(h0 + 0x1dc, m.l(a0 + 0x14));
         m.l(h0 + 0x1e4, m.l(a0 + 0xc));
         m.l(h0 + 0x1e0, m.l(a0 + 0x18));
+        if (m.l(h0 + 0x1e4) != 0) {                                         // démo : joueur 2 absent
+            m.w(h0 + 0x1da, -1);
+            m.l(h0 + 0x1dc, 0);
+            m.w(h0 + 0x1fc, -1);
+        }
         copyLongs(m.l(a0), h0 + 0x200, 0x80);
         copyLongs(m.l(a0 + 4), h0 + 0x400, 0x80);
         m.w(h0 + 0x27c, 0);
@@ -5601,8 +5649,8 @@ public final class Level2 extends px.engine.LevelCode {
             d1 += m.w(a0 + 2);
         }
         gradientWaits();
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 2 : boss (trois parties)
 
     //@coup 0x17a2 -> { }                                                   // morceau du vaisseau : rts
@@ -5807,8 +5855,8 @@ public final class Level2 extends px.engine.LevelCode {
         if (m.u8(obj + 0x47) != 0) m.w(obj + 0x14, m.w(obj + 0x14) + 1);
         if ((short) (m.w(obj + 0x1c) - 0xc8) >= 0 || pastLeft(obj, -0x20)) { crash(obj, -8, -8); return; }
         show(obj);
-    }
-
+    }
+
     // ------------------------------------------------------------------ niveau 2 : ennemis
 
     //@init 0x8a72 -> rampInit(obj);

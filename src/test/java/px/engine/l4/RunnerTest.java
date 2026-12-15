@@ -40,7 +40,7 @@ class RunnerTest {
         Coverage.AutoPlayer p2 = new Coverage.AutoPlayer(jav, 1, 2, 3, 4, 5, 6, 7, 8, 9).player(0x6f6);
         int frames = Integer.getInteger("px.parityFrames", 36000);
         // défilement, vaisseau, score, objets, emplacements
-        int[][] watch = {{0x29a, 2}, {0x6f6, 8}, {0x766, 4}, {0x555a, 0x680}, {0x551a, 0x40}};
+        int[][] watch = {{0x29a, 2}, {0x6f6, 8}, {0x766, 4}, {0x555a, 0x680}, {0x551a, 0x40}, {0xd91e, 0x40}};
         String first = null;
         int compared = 0;
         int f = 0;

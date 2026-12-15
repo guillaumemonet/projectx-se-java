@@ -238,7 +238,7 @@ public final class OriginalLevel {
                     interrupt(4);
                 }
                 if (pcRing != null) {
-                    if (cpu.pc < 0x400 && cpu.pc != EXIT) {
+                    if (cpu.pc < 0x400 && cpu.pc != EXIT && cpu.pc != 0x170) {
                         StringBuilder sb = new StringBuilder("PC hors code $" + Integer.toHexString(cpu.pc) + " ; derniers PC (h0+) :");
                         for (int i = 0; i < pcRing.length; i++) {
                             sb.append(String.format(" %x", pcRing[(pcRingPos + i) & (pcRing.length - 1)] - base[0]));
