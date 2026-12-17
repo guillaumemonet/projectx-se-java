@@ -1,407 +1,418 @@
-# Project X — Special Edition '93, en Java
+# Project X — Special Edition '93, in Java
+
+*[Version française](README_fr.md)*
 
 <p align="center">
-  <img src="docs/screenshots/05-niveau2.png" width="640" alt="Niveau 2 : montagnes enneigées">
+  <img src="docs/screenshots/05-niveau2.png" width="640" alt="Level 2: snowy mountains">
 </p>
 
-Le shoot'em up **Project X** (Team 17, Amiga, 1993) en Java, pour **PC et Android**, **à partir des disquettes
-d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, le programme demande si
-vous voulez **charger vos propres images de disquettes (ADF)** ou **les télécharger depuis
-[Dream17](https://dream17.abime.net/download.php?id=16)**, puis tout est lu et décodé au démarrage.
+The shoot'em up **Project X** (Team 17, Amiga, 1993) in Java, for **PC and Android**, running **from the original
+floppy disks**. The repository contains no game data: on first launch, the program asks whether you want to
+**load your own disk images (ADF)** or **download them from
+[Dream17](https://dream17.abime.net/download.php?id=16)**, then reads and decodes everything at startup.
 
-Tout le jeu est en Java, sans émulateur de processeur : logo Team 17, titre et menu, intros animées, les
-5 niveaux, les 3 bonus, l'écran de fin et le tableau des meilleurs scores sont la traduction, routine par
-routine, des programmes de 1993, vérifiée contre l'original. Le Copper, le blitter, les sprites et la puce
-son de l'Amiga, que ces programmes pilotent, sont reproduits en Java eux aussi.
+The whole game is in Java, with no processor emulator: the Team 17 logo, title and menu, animated intros, the 5
+levels, the 3 bonus stages, the ending and the high score table are a routine-by-routine translation of the 1993
+programs, checked against the original. The Amiga's Copper, blitter, sprites and sound chip, which those programs
+drive, are reproduced in Java as well.
 
-> **Étape suivante** : remplacer aussi cette couche graphique et sonore par un rendu moderne, qui
-> consommera les assets extraits (PNG, JSON, WAV, MOD).
-
----
-
-## Sommaire
-
-- [Captures](#captures)
-- [Démarrage rapide](#démarrage-rapide)
-- [Options de lancement](#options-de-lancement)
-- [Commandes](#commandes)
-- [Ce qui fonctionne](#ce-qui-fonctionne)
-- [Affichage, cadence et carte graphique](#affichage-cadence-et-carte-graphique)
-- [Meilleurs scores](#meilleurs-scores)
-- [Extraction des assets](#extraction-des-assets)
-- [Architecture du code](#architecture-du-code)
-- [Notes techniques](#notes-techniques)
-- [Données du jeu et mentions](#données-du-jeu-et-mentions)
+> **Next step**: replace that graphics and sound layer too, with a modern renderer using the extracted assets
+> (PNG, JSON, WAV, MOD).
 
 ---
 
-## Captures
+## Contents
 
-Images rendues par le programme, à la résolution Amiga doublée.
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Launch options](#launch-options)
+- [Controls](#controls)
+- [What works](#what-works)
+- [Display, timing and graphics card](#display-timing-and-graphics-card)
+- [High scores](#high-scores)
+- [Asset extraction](#asset-extraction)
+- [Code architecture](#code-architecture)
+- [Technical notes](#technical-notes)
+- [Java translation](#java-translation)
+- [Legal Notice & Game Assets](#legal-notice--game-assets)
+
+---
+
+## Screenshots
+
+Images rendered by the program, at twice the Amiga resolution.
 
 | | |
 |:---:|:---:|
-| ![Logo Team 17](docs/screenshots/01-team17.png) | ![Écran titre](docs/screenshots/02-titre.png) |
-| Logo Team 17 | Écran titre et menu |
-| ![Intro du niveau 3](docs/screenshots/03-intro-niveau3.png) | ![Niveau 1](docs/screenshots/04-niveau1.png) |
-| Intro animée d'un niveau | Niveau 1 : l'espace |
-| ![Niveau 2](docs/screenshots/05-niveau2.png) | ![Niveau 3, boss](docs/screenshots/06-niveau3-boss.png) |
-| Niveau 2 : la planète glacée | Niveau 3 : la lave et son boss |
-| ![Niveau 4](docs/screenshots/07-niveau4.png) | ![Niveau 5](docs/screenshots/08-niveau5.png) |
-| Niveau 4 : sous la mer | Niveau 5 : la base biomécanique |
-| ![Bonus](docs/screenshots/09-bonus.png) | ![Meilleurs scores](docs/screenshots/10-scores.png) |
-| Niveau bonus | Tableau des meilleurs scores |
-| ![Fin](docs/screenshots/11-fin.png) | ![Android](docs/screenshots/12-android.png) |
-| Écran de fin | Version Android, commandes tactiles |
+| ![Team 17 logo](docs/screenshots/01-team17.png) | ![Title screen](docs/screenshots/02-titre.png) |
+| Team 17 logo | Title screen and menu |
+| ![Level 3 intro](docs/screenshots/03-intro-niveau3.png) | ![Level 1](docs/screenshots/04-niveau1.png) |
+| A level's animated intro | Level 1: space |
+| ![Level 2](docs/screenshots/05-niveau2.png) | ![Level 3, boss](docs/screenshots/06-niveau3-boss.png) |
+| Level 2: the ice planet | Level 3: lava, and its boss |
+| ![Level 4](docs/screenshots/07-niveau4.png) | ![Level 5](docs/screenshots/08-niveau5.png) |
+| Level 4: under the sea | Level 5: the biomechanical base |
+| ![Bonus](docs/screenshots/09-bonus.png) | ![High scores](docs/screenshots/10-scores.png) |
+| Bonus stage | High score table |
+| ![Ending](docs/screenshots/11-fin.png) | ![Android](docs/screenshots/12-android.png) |
+| Ending | Android version, touch controls |
 
-## Démarrage rapide
+## Quick start
 
 ### Windows
 
-Télécharger `ProjectX-<version>-windows.zip` dans les
-[Releases](https://github.com/guillaumemonet/projectx-se-java/releases), le décompresser et lancer
-**`ProjectX.exe`**. Java est inclus, rien à installer.
+Download `ProjectX-<version>-windows.zip` from the
+[Releases](https://github.com/guillaumemonet/projectx-se-java/releases), unzip it and run **`ProjectX.exe`**. Java
+is included, there is nothing to install.
 
-Sur un portable à deux cartes graphiques, ajouter `ProjectX.exe` dans Paramètres Windows → Système →
-Affichage → Graphiques → « Hautes performances » (le jeu le signale au démarrage s'il tourne sur la
-puce intégrée).
+On a laptop with two graphics cards, add `ProjectX.exe` in Windows Settings → System → Display → Graphics →
+"High performance" (the game warns you at startup if it is running on the integrated chip).
 
 ### Android
 
-Télécharger `ProjectX-<version>-android.apk` dans les
-[Releases](https://github.com/guillaumemonet/projectx-se-java/releases) et l'ouvrir sur le téléphone (Android 8
-ou plus récent ; autoriser l'installation depuis cette source). Voir
-[Commandes sur Android](#commandes-sur-android).
+Download `ProjectX-<version>-android.apk` from the
+[Releases](https://github.com/guillaumemonet/projectx-se-java/releases) and open it on the phone (Android 8 or
+later; allow installation from that source). See [Android controls](#android-controls).
 
-### Depuis les sources (PC)
+### From source (PC)
 
-Prérequis : **Java 21** (JDK). Gradle n'est pas nécessaire, le wrapper est fourni.
+Requirement: **Java 21** (JDK). Gradle itself is not needed, the wrapper is provided.
 
 ```bash
-git clone git@github.com:guillaumemonet/projectx-se-java.git
+git clone https://github.com/guillaumemonet/projectx-se-java.git
 cd projectx-se-java
-./gradlew run          # Windows : gradlew.bat run
+./gradlew run          # Windows: gradlew.bat run
 ```
 
-### Les disquettes
+### The disks
 
-Au **premier lancement**, si le dossier `~/.projectx/adf` ne contient aucune ADF, une fenêtre propose :
+The program's own windows and messages are in French; the game itself is in English, as in 1993.
 
-- **Charger mes ADF…** : choisir les 3 fichiers `.adf`, ou le dossier qui les contient. Ils sont contrôlés
-  puis copiés. Les disquettes du tableau ci-dessous sont reconnues par leur empreinte SHA-1, quel que soit
-  leur nom ; une autre version du jeu est acceptée après un avertissement, car elle peut mal fonctionner ;
-- **Télécharger (Dream17)** : l'archive <https://dream17.abime.net/download.php?id=16> (2,3 Mo), dont chaque
-  disquette est vérifiée par son SHA-1 ;
-- **Quitter**. Rien n'est téléchargé sans votre accord.
+On **first launch**, if the `~/.projectx/adf` folder contains no ADF, a window offers to:
 
-Les lancements suivants se font sans question ni réseau. Pour changer de disquettes, vider
-`~/.projectx/adf`. On peut aussi garder les ADF ailleurs et lancer avec `-Ppx.adf=<dossier>`.
+- **Load my ADFs** (*Charger mes ADF…*): pick the 3 `.adf` files, or the folder containing them. They are checked,
+  then copied. The disks in the table below are recognised by their SHA-1 hash, whatever their names; another
+  version of the game is accepted after a warning, as it may not work properly;
+- **Download** (*Télécharger (Dream17)*): the archive <https://dream17.abime.net/download.php?id=16> (2.3 MB), each
+  disk of which is checked against its SHA-1;
+- **Quit** (*Quitter*). Nothing is downloaded without your consent.
 
-| Disquette | SHA-1 |
+Later launches ask nothing and need no network. To change disks, empty `~/.projectx/adf`. You can also keep the
+ADFs elsewhere and launch with `-Ppx.adf=<folder>`.
+
+| Disk | SHA-1 |
 |---|---|
 | `…[cr Ministry](Disk 1 of 3).adf` | `c3beb92f38befc2cea5491f20e945b926f6f338b` |
 | `…[cr Ministry][t +15 Anthrox](Disk 2 of 3).adf` | `da0ee50eabe19fcd06c01715face655db9ed2722` |
 | `…[cr Ministry][t +15 Anthrox](Disk 3 of 3).adf` | `abb2d7db0ff43d092f45aafe0c79b07aa381b9b3` |
 
-C'est la version diffusée par Dream17 (copie « cr Ministry »). L'intro du crack et le trainer présents
-sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
+This is the version distributed by Dream17 ("cr Ministry" copy). The crack intro and the trainer on those disks are
+ignored: the game starts on the Team 17 logo.
 
-## Options de lancement
+## Launch options
 
 ```bash
-./gradlew run                      # partie normale
-./gradlew run -Ppx.adf=D:/adf      # disquettes dans un autre dossier
-./gradlew run -Ppx.skipIntro       # directement à l'écran titre
-./gradlew run -Ppx.stage=3         # départ direct à une étape : 1-5, b1-b3 (bonus), fin
-./gradlew run -Ppx.craft=2         # vaisseau (avec px.stage) : 1 CRUX II, 2 HYPERION, 3 HUNTER MK 7
-./gradlew run -Ppx.players=2       # deux joueurs (avec px.stage)
-./gradlew run -Ppx.plasma          # PLASMA au maximum du vaisseau, arme active
-./gradlew run -Ppx.invincible      # invincibilité (le drapeau prévu par le jeu lui-même)
-./gradlew run -Ppx.sync=50         # 50 Hz stricts, sans calage sur l'écran
-./gradlew run -Ppx.java2d          # fenêtre Java2D (sans OpenGL)
-./gradlew extractAssets            # extraction des assets → build/assets
-./gradlew release                  # application autonome (jpackage) → build/distributions/*.zip
+./gradlew run                      # normal game
+./gradlew run -Ppx.adf=D:/adf      # disks in another folder
+./gradlew run -Ppx.skipIntro       # straight to the title screen
+./gradlew run -Ppx.stage=3         # start at a given stage: 1-5, b1-b3 (bonus), fin (ending)
+./gradlew run -Ppx.craft=2         # ship (with px.stage): 1 CRUX II, 2 HYPERION, 3 HUNTER MK 7
+./gradlew run -Ppx.players=2       # two players (with px.stage)
+./gradlew run -Ppx.plasma          # PLASMA at the ship's maximum, weapon active
+./gradlew run -Ppx.invincible      # invincibility (the flag provided by the game itself)
+./gradlew run -Ppx.sync=50         # strict 50 Hz, not locked to the display
+./gradlew run -Ppx.java2d          # Java2D window (no OpenGL)
+./gradlew extractAssets            # asset extraction → build/assets
+./gradlew release                  # standalone application (jpackage) → build/distributions/*.zip
 ```
 
-Les options se combinent, par exemple :
+Options can be combined, for example:
 `./gradlew run -Ppx.stage=4 -Ppx.craft=2 -Ppx.plasma -Ppx.invincible`.
 
-Fichiers locaux : disquettes dans `~/.projectx/adf`, meilleurs scores dans `~/.projectx/hiscores.json`,
-captures (F12) dans `~/.projectx/screenshots`.
+Local files: disks in `~/.projectx/adf`, high scores in `~/.projectx/hiscores.json`, screenshots (F12) in
+`~/.projectx/screenshots`.
 
-## Commandes
+## Controls
 
-| Touche | Menu | En jeu |
+| Key | Menu | In game |
 |---|---|---|
-| Flèches | choisir | déplacer le vaisseau |
-| Ctrl, X, Entrée, Espace | tir (valider) | — |
-| Ctrl ou X | — | tir |
-| Espace | — | activer l'amélioration désignée par le curseur |
-| S | — | afficher / cacher la barre des améliorations |
+| Arrows | choose | move the ship |
+| Ctrl, X, Enter, Space | fire (confirm) | — |
+| Ctrl or X | — | fire |
+| Space | — | activate the upgrade under the cursor |
+| S | — | show / hide the upgrade bar |
 | P | — | pause |
-| Échap | annuler LOAD / SAVE HISCORE ; maintenu 1 s : quitter | abandonner (le jeu termine l'étape lui-même) |
-| F11 ou Alt+Entrée | plein écran | plein écran |
-| F12 | capture (`~/.projectx/screenshots`) | capture |
+| Esc | cancel LOAD / SAVE HISCORE; held for 1 s: quit | give up (the game ends the stage itself) |
+| F11 or Alt+Enter | full screen | full screen |
+| F12 | screenshot (`~/.projectx/screenshots`) | screenshot |
 
-Saisie du nom au tableau des scores : lettres (selon la disposition du clavier, AZERTY compris),
-chiffres, espace, Retour arrière ; Entrée ou Ctrl pour valider.
+Entering your name in the high score table: letters (following your keyboard layout), digits, space, Backspace;
+Enter or Ctrl to confirm.
 
-### Commandes sur Android
+### Android controls
 
-- **Manette** à gauche : poser le pouce n'importe où dans la moitié gauche ; 8 directions.
-- **TIR** ; **ACTIVER** (l'amélioration désignée) ; **BARRE**, **PAUSE**, **ÉCHAP** comme au clavier.
-- **Retour** : abandonne la partie ; au menu, quitte le jeu.
-- Saisie du nom : des touches de lettres et de chiffres remplacent la manette.
-- Manette de jeu ou clavier branchés : croix ou stick, A = tir, B ou X = activer, Y = barre, Start = pause,
-  Select = Échap.
+- **Stick** on the left: put your thumb anywhere in the left half; 8 directions.
+- **TIR** (fire); **ACTIVER** (activate the selected upgrade); **BARRE** (upgrade bar), **PAUSE** and **ÉCHAP**
+  (Esc) as on the keyboard.
+- **Back**: gives up the current game; in the menu, quits.
+- Name entry: letter and digit keys replace the stick.
+- Gamepad or keyboard: D-pad or stick, A = fire, B or X = activate, Y = upgrade bar, Start = pause, Select = Esc.
 
-Le jeu se met en pause quand on quitte l'application. Scores et disquettes restent dans les données de
-l'application : la désinstaller les efface.
+The game pauses when you leave the application. Scores and disks are kept in the application's data: uninstalling
+it deletes them.
 
-## Ce qui fonctionne
+## What works
 
-- **Démarrage** : logo Team 17 (hires entrelacé), puis le titre d'origine sur
-  la musique « px.bladswede remix! » : arrivée des lettres « PROJECT X », générique qui défile (tir
-  pour passer).
-- **Menu** (appelé comme l'original, avec le bloc `$3c88` du chargeur) : 1 ou 2 joueurs, niveau
-  de départ (1-3, avec le bonus d'armes du chargeur), options (fenêtre de choix du vaisseau avec son
-  image et ses caractéristiques, mode arcade, tir automatique, LOAD / SAVE HISCORE sur le fichier des
-  scores) ; tableau des scores quand on attend. Les choix sont gardés d'une partie à l'autre.
-- **Partie complète**, enchaînée comme le chargeur d'origine : niveau 1, niveau 2, bonus, niveau 3,
-  bonus, niveau 4, bonus, niveau 5, fin. Chaque niveau commence par son intro animée (musique
-  « pxloader »). Scores, vies et armes passent d'une étape à l'autre.
-- **Jeu** : celui de 1993, traduit à l'identique : ennemis, boss, armes, plafonds d'améliorations par vaisseau,
-  collisions au pixel près, son et musiques des niveaux.
-- **Fin de partie** : saisie du nom comme dans l'original, table enregistrée.
-- **Extraction** des graphismes, cartes, sons et musiques en fichiers modernes.
+- **Startup**: Team 17 logo (interlaced hires), then the original title screen with the "px.bladswede remix!" music:
+  the "PROJECT X" letters fly in, the credits scroll (fire to skip).
+- **Menu** (called as the original did, with the loader's `$3c88` block): 1 or 2 players, starting level (1-3, with
+  the loader's weapon bonus), options (ship selection window with picture and characteristics, arcade mode,
+  autofire, LOAD / SAVE HISCORE on the score file); the score table appears after a while. Choices are kept from
+  one game to the next.
+- **Complete game**, chained like the original loader: level 1, level 2, bonus, level 3, bonus, level 4, bonus,
+  level 5, ending. Each level starts with its animated intro ("pxloader" music). Scores, lives and weapons carry
+  over from stage to stage.
+- **Gameplay**: that of 1993, translated identically: enemies, bosses, weapons, per-ship upgrade limits,
+  pixel-perfect collisions, level sounds and music.
+- **Game over**: name entry as in the original, table saved.
+- **Extraction** of graphics, maps, sounds and music to modern files.
 
-## Affichage, cadence et carte graphique
+## Display, timing and graphics card
 
-L'image Amiga (PAL, 50 Hz, jusqu'à 640×576 en entrelacé) est reconstruite ligne par ligne puis
-affichée dans une fenêtre **OpenGL** (LWJGL 3 / GLFW) avec synchro verticale, à l'échelle entière.
+The Amiga picture (PAL, 50 Hz, up to 640×576 interlaced) is rebuilt line by line, then shown in an **OpenGL** window
+(LWJGL 3 / GLFW) with vertical sync, at an integer scale.
 
-**Cadence.** Le jeu tourne à 50 trames/s. Sur un écran à 60 ou 144 Hz, certaines images restent
-affichées plus longtemps que d'autres et le décor qui défile semble trembler. D'où :
+**Timing.** The game runs at 50 frames/s. On a 60 or 144 Hz display, some frames stay on screen longer than others
+and the scrolling background seems to shake. Hence:
 
-- écran proche d'un multiple de 50 Hz (100, 144, 150, 200 Hz…) : le jeu se cale sur la synchro
-  verticale, une trame toutes les *k* images, soit **48 trames/s à 144 Hz** (4 % plus lent, défilement
-  parfaitement régulier, son ajusté) ;
-- 60 Hz : pas de calage possible, 50 trames/s à l'horloge ; en plein écran (F11), l'écran est passé dans
-  un mode à 50/100/150 Hz de même définition s'il en propose un ;
-- `-Ppx.sync=50` force les 50 Hz stricts partout.
+- display close to a multiple of 50 Hz (100, 144, 150, 200 Hz…): the game locks to vertical sync, one game frame
+  every *k* refreshes, i.e. **48 frames/s at 144 Hz** (4% slower, perfectly even scrolling, sound adjusted);
+- 60 Hz: no lock possible, 50 frames/s by the clock; in full screen (F11), the display is switched to a
+  50/100/150 Hz mode of the same size if it has one;
+- `-Ppx.sync=50` forces strict 50 Hz everywhere.
 
-**Carte graphique.** Au démarrage, le programme affiche la carte qui rend l'image. Sur un portable à deux
-cartes, Windows donne souvent la puce **intégrée** à `java.exe` : le programme le signale par un
-avertissement. Correctif : Paramètres Windows → Système → Affichage → Graphiques → ajouter `java.exe`
-et `javaw.exe` du JDK utilisé → « Hautes performances ».
+**Graphics card.** At startup, the program prints which card renders the picture. On a laptop with two cards,
+Windows often gives `java.exe` the **integrated** chip: the program warns about it. Fix: Windows Settings → System →
+Display → Graphics → add the `java.exe` and `javaw.exe` of the JDK in use → "High performance".
 
-**Android.** Même image, affichée par OpenGL ES en plein écran, à 50 trames/s à l'horloge.
+**Android.** Same picture, shown full screen through OpenGL ES, at 50 frames/s by the clock.
 
-## Meilleurs scores
+## High scores
 
-Le tableau est celui du jeu : la traduction du programme d'origine (embarqué dans l'exécutable du menu),
-appelée comme le menu le faisait, avec la table des scores du chargeur.
+The table is the game's own: the translation of the original program (embedded in the menu executable), called as
+the menu did, with the loader's score table.
 
-- En fin de partie (perdue, abandonnée ou terminée), si un joueur fait au moins le dernier score de la
-  table : « PLAYER 1 ENTERED TOP-TEN TABLE. PLEASE ENTER NAME », musique « 1812sampled », puis le tableau
-  animé.
-- La table est enregistrée en JSON dans `~/.projectx/hiscores.json` (autre chemin :
-  `-Dpx.hiscores=<fichier>`). Au premier lancement, ce sont les valeurs d'origine (ANDREAS 1000,
-  RICO 900…).
+- At the end of a game (lost, given up or completed), if a player at least matches the lowest score in the table:
+  "PLAYER 1 ENTERED TOP-TEN TABLE. PLEASE ENTER NAME", "1812sampled" music, then the animated table.
+- The table is saved as JSON in `~/.projectx/hiscores.json` (another path: `-Dpx.hiscores=<file>`). On first launch
+  it holds the original values (ANDREAS 1000, RICO 900…).
 
-## Extraction des assets
+## Asset extraction
 
 ```bash
 ./gradlew extractAssets    # → build/assets
 ```
 
-Tout ce qui est lisible sur les disquettes, en formats courants : fichiers décompressés, modules
-ProTracker (`.mod`), cartes Team 17 (T7MP), écrans (PNG indexés, palette d'origine), tuiles et cartes
-complètes des niveaux, planches de sprites, images découpées (`frames.txt`), vaisseaux du joueur,
-bruitages (WAV), et un `catalogue.txt` de ce qui a été reconnu.
+Everything readable on the disks, in common formats: decompressed files, ProTracker modules (`.mod`), Team 17 maps
+(T7MP), screens (indexed PNG, original palette), tiles and complete level maps, sprite sheets, individual images
+(`frames.txt`), player ships, sound effects (WAV), and a `catalogue.txt` of what was recognised.
 
-## Architecture du code
+## Code architecture
 
-Trois dossiers de sources :
+Three source folders:
 
-- `src/main/java` : le jeu, sans rien de propre à une plateforme, partagé tel quel ;
-- `src/desktop/java` : le PC (`Main`, fenêtres OpenGL et Java2D, son JavaSound, choix des disquettes, extraction) ;
-- `android/` : l'application Android, un projet Gradle à part qui compile `src/main/java` avec sa fenêtre
-  (`GameView`), son son (`TrackOut`), ses commandes (`TouchControls`) et son choix des disquettes (`MainActivity`).
+- `src/main/java`: the game, with nothing platform-specific, shared as is;
+- `src/desktop/java`: the PC side (`Main`, OpenGL and Java2D windows, JavaSound output, disk selection, extraction);
+- `android/`: the Android application, a separate Gradle project that compiles `src/main/java` with its own window
+  (`GameView`), sound (`TrackOut`), controls (`TouchControls`) and disk selection (`MainActivity`).
 
 ```
 src/main/java/px/
-├── disk/                  lecture des disquettes
-│   ├── AdfDownload        téléchargement + vérification SHA-1 des ADF
-│   ├── AdfImport          disquettes fournies par l'utilisateur : contrôle et copie
-│   ├── AdfSet             les 3 ADF, recherche des fichiers compressés (sans répertoire)
-│   ├── Imploder           décompression ATN! / IMP!
-│   └── HunkExe            exécutables AmigaDOS (hunks, relocations, fichiers coupés en deux)
+├── disk/                  reading the disks
+│   ├── AdfDownload        ADF download + SHA-1 check
+│   ├── AdfImport          disks supplied by the user: check and copy
+│   ├── AdfSet             the 3 ADFs, search for compressed files (no directory)
+│   ├── Imploder           ATN! / IMP! decompression
+│   └── HunkExe            AmigaDOS executables (hunks, relocations, files split in two)
 ├── data/
-│   ├── ProjectXData       identification des fichiers par leur contenu, table du chargeur
-│   └── LevelData          tuiles, cartes, palettes, sprites, sons d'un niveau (extraction)
-├── engine/                le jeu, traduit des programmes d'origine
-│   ├── l1 … l5/LevelN     les niveaux ; LevelRunner les fait tourner (trames, interruptions)
-│   ├── bonus/             le bonus et son moteur
-│   ├── front/             logo, menu, intros, meilleurs scores, fin, et leur moteur
-│   └── Mem                la mémoire du jeu, disposée comme l'original
-├── game/                  la machine et la partie
-│   ├── Machine            un programme chargé : mémoire, puces, paramètres et résultats
-│   ├── AmigaBus           RAM 2 Mo, registres des puces, CIA (clavier, tir)
-│   ├── AmigaDisplay       Copper, plans (lowres/hires/entrelacé, double playfield, EHB), sprites
-│   ├── Blitter            canaux A-D, décalages, masques, minterms, remplissage, BZERO
-│   ├── Paula              4 voies audio DMA, interruptions audio, filtre « LED » (sous l'eau au niveau 4)
-│   ├── Campaign           enchaînement des étapes avec la mémoire du chargeur
-│   ├── LoaderRoutines     routines du chargeur : joueurs, équipement, bloc du niveau
-│   └── Hiscores           table des scores (mémoire du chargeur ↔ JSON)
-├── audio/                 lecteur ProTracker (musiques des écrans), sortie son à fournir par la plateforme
-├── gfx/                   images planaires, palettes Amiga
-└── ui/                    écrans (logo, menu, intros, jeu, scores), touches, cadence
+│   ├── ProjectXData       identifies files by their content, loader table
+│   └── LevelData          a level's tiles, maps, palettes, sprites, sounds (extraction)
+├── engine/                the game, translated from the original programs
+│   ├── l1 … l5/LevelN     the levels; LevelRunner runs them (frames, interrupts)
+│   ├── bonus/             the bonus stage and its engine
+│   ├── front/             logo, menu, intros, high scores, ending, and their engine
+│   └── Mem                the game's memory, laid out as in the original
+├── game/                  the machine and the game session
+│   ├── Machine            a loaded program: memory, chips, parameters and results
+│   ├── AmigaBus           2 MB RAM, chip registers, CIA (keyboard, fire)
+│   ├── AmigaDisplay       Copper, bitplanes (lowres/hires/interlaced, dual playfield, EHB), sprites
+│   ├── Blitter            channels A-D, shifts, masks, minterms, fill, BZERO
+│   ├── Paula              4 DMA audio channels, audio interrupts, "LED" filter (underwater in level 4)
+│   ├── Campaign           chains the stages using the loader's memory
+│   ├── LoaderRoutines     loader routines: players, equipment, level block
+│   └── Hiscores           score table (loader memory ↔ JSON)
+├── audio/                 ProTracker player (screen music), sound output supplied by the platform
+├── gfx/                   planar images, Amiga palettes
+└── ui/                    screens (logo, menu, intros, game, scores), keys, timing
 ```
 
----
+### Building the Android version
 
-### Compiler la version Android
-
-Il faut le SDK Android (plateforme 36), indiqué par `ANDROID_HOME` ou par `sdk.dir` dans
-`android/local.properties`.
+You need the Android SDK (platform 36), given by `ANDROID_HOME` or by `sdk.dir` in `android/local.properties`.
 
 ```bash
 ./gradlew -p android assembleDebug      # → android/build/outputs/apk/debug
 ./gradlew -p android assembleRelease    # → android/build/outputs/apk/release
 ```
 
-La version publiée est signée : `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
-`keyPassword`), jamais dans le dépôt. Sans ce fichier, l'APK de version n'est pas signé.
+The published version is signed: `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`), never in the repository. Without that file, the release APK is not signed.
 
 ---
 
-## Notes techniques
+## Technical notes
 
-### Format des disquettes
+### Disk format
 
-- Pas d'AmigaDOS : bloc d'amorce DOS, mais le bloc racine contient des données. Chargeur par pistes
-  Team 17, **pas de répertoire**.
-- Chaque fichier est un bloc **Imploder** d'en-tête `ATN!` (variante Team 17 de `IMP!`), aligné sur un
-  secteur. On les retrouve en cherchant les en-têtes dont la somme de contrôle est juste
-  (`px.disk.AdfSet`), puis on recommence dans chaque fichier décompressé : 25 fichiers + 21 blocs
-  imbriqués.
+- No AmigaDOS: there is a DOS boot block, but the root block holds data. Team 17 track loader, **no directory**.
+- Each file is an **Imploder** block with an `ATN!` header (Team 17's variant of `IMP!`), aligned on a sector. They
+  are found by looking for headers whose checksum is right (`px.disk.AdfSet`), then searching again inside each
+  decompressed file: 25 files + 21 nested blocks.
 
-### Chargeur résident (disquette 1, non compressé)
+### Resident loader (disk 1, uncompressed)
 
-Le code de `0x3020` à `0x7a0c` de la disquette 1 est chargé tel quel à l'adresse 0 (adresse = position −
-`0x3020`). Il contient la **table des fichiers** (`$3496`, 6 octets par entrée : secteur, nombre de
-secteurs, 0), un lecteur ProTracker, le décompresseur `ATN!` (`$308a`), la routine de chargement
-(`$3520`) et l'enchaînement du jeu :
+The code from `0x3020` to `0x7a0c` on disk 1 is loaded as is at address 0 (address = position − `0x3020`). It
+contains the **file table** (`$3496`, 6 bytes per entry: sector, number of sectors, 0), a ProTracker player, the
+`ATN!` decompressor (`$308a`), the loading routine (`$3520`) and the sequence of the game:
 
-| Moment | Ce que fait le chargeur | Musique |
+| When | What the loader does | Music |
 |---|---|---|
-| démarrage | logo Team 17 chargé en `$400` et exécuté | aucune |
-| menu | module et menu chargés, module lancé, menu exécuté (bloc `$3c88` en a0) | « px.bladswede remix! » |
-| chargement d'un niveau | programme d'intro du niveau (image dézoomée ligne par ligne, attente du tir, fondu) | « pxloader » |
-| meilleurs scores | programme embarqué dans le menu | « 1812sampled » |
-| fin | écran « SUCCESS! … Ryxx lies defeated… » | titre |
+| startup | Team 17 logo loaded at `$400` and run | none |
+| menu | module and menu loaded, module started, menu run (`$3c88` block in a0) | "px.bladswede remix!" |
+| loading a level | the level's intro program (picture unzoomed line by line, wait for fire, fade) | "pxloader" |
+| high scores | program embedded in the menu | "1812sampled" |
+| ending | "SUCCESS! … Ryxx lies defeated…" screen | title |
 
-### Partie complète (`Campaign`, `Stages`)
+### Complete game (`Campaign`, `Stages`)
 
-Le code du chargeur est placé en mémoire basse (0-`$FFFF`), comme sur l'Amiga ; les programmes sont
-chargés au-dessus. Ses propres routines préparent la partie : `$efe`/`$f50` initialisent les joueurs
-(équipement de départ selon le vaisseau ; joueur 2 absent = vies −1), `$ea4` construit le bloc du niveau
-`$3ce0` à partir du bloc du menu `$3c88`. Cette mémoire persiste d'une étape à l'autre.
+The loader's code sits in low memory (0-`$FFFF`), as on the Amiga; programs are loaded above it. Its own routines
+prepare the game: `$efe`/`$f50` set up the players (starting equipment depending on the ship; absent player 2 =
+lives −1), `$ea4` builds the level block `$3ce0` from the menu block `$3c88`. That memory persists from one stage to
+the next.
 
-- Fichiers de chaque étape résolus dans la table du chargeur à partir de ses routines de préparation
-  (`$32ea`, `$3394`, `$343e`, `$3516`, `$35c0`, bonus `$3a46`, fin `$366a`). Les exécutables de niveau
-  sont **coupés en deux fichiers** ; le niveau 3 en a un troisième, décompressé à la suite.
-- Bilan après chaque étape (comme `$3282`) : `d7 = $45` (Échap) = abandon, plus de vies = fin de
-  partie. Le bonus reçoit en a1 le bloc `$b14` (score, vies, vaisseau des joueurs) et le rend à la fin.
-- Plafonds des améliorations : **table des vaisseaux** du chargeur (3 × 10 octets) — CRUX II
-  3/6/3/2/4/7/3/3, HYPERION 5/5/1/2/3/6/2/2, HUNTER MK 7 6/4/1/2/2/5/1/2
-  (SPEED/GUNS/BUILD/SIDE/MISSILE/PLASMA/MAGMA/LAZER).
-- Meilleurs scores : table du chargeur en `$47ec` (160 octets : 10 × score/vaisseau, puis 10 noms de
-  8 caractères). Programme appelé avec a0 = table, a1 = octet clavier `$1187` (code brut de la touche
-  enfoncée), d0/d1 = scores, d2/d3 = vaisseaux.
+- Each stage's files are resolved in the loader's table from its preparation routines (`$32ea`, `$3394`, `$343e`,
+  `$3516`, `$35c0`, bonus `$3a46`, ending `$366a`). Level executables are **split into two files**; level 3 has a
+  third one, decompressed right after.
+- Outcome after each stage (as in `$3282`): `d7 = $45` (Esc) = given up, no lives left = game over. The bonus stage
+  receives the `$b14` block (the players' score, lives, ship) in a1 and hands it back at the end.
+- Upgrade limits: the loader's **ship table** (3 × 10 bytes) — CRUX II 3/6/3/2/4/7/3/3, HYPERION 5/5/1/2/3/6/2/2,
+  HUNTER MK 7 6/4/1/2/2/5/1/2 (SPEED/GUNS/BUILD/SIDE/MISSILE/PLASMA/MAGMA/LAZER).
+- High scores: loader table at `$47ec` (160 bytes: 10 × score/ship, then 10 names of 8 characters). The program is
+  called with a0 = table, a1 = keyboard byte `$1187` (raw code of the pressed key), d0/d1 = scores, d2/d3 = ships.
 
-### Puces de l'Amiga (`px.game`)
+### Amiga chips (`px.game`)
 
-- **Trame** : 16 tranches (son et interruptions audio entre les tranches), interruption Copper à la ligne
-  où la liste Copper écrit `INTREQ $8010`, puis VBL. Les attentes du faisceau rendent la main au moteur, qui
-  reprend le programme à la ligne voulue.
-- **Copper** : il ne compare que les 8 bits bas de la ligne ; une attente sur une ligne passée ne bloque
-  pas, et seules les attentes qui suivent `WAIT $FFDF` visent les lignes 256+. Les registres d'affichage
-  gardent leur valeur d'une trame à l'autre (le niveau 3 fait trembler l'écran en écrasant une
-  instruction de sa liste Copper et compte sur cette persistance).
-- **Sprites** : DMA ligne par ligne (mots de contrôle lus en fin de retour vertical, écritures directes
-  SPRxPOS/CTL), sprites attachés, priorités BPLCON2.
-- **Blitter** : exécuté instantanément ; canaux A-D, décalages, masques, minterms, mode descendant,
-  remplissage, et le drapeau **BZERO** (DMACONR bit 13), dont le jeu se sert pour les collisions au
-  pixel près (le mode ligne n'est pas utilisé par le jeu).
-- **Son** : 4 voies DMA lues dans la RAM, rechargement LC/LEN avec interruption audio, rendu
-  44,1 kHz stéréo.
-- **Clavier** : codes bruts via le CIA (SDR/ICR), scrutés par le VBL du jeu.
+- **Frame**: 16 slices (sound and audio interrupts between slices), Copper interrupt on the line where the Copper
+  list writes `INTREQ $8010`, then VBL. Beam waits return control to the engine, which resumes the program at the
+  requested line.
+- **Copper**: it compares only the low 8 bits of the line; waiting for a line already passed does not block, and
+  only waits following `WAIT $FFDF` target lines 256+. Display registers keep their value from frame to frame
+  (level 3 shakes the screen by overwriting an instruction of its Copper list, and relies on that persistence).
+- **Sprites**: line-by-line DMA (control words read at the end of vertical blank, direct SPRxPOS/CTL writes),
+  attached sprites, BPLCON2 priorities.
+- **Blitter**: executed instantly; channels A-D, shifts, masks, minterms, descending mode, fill, and the **BZERO**
+  flag (DMACONR bit 13), which the game uses for pixel-perfect collisions (line mode is not used by the game).
+- **Sound**: 4 DMA channels read from RAM, LC/LEN reload with audio interrupt, 44.1 kHz stereo output.
+- **Keyboard**: raw codes through the CIA (SDR/ICR), polled by the game's VBL.
 
-### Niveaux (`LevelData`, pour l'extraction)
+### Levels (`LevelData`, for extraction)
 
-- **Tuiles** : planche 320×512, 5 plans, 640 tuiles 16×16.
-- **Carte** : bloc **T7MP** embarqué (format de l'éditeur Team 17 : `XBLK`, `YBLK`, `IFFP`,
-  `PALA`…`PALD`, `BODY`) ; 10 bits bas = tuile, bits hauts = déclencheurs d'apparition.
-- **Sprites** : planches 320×512×5 ; tables d'images (x, y, largeur, hauteur, point chaud) remplies au
-  démarrage du niveau.
-- **Vaisseaux du joueur** : sprites matériels attachés (16 couleurs), 3 vaisseaux × 5 images 32×22.
-- **Bruitages** : entrées de 18 octets (adresse, longueur, volume, période, durée).
+- **Tiles**: 320×512 sheet, 5 bitplanes, 640 tiles of 16×16.
+- **Map**: embedded **T7MP** block (Team 17 editor format: `XBLK`, `YBLK`, `IFFP`, `PALA`…`PALD`, `BODY`); low 10
+  bits = tile, high bits = spawn triggers.
+- **Sprites**: 320×512×5 sheets; image tables (x, y, width, height, hot spot) filled in when the level starts.
+- **Player ships**: attached hardware sprites (16 colours), 3 ships × 5 images of 32×22.
+- **Sound effects**: 18-byte entries (address, length, volume, period, duration).
 
-## Traduction en Java
+## Java translation
 
-Chaque programme du jeu a été traduit du 68000 vers Java **à l'identique** (trajectoires, cadences,
-collisions, scores), avec l'arithmétique d'origine (mots de 16 bits, débordements, divisions). La mémoire
-garde la disposition de l'original (`px.engine.Mem`) ; les noms `hN_xxxx` des commentaires sont les adresses
-d'origine (hunk N, décalage xxxx). Les exécutables des disquettes sont toujours chargés en mémoire, mais
-pour leurs données (tables, graphismes, sons) : leur code n'est pas exécuté.
+Every program of the game was translated from 68000 to Java **identically** (trajectories, timings, collisions,
+scores), with the original arithmetic (16-bit words, overflows, divisions). Memory keeps the original layout
+(`px.engine.Mem`); the `hN_xxxx` names in the comments are original addresses (hunk N, offset xxxx). The executables
+on the disks are still loaded into memory, but for their data (tables, graphics, sounds): their code is not run.
 
-Organisation d'une trame d'un niveau : la boucle principale tourne à 25 Hz (une trame sur deux) ;
-l'interruption Copper (ligne `$F0`) déplace le vaisseau et fait défiler le décor ; le VBL lit la manette.
+How a level frame is organised: the main loop runs at 25 Hz (every other frame); the Copper interrupt (line `$F0`)
+moves the ship and scrolls the background; the VBL reads the joystick.
 
-- **Niveau 1** : traduit à la main.
-- **Niveaux 2 à 5** : chacun engendré depuis le précédent (les routines communes, aux adresses près), puis
-  complété : ennemis, boss, eau du niveau 4, objets rattachés du niveau 5…
-- **Bonus** : un tout autre programme, calé sur le faisceau (lignes 255 et 304) et non sur la VBL : tunnel
-  qui défile en profondeur, objets à ramasser (6 donnent une vie), deux joueurs l'un après l'autre.
-- **Logo, intros, menu, meilleurs scores, fin** : calés sur le faisceau eux aussi.
+- **Level 1**: translated by hand.
+- **Levels 2 to 5**: each generated from the previous one (the shared routines, apart from addresses), then
+  completed: enemies, bosses, level 4's water, level 5's attached objects…
+- **Bonus**: an entirely different program, timed on the beam (lines 255 and 304) rather than the VBL: a tunnel
+  scrolling in depth, objects to collect (6 give a life), two players one after the other.
+- **Logo, intros, menu, high scores, ending**: timed on the beam too.
 
-### Tests de référence
+### Reference tests
 
-Le projet a longtemps embarqué un interpréteur 68000 qui faisait tourner les programmes d'origine à côté de
-leur traduction. Il a été retiré une fois tout traduit (dernier commit avec lui : `41efcdf`). Avant cela, il a
-servi à relever les **traces de référence** de `src/test/resources/reference` : pour chaque scénario
-(commandes fixées trame par trame), la graine du hasard, la trame de sortie et des sommes de contrôle de la
-mémoire du jeu toutes les 50 trames ; aucune donnée du jeu.
+The project long embedded a 68000 interpreter that ran the original programs alongside their translation. It was
+removed once everything was translated (last commit with it: `41efcdf`). Before that, it was used to record the
+**reference traces** in `src/test/resources/reference`: for each scenario (inputs fixed frame by frame), the random
+seed, the exit frame and checksums of the game's memory every 50 frames; no game data.
 
-`./gradlew test` rejoue ces scénarios (`px.reference`) et doit retrouver les mêmes sommes :
+`./gradlew test` replays these scenarios (`px.reference`) and must find the same checksums:
 
-| Programme | Scénarios | Comparé |
+| Program | Scenarios | Compared |
 |---|---|---|
-| Niveaux 1 à 5 | partie complète avec 3 vaisseaux, touches, arcade, jeu au hasard, démo | défilement, vaisseau, score, objets, à chaque attente de VBL |
-| Bonus | 3 vaisseaux, deux joueurs, abandon, vie gagnée | toute la mémoire du programme (512 Ko) |
-| Logo, intros, menu, scores, fin | 24 scripts de commandes | toute la mémoire et les registres des puces, à chaque trame |
-| Routines du chargeur | 8 choix du menu | toute la mémoire basse |
+| Levels 1 to 5 | complete run with 3 ships, keys, arcade, random play, demo | scrolling, ship, score, objects, at each VBL wait |
+| Bonus | 3 ships, two players, giving up, life won | all of the program's memory (512 KB) |
+| Logo, intros, menu, scores, ending | 24 input scripts | all memory and chip registers, every frame |
+| Loader routines | 8 menu choices | all of low memory |
 
-Des parties jouées au hasard jusqu'au bout vérifient aussi que le moteur ne tombe jamais sur une branche
-non traduite. Ces tests ont besoin des disquettes ; sans elles, ils sont ignorés.
+Random games played to the end also check that the engine never reaches an untranslated branch. These tests need
+the disks; without them, they are skipped.
 
-### Différences connues avec l'original
+### Known differences from the original
 
-- Niveaux 2 à 5 : après une mort, la reprise dure un nombre fixe de trames ; sur l'Amiga elle finit plus ou
-  moins tôt selon la charge, et le défilement peut repartir avec une trame de décalage. Les traces de ces
-  niveaux s'arrêtent donc à la première reprise.
-- Démos des niveaux 2, 4 et 5 : l'original se perd dans le chargeur (niveaux 2 et 4) ou attend sans fin au « GET
-  READY » (niveau 5) ; ici la démo continue ou revient au titre.
-- Bonus : les collisions matérielles sprites/décor (`CLXDAT`) ne sont pas calculées ; le vaisseau n'y est
-  jamais touché.
+- Levels 2 to 5: after a death, the restart takes a fixed number of frames; on the Amiga it ends sooner or later
+  depending on the load, and scrolling may resume one frame off. The traces for these levels therefore stop at the
+  first restart.
+- Demos of levels 2, 4 and 5: the original gets lost in the loader (levels 2 and 4) or waits forever at "GET READY"
+  (level 5); here the demo continues or returns to the title.
+- Bonus: hardware sprite/background collisions (`CLXDAT`) are not computed; the ship is never hit there.
 
-## Données du jeu et mentions
+## Legal Notice & Game Assets
 
-*Project X* est © 1992-1993 **Team 17 Software**. Ce dépôt ne contient **aucune** donnée du jeu
-(graphismes, sons, code d'origine) : uniquement du code Java original qui lit les disquettes que
-l'utilisateur fournit ou télécharge depuis Dream17, le site d'archives consacré aux jeux Team 17. Les
-captures de `docs/screenshots` sont des images du jeu, montrées à titre d'illustration.
+### Independent Engine Implementation
 
-Projet personnel, sans lien avec Team 17. Le lecteur de modules ProTracker vient de banshee-java.
+This project is an independent reimplementation of the *Project X* engine, designed to reproduce the original game's behavior on modern platforms.
+
+The engine has been developed through technical analysis, reverse engineering (disassembly of the original 68000 programs, translated to Java routine by routine), and compatibility testing. It does not include or redistribute the original game's proprietary source code or executables.
+
+### Original Game Files
+
+This project requires original game files, the three Amiga ADF disk images, to run.
+
+**Original game files are not included in this project.**
+
+Users must obtain and provide their own game files from a legally authorized source. Before downloading or using this engine, users are required to confirm that they possess a legally obtained copy of the original game.
+
+On first launch the game offers to load the user's own disk images or to download them from [Dream17](https://dream17.abime.net/), an archive site dedicated to Team17's games, doing nothing without the user's consent. Neither the repository, the PC package nor the APK contains the game data. The screenshots in this README only illustrate the project.
+
+Eloane Studio does not host, distribute, or provide unauthorized copies of copyrighted game assets.
+
+### Copyright & Trademarks
+
+All original game names, trademarks, graphics, music, and other proprietary assets of *Project X* remain the property of their respective copyright holders (Team17).
+
+This project is an independent, unofficial implementation and is not affiliated with, endorsed by, or sponsored by the original game's developers or publishers.
+
+This project is strictly non-commercial; if a rights holder wishes it to be taken down, just open an issue or contact the author.
+
+### Preservation
+
+The purpose of this project is to preserve the technical behavior and gameplay experience of classic video games while making them accessible on modern systems.
+
+The engine is provided for compatibility, preservation, and educational purposes.
+
+### Credits
+
+Original game: **Team17** (1992-1993). Java version: **Guillaume Monet** (guillaume.monet@free.fr). The ProTracker module player comes from banshee-java, by the same author.
