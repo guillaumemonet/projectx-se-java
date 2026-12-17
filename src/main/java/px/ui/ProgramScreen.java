@@ -1,6 +1,5 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import px.disk.HunkExe;
@@ -83,8 +82,8 @@ public final class ProgramScreen implements Screen {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) host.quit();
+    public void keyPressed(int key) {
+        if (key == Key.ESCAPE) host.quit();
         else finish();
     }
 }

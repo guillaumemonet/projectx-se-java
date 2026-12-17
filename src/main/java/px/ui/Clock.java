@@ -16,7 +16,7 @@ public final class Clock {
         return fps;
     }
 
-    static void setFps(double value) {
+    public static void setFps(double value) {
         fps = value;
     }
 

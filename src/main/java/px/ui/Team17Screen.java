@@ -1,6 +1,5 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
 import px.data.ProjectXData;
 import px.gfx.AmigaPalette;
 import px.gfx.IndexedImage;
@@ -11,7 +10,7 @@ import px.gfx.IndexedImage;
  */
 public final class Team17Screen implements Screen {
 
-    private static final int HOLD_FRAMES = 4 * GameWindow.FPS;
+    private static final int HOLD_FRAMES = 4 * Screen.FPS;
 
     private final Screen.Host host;
     private final ProjectXData data;
@@ -51,8 +50,8 @@ public final class Team17Screen implements Screen {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) host.quit();
+    public void keyPressed(int key) {
+        if (key == Key.ESCAPE) host.quit();
         else if (!leaving) leave();
     }
 }

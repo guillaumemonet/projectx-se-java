@@ -27,7 +27,7 @@ public final class ExtractAssets {
 
     public static void main(String[] args) throws IOException {
         Path adf = args.length > 0 && !args[0].isBlank() ? Path.of(args[0]) : px.disk.AdfDownload.defaultDir();
-        px.disk.AdfDownload.ensure(adf, m -> System.out.println("[px] " + m));
+        if (!px.ui.DiskPrompt.ensure(adf)) return;
         Path out = Path.of(args.length > 1 ? args[1] : "build/assets");
         AdfSet disks = AdfSet.load(adf);
         ProjectXData px = new ProjectXData(disks);
@@ -102,7 +102,7 @@ public final class ExtractAssets {
                     for (int i = 0; i < fs.frames().size(); i++) {
                         px.data.LevelData.Frame f = fs.frames().get(i);
                         idx.add(i + " " + f.x() + " " + f.y() + " " + f.w() + " " + f.h() + " " + f.hotX() + " " + f.hotY());
-                        if (f.w() > 0 && f.h() > 0) sheet.image().crop(f.x(), f.y(), f.w(), f.h()).savePng(fd.resolve(String.format("%03d.png", i)));
+                        if (f.w() > 0 && f.h() > 0) Png.save(sheet.image().crop(f.x(), f.y(), f.w(), f.h()), fd.resolve(String.format("%03d.png", i)));
                     }
                     Files.write(fd.resolve("frames.txt"), idx);
                     cat.add("niveau " + l + " : " + fs.frames().size() + " images découpées dans « " + sheet.name() + " »");
@@ -110,7 +110,7 @@ public final class ExtractAssets {
             }
             for (int s = 0; s < lv.playerShips.length; s++) {
                 for (int f = 0; f < lv.playerShips[s].length; f++) {
-                    lv.playerShips[s][f].savePng(dir.resolve("player").resolve("ship" + (s + 1) + "_" + f + ".png"));
+                    Png.save(lv.playerShips[s][f], dir.resolve("player").resolve("ship" + (s + 1) + "_" + f + ".png"));
                 }
             }
             Path sfx = dir.resolve("sfx");
@@ -148,7 +148,7 @@ public final class ExtractAssets {
     }
 
     private static void save(IndexedImage im, Path p, List<String> cat) throws IOException {
-        im.savePng(p);
+        Png.save(im, p);
         cat.add("image   " + p.getFileName());
     }
 

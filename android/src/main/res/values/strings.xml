@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Project X</string>
+    <string name="disks_title">Disquettes de Project X</string>
+    <string name="disks_question">Le jeu a besoin des 3 disquettes d\'origine (Special Edition \'93), au format ADF.\n\nVous pouvez charger vos propres fichiers .adf, ou les télécharger depuis Dream17 (2,3 Mo) :\n%1$s\n\nLa question ne sera plus posée ensuite.</string>
+    <string name="disks_own">Charger mes ADF…</string>
+    <string name="disks_download">Télécharger (Dream17)</string>
+    <string name="quit">Quitter</string>
+    <string name="disks_refused">Disquettes refusées</string>
+    <string name="download_failed">Échec du téléchargement</string>
+    <string name="disks_unreadable">Disquettes illisibles</string>
+    <string name="disks_other_title">Autre version du jeu</string>
+    <string name="disks_other">Ces disquettes sont bien celles de Project X, mais pas exactement la version pour laquelle ce programme a été fait (celle de Dream17) : le jeu peut mal fonctionner.\n\nLes utiliser quand même ?</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="back">Retour</string>
+    <string name="checking">Vérification des disquettes…</string>
+    <string name="loading">Lecture des disquettes…</string>
+    <string name="downloading">Téléchargement des disquettes…</string>
+</resources>

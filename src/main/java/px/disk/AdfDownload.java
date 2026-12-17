@@ -3,16 +3,12 @@ package px.disk;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -21,7 +17,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Récupère les disquettes du jeu quand le dossier des ADF n'en contient pas : archive
+ * Récupère les disquettes du jeu, à la demande de l'utilisateur ({@code px.ui.DiskPrompt}) : archive
  * {@code downloads_projectxse_ADFs.zip} du site Dream17 (Team17), décompressée dans le dossier. Chaque
  * disquette est vérifiée par son empreinte SHA-1 : celles de la version pour laquelle le code du jeu et
  * d'extraction a été établi. Un fichier de l'archive qui ne correspond pas est refusé.
@@ -77,31 +73,22 @@ public final class AdfDownload {
             if (!sha.equals(e.getValue()))
                 throw new IOException("« " + e.getKey() + " » ne correspond pas à la version attendue (SHA-1 " + sha + ")");
         }
-        Files.createDirectories(dir);
-        for (var e : EXPECTED.entrySet()) {
-            Path tmp = dir.resolve(e.getKey() + ".part");
-            Files.write(tmp, disks.get(e.getKey()));
-            Files.move(tmp, dir.resolve(e.getKey()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
+        disks.keySet().retainAll(EXPECTED.keySet());
+        AdfImport.save(disks, dir);
         say.accept("Disquettes vérifiées et enregistrées dans " + dir.toAbsolutePath());
         return true;
     }
 
     private static byte[] fetch(String url, Consumer<String> say) throws IOException {
-        HttpClient http = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofMinutes(2))
-                .header("User-Agent", "projectx-se-java")
-                .GET().build();
+        HttpURLConnection http = (HttpURLConnection) URI.create(url).toURL().openConnection();
+        http.setConnectTimeout(20_000);
+        http.setReadTimeout(30_000);
+        http.setRequestProperty("User-Agent", "projectx-se-java");
         try {
-            HttpResponse<InputStream> r = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
-            if (r.statusCode() != 200) throw new IOException("réponse HTTP " + r.statusCode() + " pour " + url);
-            long total = r.headers().firstValueAsLong("Content-Length").orElse(-1);
+            if (http.getResponseCode() != 200) throw new IOException("réponse HTTP " + http.getResponseCode() + " pour " + url);
+            long total = http.getContentLengthLong();
             ByteArrayOutputStream out = new ByteArrayOutputStream(total > 0 ? (int) total : 1 << 21);
-            try (InputStream in = r.body()) {
+            try (InputStream in = http.getInputStream()) {
                 byte[] buf = new byte[64 * 1024];
                 int n, lastPct = -1;
                 long got = 0;
@@ -116,9 +103,8 @@ public final class AdfDownload {
                 }
             }
             return out.toByteArray();
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IOException("téléchargement interrompu", ex);
+        } finally {
+            http.disconnect();
         }
     }
 
@@ -131,8 +117,10 @@ public final class AdfDownload {
                 String name = e.getName().replace('\\', '/');
                 name = name.substring(name.lastIndexOf('/') + 1);
                 if (e.isDirectory() || !name.toLowerCase().endsWith(".adf")) continue;
-                byte[] d = z.readNBytes(AdfSet.ADF_SIZE + 1);
-                if (d.length != AdfSet.ADF_SIZE) throw new IOException("« " + name + " » : taille inattendue");
+                byte[] d = new byte[AdfSet.ADF_SIZE];
+                int size = 0;
+                for (int n; size < d.length && (n = z.read(d, size, d.length - size)) > 0; ) size += n;
+                if (size != d.length || z.read() >= 0) throw new IOException("« " + name + " » : taille inattendue");
                 out.put(name, d);
             }
         }
@@ -141,7 +129,9 @@ public final class AdfDownload {
 
     static String sha1(byte[] d) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(d));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : MessageDigest.getInstance("SHA-1").digest(d)) hex.append(String.format("%02x", b & 0xff));
+            return hex.toString();
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }

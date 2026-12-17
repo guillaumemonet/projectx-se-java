@@ -4,9 +4,10 @@
   <img src="docs/screenshots/05-niveau2.png" width="640" alt="Niveau 2 : montagnes enneigées">
 </p>
 
-Le shoot'em up **Project X** (Team 17, Amiga, 1993) qui tourne en Java, **à partir des disquettes
-d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, les trois images de
-disquettes (ADF) sont téléchargées, vérifiées, puis tout est lu et décodé au démarrage.
+Le shoot'em up **Project X** (Team 17, Amiga, 1993) en Java, pour **PC et Android**, **à partir des disquettes
+d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, le programme demande si
+vous voulez **charger vos propres images de disquettes (ADF)** ou **les télécharger depuis
+[Dream17](https://dream17.abime.net/download.php?id=16)**, puis tout est lu et décodé au démarrage.
 
 Tout le jeu est en Java, sans émulateur de processeur : logo Team 17, titre et menu, intros animées, les
 5 niveaux, les 3 bonus, l'écran de fin et le tableau des meilleurs scores sont la traduction, routine par
@@ -50,23 +51,29 @@ Images rendues par le programme, à la résolution Amiga doublée.
 | Niveau 4 : sous la mer | Niveau 5 : la base biomécanique |
 | ![Bonus](docs/screenshots/09-bonus.png) | ![Meilleurs scores](docs/screenshots/10-scores.png) |
 | Niveau bonus | Tableau des meilleurs scores |
-| ![Fin](docs/screenshots/11-fin.png) | |
-| Écran de fin | |
+| ![Fin](docs/screenshots/11-fin.png) | ![Android](docs/screenshots/12-android.png) |
+| Écran de fin | Version Android, commandes tactiles |
 
 ## Démarrage rapide
 
-### Version prête à jouer (Windows)
+### Windows
 
 Télécharger `ProjectX-<version>-windows.zip` dans les
 [Releases](https://github.com/guillaumemonet/projectx-se-java/releases), le décompresser et lancer
-**`ProjectX.exe`**. Java est inclus, rien à installer. Les disquettes sont téléchargées au premier
-lancement (connexion Internet nécessaire une fois).
+**`ProjectX.exe`**. Java est inclus, rien à installer.
 
 Sur un portable à deux cartes graphiques, ajouter `ProjectX.exe` dans Paramètres Windows → Système →
 Affichage → Graphiques → « Hautes performances » (le jeu le signale au démarrage s'il tourne sur la
 puce intégrée).
 
-### Depuis les sources
+### Android
+
+Télécharger `ProjectX-<version>-android.apk` dans les
+[Releases](https://github.com/guillaumemonet/projectx-se-java/releases) et l'ouvrir sur le téléphone (Android 8
+ou plus récent ; autoriser l'installation depuis cette source). Voir
+[Commandes sur Android](#commandes-sur-android).
+
+### Depuis les sources (PC)
 
 Prérequis : **Java 21** (JDK). Gradle n'est pas nécessaire, le wrapper est fourni.
 
@@ -76,12 +83,19 @@ cd projectx-se-java
 ./gradlew run          # Windows : gradlew.bat run
 ```
 
-Au **premier lancement**, si le dossier `~/.projectx/adf` ne contient aucune ADF, le programme
-télécharge l'archive des disquettes depuis le site Dream17 (Team 17)
-<https://dream17.abime.net/download.php?id=16> (2,3 Mo), vérifie chaque disquette par son empreinte
-SHA-1 et l'enregistre dans ce dossier. Les lancements suivants se font sans réseau.
+### Les disquettes
 
-Vous avez déjà les ADF ? Placez les 3 fichiers dans un dossier et lancez avec `-Ppx.adf=<dossier>`.
+Au **premier lancement**, si le dossier `~/.projectx/adf` ne contient aucune ADF, une fenêtre propose :
+
+- **Charger mes ADF…** : choisir les 3 fichiers `.adf`, ou le dossier qui les contient. Ils sont contrôlés
+  puis copiés. Les disquettes du tableau ci-dessous sont reconnues par leur empreinte SHA-1, quel que soit
+  leur nom ; une autre version du jeu est acceptée après un avertissement, car elle peut mal fonctionner ;
+- **Télécharger (Dream17)** : l'archive <https://dream17.abime.net/download.php?id=16> (2,3 Mo), dont chaque
+  disquette est vérifiée par son SHA-1 ;
+- **Quitter**. Rien n'est téléchargé sans votre accord.
+
+Les lancements suivants se font sans question ni réseau. Pour changer de disquettes, vider
+`~/.projectx/adf`. On peut aussi garder les ADF ailleurs et lancer avec `-Ppx.adf=<dossier>`.
 
 | Disquette | SHA-1 |
 |---|---|
@@ -132,6 +146,18 @@ captures (F12) dans `~/.projectx/screenshots`.
 Saisie du nom au tableau des scores : lettres (selon la disposition du clavier, AZERTY compris),
 chiffres, espace, Retour arrière ; Entrée ou Ctrl pour valider.
 
+### Commandes sur Android
+
+- **Manette** à gauche : poser le pouce n'importe où dans la moitié gauche ; 8 directions.
+- **TIR** ; **ACTIVER** (l'amélioration désignée) ; **BARRE**, **PAUSE**, **ÉCHAP** comme au clavier.
+- **Retour** : abandonne la partie ; au menu, quitte le jeu.
+- Saisie du nom : des touches de lettres et de chiffres remplacent la manette.
+- Manette de jeu ou clavier branchés : croix ou stick, A = tir, B ou X = activer, Y = barre, Start = pause,
+  Select = Échap.
+
+Le jeu se met en pause quand on quitte l'application. Scores et disquettes restent dans les données de
+l'application : la désinstaller les efface.
+
 ## Ce qui fonctionne
 
 - **Démarrage** : logo Team 17 (hires entrelacé), puis le titre d'origine sur
@@ -169,6 +195,8 @@ cartes, Windows donne souvent la puce **intégrée** à `java.exe` : le programm
 avertissement. Correctif : Paramètres Windows → Système → Affichage → Graphiques → ajouter `java.exe`
 et `javaw.exe` du JDK utilisé → « Hautes performances ».
 
+**Android.** Même image, affichée par OpenGL ES en plein écran, à 50 trames/s à l'horloge.
+
 ## Meilleurs scores
 
 Le tableau est celui du jeu : la traduction du programme d'origine (embarqué dans l'exécutable du menu),
@@ -194,11 +222,18 @@ bruitages (WAV), et un `catalogue.txt` de ce qui a été reconnu.
 
 ## Architecture du code
 
+Trois dossiers de sources :
+
+- `src/main/java` : le jeu, sans rien de propre à une plateforme, partagé tel quel ;
+- `src/desktop/java` : le PC (`Main`, fenêtres OpenGL et Java2D, son JavaSound, choix des disquettes, extraction) ;
+- `android/` : l'application Android, un projet Gradle à part qui compile `src/main/java` avec sa fenêtre
+  (`GameView`), son son (`TrackOut`), ses commandes (`TouchControls`) et son choix des disquettes (`MainActivity`).
+
 ```
 src/main/java/px/
-├── Main.java              démarrage : disquettes (téléchargement), fenêtre, premier écran
 ├── disk/                  lecture des disquettes
 │   ├── AdfDownload        téléchargement + vérification SHA-1 des ADF
+│   ├── AdfImport          disquettes fournies par l'utilisateur : contrôle et copie
 │   ├── AdfSet             les 3 ADF, recherche des fichiers compressés (sans répertoire)
 │   ├── Imploder           décompression ATN! / IMP!
 │   └── HunkExe            exécutables AmigaDOS (hunks, relocations, fichiers coupés en deux)
@@ -219,11 +254,25 @@ src/main/java/px/
 │   ├── Campaign           enchaînement des étapes avec la mémoire du chargeur
 │   ├── LoaderRoutines     routines du chargeur : joueurs, équipement, bloc du niveau
 │   └── Hiscores           table des scores (mémoire du chargeur ↔ JSON)
-├── audio/                 lecteur ProTracker (musiques des écrans)
+├── audio/                 lecteur ProTracker (musiques des écrans), sortie son à fournir par la plateforme
 ├── gfx/                   images planaires, palettes Amiga
-├── ui/                    écrans (titre, intros, jeu, scores), fenêtres OpenGL et Java2D
-└── tools/                 ExtractAssets
+└── ui/                    écrans (logo, menu, intros, jeu, scores), touches, cadence
 ```
+
+---
+
+### Compiler la version Android
+
+Il faut le SDK Android (plateforme 36), indiqué par `ANDROID_HOME` ou par `sdk.dir` dans
+`android/local.properties`.
+
+```bash
+./gradlew -p android assembleDebug      # → android/build/outputs/apk/debug
+./gradlew -p android assembleRelease    # → android/build/outputs/apk/release
+```
+
+La version publiée est signée : `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`), jamais dans le dépôt. Sans ce fichier, l'APK de version n'est pas signé.
 
 ---
 

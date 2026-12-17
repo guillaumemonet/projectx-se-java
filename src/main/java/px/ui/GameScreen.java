@@ -1,6 +1,6 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
+import px.audio.AudioOut;
 import px.game.AmigaBus;
 import px.game.AmigaDisplay;
 import px.game.Machine;
@@ -28,7 +28,7 @@ public final class GameScreen implements Screen {
     private boolean up, down, left, right, fire, leaving;
     private int escFrames;
     private String error;
-    private javax.sound.sampled.SourceDataLine line;
+    private AudioOut line;
     private final byte[] pcm = new byte[Machine.AUDIO_FRAMES * 4];
 
     public GameScreen(Screen.Host host, px.data.ProjectXData data, px.game.Campaign campaign, Screen back) {
@@ -60,10 +60,7 @@ public final class GameScreen implements Screen {
         dispose();
         lineRate = Clock.audioRate();
         try {
-            var fmt = new javax.sound.sampled.AudioFormat(lineRate, 16, 2, true, false);
-            line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt);
-            line.open(fmt, pcm.length * 6);
-            line.start();
+            line = AudioOut.open(lineRate, pcm.length * 6);
         } catch (Exception ex) {
             System.err.println("ATTENTION : pas de sortie son : " + ex.getMessage());
             line = null;
@@ -88,7 +85,6 @@ public final class GameScreen implements Screen {
     @Override
     public void dispose() {
         if (line != null) {
-            line.stop();
             line.close();
             line = null;
         }
@@ -145,40 +141,40 @@ public final class GameScreen implements Screen {
     /** Code clavier Amiga brut transmis au jeu (lu par sa scrutation du CIA). */
     private static int amigaKey(int vk) {
         return switch (vk) {
-            case KeyEvent.VK_SPACE -> 0x40;     // activer l'amélioration
-            case KeyEvent.VK_P -> 0x19;         // pause
-            case KeyEvent.VK_S -> 0x21;         // afficher / cacher la barre des améliorations
-            case KeyEvent.VK_TAB -> 0x42;
-            case KeyEvent.VK_ESCAPE -> 0x45;    // abandon : le jeu termine l'étape lui-même (d7 = $45)
+            case Key.SPACE -> 0x40;     // activer l'amélioration
+            case Key.P -> 0x19;         // pause
+            case Key.S -> 0x21;         // afficher / cacher la barre des améliorations
+            case Key.TAB -> 0x42;
+            case Key.ESCAPE -> 0x45;    // abandon : le jeu termine l'étape lui-même (d7 = $45)
             default -> -1;
         };
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        int k = amigaKey(e.getKeyCode());
+    public void keyPressed(int key) {
+        int k = amigaKey(key);
         if (k >= 0) game.bus.keyDown(k);
-        switch (e.getKeyCode()) {
-            case KeyEvent.VK_UP -> up = true;
-            case KeyEvent.VK_DOWN -> down = true;
-            case KeyEvent.VK_LEFT -> left = true;
-            case KeyEvent.VK_RIGHT -> right = true;
-            case KeyEvent.VK_CONTROL, KeyEvent.VK_X -> fire = true;
-            case KeyEvent.VK_ESCAPE -> { if (escFrames == 0) escFrames = 1; }
+        switch (key) {
+            case Key.UP -> up = true;
+            case Key.DOWN -> down = true;
+            case Key.LEFT -> left = true;
+            case Key.RIGHT -> right = true;
+            case Key.CONTROL, Key.X -> fire = true;
+            case Key.ESCAPE -> { if (escFrames == 0) escFrames = 1; }
             default -> { }
         }
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        int k = amigaKey(e.getKeyCode());
+    public void keyReleased(int key) {
+        int k = amigaKey(key);
         if (k >= 0) game.bus.keyUp(k);
-        switch (e.getKeyCode()) {
-            case KeyEvent.VK_UP -> up = false;
-            case KeyEvent.VK_DOWN -> down = false;
-            case KeyEvent.VK_LEFT -> left = false;
-            case KeyEvent.VK_RIGHT -> right = false;
-            case KeyEvent.VK_CONTROL, KeyEvent.VK_X -> fire = false;
+        switch (key) {
+            case Key.UP -> up = false;
+            case Key.DOWN -> down = false;
+            case Key.LEFT -> left = false;
+            case Key.RIGHT -> right = false;
+            case Key.CONTROL, Key.X -> fire = false;
             default -> { }
         }
     }

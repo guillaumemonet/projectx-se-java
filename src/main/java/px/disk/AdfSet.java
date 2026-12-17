@@ -40,6 +40,11 @@ public final class AdfSet {
         if (list.size() < 3) {
             throw new IOException("3 fichiers .adf attendus dans " + dir.toAbsolutePath() + ", trouvé " + list.size());
         }
+        return load(list);
+    }
+
+    /** Charge 3 ADF données une à une, numérotées de la même façon. */
+    static AdfSet load(List<Path> list) throws IOException {
         AdfSet set = new AdfSet();
         Pattern num = Pattern.compile("(?i)(?:disk|disque|df)\\s*([123])|([123])\\s*of\\s*3|([123])\\.adf$");
         List<Path> unnumbered = new ArrayList<>();

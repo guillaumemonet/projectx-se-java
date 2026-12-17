@@ -4,10 +4,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.SourceDataLine;
 
 /**
  * ProTracker 2.x compatible MOD replayer (4 channels) with a small Paula emulation.
@@ -100,7 +96,7 @@ public final class ModPlayer implements AutoCloseable {
     private volatile boolean fadeDone;
     private volatile boolean running;
     private Thread thread;
-    private SourceDataLine line;
+    private AudioOut line;
 
     // ------------------------------------------------------------------ API
 
@@ -139,13 +135,9 @@ public final class ModPlayer implements AutoCloseable {
             fadeTotal = 0;
             fadeLeft = 0;
             fadeDone = false;
-            AudioFormat fmt = new AudioFormat(SAMPLE_RATE, 16, 2, true, false);
             try {
-                SourceDataLine l = AudioSystem.getSourceDataLine(fmt);
-                l.open(fmt, BLOCK_FRAMES * 4 * 8); // ~186 ms buffer
-                l.start();
-                line = l;
-            } catch (LineUnavailableException | IllegalArgumentException | SecurityException e) {
+                line = AudioOut.open(SAMPLE_RATE, BLOCK_FRAMES * 4 * 8); // ~186 ms buffer
+            } catch (Exception e) {
                 System.err.println("ModPlayer: audio line unavailable: " + e);
                 line = null;
                 return;
@@ -173,15 +165,13 @@ public final class ModPlayer implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         }
-        SourceDataLine l;
+        AudioOut l;
         synchronized (this) {
             l = line;
             line = null;
         }
         if (l != null) {
             try {
-                l.stop();
-                l.flush();
                 l.close();
             } catch (RuntimeException ignored) {
                 // best effort
@@ -231,7 +221,7 @@ public final class ModPlayer implements AutoCloseable {
     private void playLoop() {
         short[] buf = new short[BLOCK_FRAMES * 2];
         byte[] out = new byte[BLOCK_FRAMES * 4];
-        SourceDataLine l = line;
+        AudioOut l = line;
         try {
             while (running && l != null) {
                 boolean done;

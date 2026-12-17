@@ -1,6 +1,5 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
 import px.data.ProjectXData;
 import px.disk.HunkExe;
 import px.game.AmigaDisplay;
@@ -116,10 +115,14 @@ public final class HiscoreScreen implements Screen {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
+    public boolean wantsText() {
+        return entry && !leaving;
+    }
+
+    @Override
+    public void keyPressed(int key) {
         if (leaving) return;
-        int k = e.getKeyCode();
-        if (k == KeyEvent.VK_ESCAPE) {
+        if (key == Key.ESCAPE) {
             leave(false);
             return;
         }
@@ -127,38 +130,38 @@ public final class HiscoreScreen implements Screen {
             leave(false);
             return;
         }
-        if (k == KeyEvent.VK_CONTROL) {
+        if (key == Key.CONTROL) {
             program.bus.fire = true;
             return;
         }
-        int code = amigaKey(k);
+        int code = amigaKey(key);
         if (code > 0 && typed.size() < 16) typed.add(code);
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_CONTROL) program.bus.fire = false;
+    public void keyReleased(int key) {
+        if (key == Key.CONTROL) program.bus.fire = false;
     }
 
     /** Code brut Amiga (clavier QWERTY) de la touche, ou 0. */
     static int amigaKey(int vk) {
         String row1 = "QWERTYUIOP", row2 = "ASDFGHJKL", row3 = "ZXCVBNM";
-        if (vk >= KeyEvent.VK_A && vk <= KeyEvent.VK_Z) {
-            char c = (char) ('A' + (vk - KeyEvent.VK_A));
+        if (vk >= Key.A && vk <= Key.Z) {
+            char c = (char) ('A' + (vk - Key.A));
             int i;
             if ((i = row1.indexOf(c)) >= 0) return 0x10 + i;
             if ((i = row2.indexOf(c)) >= 0) return 0x20 + i;
             if ((i = row3.indexOf(c)) >= 0) return 0x31 + i;
         }
-        if (vk >= KeyEvent.VK_1 && vk <= KeyEvent.VK_9) return 0x01 + (vk - KeyEvent.VK_1);
-        if (vk >= KeyEvent.VK_NUMPAD1 && vk <= KeyEvent.VK_NUMPAD9) return 0x01 + (vk - KeyEvent.VK_NUMPAD1);
+        if (vk >= Key.DIGIT_1 && vk <= Key.DIGIT_9) return 0x01 + (vk - Key.DIGIT_1);
+        if (vk >= Key.NUMPAD1 && vk <= Key.NUMPAD9) return 0x01 + (vk - Key.NUMPAD1);
         return switch (vk) {
-            case KeyEvent.VK_0, KeyEvent.VK_NUMPAD0 -> 0x0a;
-            case KeyEvent.VK_SPACE -> 0x40;
-            case KeyEvent.VK_BACK_SPACE -> 0x41;
-            case KeyEvent.VK_ENTER -> 0x44;
-            case KeyEvent.VK_PERIOD -> 0x39;
-            case KeyEvent.VK_MINUS -> 0x0b;
+            case Key.DIGIT_0, Key.NUMPAD0 -> 0x0a;
+            case Key.SPACE -> 0x40;
+            case Key.BACK_SPACE -> 0x41;
+            case Key.ENTER -> 0x44;
+            case Key.PERIOD -> 0x39;
+            case Key.MINUS -> 0x0b;
             default -> 0;
         };
     }

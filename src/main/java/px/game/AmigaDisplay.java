@@ -43,8 +43,12 @@ public final class AmigaDisplay {
     private static final int SPRITE_DMA_LINE = 0x18;
     private final int[] sprDataA = new int[8], sprDataB = new int[8];
 
-    private final int[] lineIdx = new int[WIDTH];   // indice de couleur playfield (0..63) ou -1, par pixel hires
-    private final int[] lineSpr = new int[WIDTH];   // couleur sprite 16..31 ou 0, + bit 0x100 = devant
+    // ligne en cours, par pixel lowres (320) ou hires (640) selon le mode
+    private final int[] lineIdx = new int[WIDTH];   // indice de couleur playfield (0..63)
+    private final int[] lineSpr = new int[WIDTH];   // sprite : voir drawSprites, 0 = aucun
+    /** couleur affichée de chaque indice playfield sans sprite ; à refaire quand un registre de couleur ou de mode change */
+    private final int[] lut = new int[64];
+    private boolean lutStale;
 
     /**
      * Construit l'image de la trame. {@code fade} 0..16 assombrit la palette (fondus de l'interface).
@@ -80,6 +84,7 @@ public final class AmigaDisplay {
         int guard = 0;
         int lastLine = FIRST_LINE + LINES;
         anyLace = false;
+        lutStale = true;
 
         for (int line = 0; line < lastLine; line++) {
             // exécuter les instructions Copper qui précèdent cette ligne
@@ -115,7 +120,7 @@ public final class AmigaDisplay {
     }
 
     private void move(AmigaBus bus, int reg, int val) {
-        if (reg >= 0x180 && reg < 0x1c0) { col[(reg - 0x180) >> 1] = val & 0xfff; return; }
+        if (reg >= 0x180 && reg < 0x1c0) { col[(reg - 0x180) >> 1] = val & 0xfff; lutStale = true; return; }
         if (reg >= 0x0e0 && reg < 0x0f8) {
             int i = (reg - 0x0e0) >> 2;
             if ((reg & 2) == 0) bplpt[i] = (bplpt[i] & 0xffff) | ((val & 0x1f) << 16);
@@ -146,9 +151,9 @@ public final class AmigaDisplay {
         // de sa liste copper pour faire trembler l'écran et compte sur cette persistance)
         if (reg == 0x08e || reg == 0x090 || reg == 0x092 || reg == 0x094 || (reg >= 0x100 && reg <= 0x10a)) bus.custom[reg >> 1] = val;
         switch (reg) {
-            case 0x100 -> bplcon0 = val;
+            case 0x100 -> { bplcon0 = val; lutStale = true; }
             case 0x102 -> bplcon1 = val;
-            case 0x104 -> bplcon2 = val;
+            case 0x104 -> { bplcon2 = val; lutStale = true; }
             case 0x108 -> bpl1mod = (short) val;
             case 0x10a -> bpl2mod = (short) val;
             case 0x092 -> ddfstrt = val;
@@ -190,34 +195,44 @@ public final class AmigaDisplay {
         int bytes = fetchBytes();
         int d1 = bplcon1 & 15, d2 = (bplcon1 >>> 4) & 15;
         int hstart = diwstrt & 0xff, hstop = (diwstop & 0xff) | 0x100;
-        for (int x = 0; x < WIDTH; x++) {
-            int hpos = LEFT_H + (x >> 1);
-            boolean inDiw = visible && hpos >= hstart && hpos < hstop;
-            int idx = 0;
-            if (inDiw && planes > 0) {
-                for (int p = 0; p < planes; p++) {
-                    int delay = (p & 1) == 0 ? d1 : d2;
-                    int n = hires ? 2 * (hpos - firstH - delay) + (x & 1) : hpos - firstH - delay;
-                    if (n < 0 || n >= bytes * 8) continue;
-                    int a = bplpt[p] + (n >> 3);
-                    if (a >= 0 && a < AmigaBus.RAM_SIZE && (ram[a] & (0x80 >> (n & 7))) != 0) idx |= 1 << p;
-                }
+        // tout se calcule en pixels du mode : 1 par position H en lowres, 2 en hires
+        int sh = hires ? 1 : 0, width = 320 << sh;
+        // fenêtre d'affichage (DIW), en pixels de la ligne : [from, to[
+        int from = visible ? Math.max(0, hstart - LEFT_H) << sh : 0, to = visible ? Math.min(320, hstop - LEFT_H) << sh : 0;
+        if (to < from) to = from;
+        int[] idx = lineIdx;
+        java.util.Arrays.fill(idx, from, to, 0);
+        for (int p = 0; p < planes; p++) {
+            // le pixel x de la ligne est le pixel n = x + shift du plan
+            int shift = (LEFT_H - firstH - ((p & 1) == 0 ? d1 : d2)) << sh;
+            int x = Math.max(from, -shift), end = Math.min(to, bytes * 8 - shift), ptr = bplpt[p];
+            while (x < end) {
+                int n = x + shift, bit = 7 - (n & 7), a = ptr + (n >> 3);
+                int v = a >= 0 && a < AmigaBus.RAM_SIZE ? ram[a] : 0;
+                int stop = Math.min(end, x + bit + 1);
+                if (v == 0) x = stop;
+                else for (; x < stop; x++, bit--) idx[x] |= ((v >> bit) & 1) << p;
             }
-            lineIdx[x] = inDiw ? idx : -1;
-            lineSpr[x] = 0;
         }
-        drawSprites(bus, line);
+        boolean sprites = drawSprites(sh, width);
 
         boolean ehb = planes == 6 && !ham && !dpf && !hires;
-        // entrelacé : la trame longue remplit les lignes paires, la courte les impaires ; sinon les deux
-        int row0 = 2 * y, rows = 2;
-        if (lace) { row0 = 2 * y + (bus.longFrame ? 0 : 1); rows = 1; }
-        for (int r = 0; r < rows; r++) {
-            int o = (row0 + r) * WIDTH;
-            for (int x = 0; x < WIDTH; x++) {
-                rgb[o + x] = toRgb(resolve(lineIdx[x], lineSpr[x], dpf, ehb), fade);
-            }
+        if (lutStale) {
+            lutStale = false;
+            for (int i = 0; i < 64; i++) lut[i] = toRgb(resolve(i, 0, dpf, ehb), fade);
         }
+        // entrelacé : la trame longue remplit les lignes paires, la courte les impaires ; sinon les deux
+        int o = (2 * y + (lace && !bus.longFrame ? 1 : 0)) * WIDTH, dup = 1 - sh;
+        java.util.Arrays.fill(rgb, o, o + WIDTH, 0);                // hors fenêtre : noir
+        if (hires) for (int x = from; x < to; x++) rgb[o + x] = lut[idx[x]];
+        else for (int x = from, q = o + 2 * from; x < to; x++, q += 2) rgb[q] = rgb[q + 1] = lut[idx[x]];
+        if (sprites) for (int x = 0; x < width; x++) {
+            if (lineSpr[x] == 0) continue;
+            int c = toRgb(resolve(x >= from && x < to ? idx[x] : -1, lineSpr[x], dpf, ehb), fade);
+            rgb[o + (x << dup)] = c;
+            rgb[o + (x << dup) + dup] = c;
+        }
+        if (!lace) System.arraycopy(rgb, o, rgb, o + WIDTH, WIDTH);
     }
 
     private int vstart(int i) {
@@ -257,32 +272,37 @@ public final class AmigaDisplay {
         }
     }
 
-    /** Sprites de la ligne → lineSpr : couleur (16..31) | paire << 8 | 0x1000 (présent). */
-    private void drawSprites(AmigaBus bus, int line) {
+    /** Sprites de la ligne → lineSpr : couleur (16..31) | paire << 8 | 0x1000 (présent) ; false s'il n'y en a aucun. */
+    private boolean drawSprites(int sh, int width) {
+        boolean any = false;
+        for (int i = 0; i < 8; i++) any |= sprShow[i];
+        if (!any) return false;
+        java.util.Arrays.fill(lineSpr, 0, width, 0);
         for (int pair = 3; pair >= 0; pair--) {
             int e = pair * 2, od = e + 1;
             boolean attached = (sprCtl[od] & 0x80) != 0;
-            for (int s : new int[]{od, e}) {
+            for (int s = od; s >= e; s--) {
                 if (!sprShow[s]) continue;
                 if (attached && s == od) continue;                     // l'impair attaché est lu avec le pair
                 int hstart = ((sprPos[s] & 0xff) << 1) | (sprCtl[s] & 1);
                 for (int b = 0; b < 16; b++) {
                     int lx = hstart + 1 + b - LEFT_H;
                     if (lx < 0 || 2 * lx + 1 >= WIDTH) continue;
-                    int x = 2 * lx;
+                    int x = lx << sh;
                     int m = 0x8000 >> b;
                     int v;
                     if (attached && sprShow[od]) {
                         v = ((sprDataA[e] & m) != 0 ? 1 : 0) | ((sprDataB[e] & m) != 0 ? 2 : 0)
                                 | ((sprDataA[od] & m) != 0 ? 4 : 0) | ((sprDataB[od] & m) != 0 ? 8 : 0);
-                        if (v != 0) lineSpr[x] = lineSpr[x + 1] = (16 + v) | (pair << 8) | 0x1000;
+                        if (v != 0) lineSpr[x] = lineSpr[x + sh] = (16 + v) | (pair << 8) | 0x1000;
                     } else {
                         v = ((sprDataA[s] & m) != 0 ? 1 : 0) | ((sprDataB[s] & m) != 0 ? 2 : 0);
-                        if (v != 0) lineSpr[x] = lineSpr[x + 1] = (16 + pair * 4 + v) | (pair << 8) | 0x1000;
+                        if (v != 0) lineSpr[x] = lineSpr[x + sh] = (16 + pair * 4 + v) | (pair << 8) | 0x1000;
                     }
                 }
             }
         }
+        return true;
     }
 
     /**

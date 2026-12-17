@@ -1,6 +1,5 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
 import px.data.ProjectXData;
 import px.disk.HunkExe;
 import px.game.AmigaDisplay;
@@ -134,23 +133,23 @@ public final class MenuScreen implements Screen {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        set(e.getKeyCode(), true);
+    public void keyPressed(int key) {
+        set(key, true);
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        set(e.getKeyCode(), false);
+    public void keyReleased(int key) {
+        set(key, false);
     }
 
     private void set(int k, boolean on) {
         switch (k) {
-            case KeyEvent.VK_UP -> up = on;
-            case KeyEvent.VK_DOWN -> down = on;
-            case KeyEvent.VK_LEFT -> left = on;
-            case KeyEvent.VK_RIGHT -> right = on;
-            case KeyEvent.VK_CONTROL, KeyEvent.VK_X, KeyEvent.VK_SPACE, KeyEvent.VK_ENTER -> fire = on;
-            case KeyEvent.VK_ESCAPE -> { esc = on; if (!on) escHeld = 0; }
+            case Key.UP -> up = on;
+            case Key.DOWN -> down = on;
+            case Key.LEFT -> left = on;
+            case Key.RIGHT -> right = on;
+            case Key.CONTROL, Key.X, Key.SPACE, Key.ENTER -> fire = on;
+            case Key.ESCAPE -> { esc = on; if (!on) escHeld = 0; }
             default -> { }
         }
     }

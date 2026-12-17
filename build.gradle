@@ -4,12 +4,17 @@ plugins {
 }
 
 group = 'px'
-version = '0.1.0'
+version = '0.2.0'
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
+}
+
+// src/main : le jeu, sans rien de propre au PC (partagé avec android/) ; src/desktop : fenêtres, son, outils
+sourceSets {
+    main { java { srcDir 'src/desktop/java' } }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -51,7 +56,7 @@ application {
     mainClass = 'px.Main'
 }
 
-// Les ADF d'origine sont lues au démarrage, dans ~/.projectx/adf (téléchargées au premier lancement) ;
+// Les ADF d'origine sont lues au démarrage, dans ~/.projectx/adf (fournies ou téléchargées au premier lancement) ;
 // autre dossier avec -Ppx.adf=...
 def adfDir = project.hasProperty('px.adf') ? file(project.property('px.adf')).absolutePath : null
 
@@ -79,7 +84,7 @@ tasks.register('extractAssets', JavaExec) {
 
 // ---------------------------------------------------------------- distribution (jpackage)
 // gradle release : application autonome (runtime Java inclus, ProjectX.exe) dans
-// build/distributions/ProjectX-<version>-<os>.zip. Les disquettes sont téléchargées au premier lancement.
+// build/distributions/ProjectX-<version>-<os>.zip. Les disquettes sont demandées au premier lancement.
 def osTag = os.isWindows() ? 'windows' : os.isMacOsX() ? 'macos' : 'linux'
 def jpackageDir = layout.buildDirectory.dir('jpackage')
 
@@ -109,8 +114,8 @@ tasks.register('jpackageImage', Exec) {
          '--input', input,
          '--main-jar', tasks.named('jar').get().archiveFileName.get(),
          '--main-class', 'px.Main',
-         // modules du runtime : AWT/Swing, son, HTTP(S) pour le téléchargement, Unsafe pour LWJGL
-         '--add-modules', 'java.base,java.desktop,java.net.http,java.logging,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.localedata,jdk.zipfs',
+         // modules du runtime : AWT/Swing, son, HTTPS pour le téléchargement, Unsafe pour LWJGL
+         '--add-modules', 'java.base,java.desktop,java.logging,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.localedata,jdk.zipfs',
          '--jlink-options', '--strip-debug --no-man-pages --no-header-files',
          '--java-options', '-Dfile.encoding=UTF-8',
          '--dest', dest

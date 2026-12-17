@@ -38,7 +38,7 @@ public final class Hiscores {
             Path f = file();
             if (Files.exists(f)) {
                 try {
-                    Hiscores loaded = parse(Files.readString(f, StandardCharsets.UTF_8));
+                    Hiscores loaded = parse(new String(Files.readAllBytes(f), StandardCharsets.UTF_8));
                     if (loaded.entries.size() == COUNT) current = loaded;
                     else System.err.println("ATTENTION : " + f + " incomplet, table d'origine utilisée");
                 } catch (IOException | RuntimeException ex) {
@@ -86,7 +86,7 @@ public final class Hiscores {
         Path f = file();
         try {
             Files.createDirectories(f.getParent());
-            Files.writeString(f, h.toJson(), StandardCharsets.UTF_8);
+            Files.write(f, h.toJson().getBytes(StandardCharsets.UTF_8));
             System.out.println("[px] meilleurs scores enregistrés : " + f);
         } catch (IOException ex) {
             System.err.println("ATTENTION : meilleurs scores non enregistrés (" + f + ") : " + ex.getMessage());
@@ -118,7 +118,7 @@ public final class Hiscores {
     }
 
     private static final Pattern ENTRY = Pattern.compile(
-            "\\{\\s*\"score\"\\s*:\\s*(-?\\d+)\\s*,\\s*\"craft\"\\s*:\\s*(-?\\d+)\\s*,\\s*\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*}");
+            "\\{\\s*\"score\"\\s*:\\s*(-?\\d+)\\s*,\\s*\"craft\"\\s*:\\s*(-?\\d+)\\s*,\\s*\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*\\}");
 
     static Hiscores parse(String json) {
         Hiscores h = new Hiscores();

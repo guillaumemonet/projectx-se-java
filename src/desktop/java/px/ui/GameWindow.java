@@ -32,17 +32,11 @@ import javax.swing.SwingUtilities;
  */
 public final class GameWindow implements Screen.Host {
 
-    public static final int WIDTH = 640;
-    public static final int HEIGHT = 576;
-    /** hauteur des écrans fixes (512 = 256 lignes doublées) ; ils sont centrés verticalement */
-    public static final int BASE_HEIGHT = 512;
-    public static final int Y0 = (HEIGHT - BASE_HEIGHT) / 2;
-    public static final int FPS = 50;
-    private static final long FRAME_NANOS = 1_000_000_000L / FPS;
+    private static final long FRAME_NANOS = 1_000_000_000L / Screen.FPS;
 
     private final JFrame frame;
     private final Canvas canvas = new Canvas();
-    private final BufferedImage framebuffer = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+    private final BufferedImage framebuffer = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_RGB);
     private final int[] fb = ((DataBufferInt) framebuffer.getRaster().getDataBuffer()).getData();
     private final ConcurrentLinkedQueue<KeyEvent> keys = new ConcurrentLinkedQueue<>();
     private final Object renderLock = new Object();
@@ -67,9 +61,9 @@ public final class GameWindow implements Screen.Host {
         canvas.setFocusable(true);
         canvas.setFocusTraversalKeysEnabled(false);
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-        double s = Math.min(screenSize.width * 0.9 / WIDTH, screenSize.height * 0.85 / HEIGHT);
+        double s = Math.min(screenSize.width * 0.9 / Screen.WIDTH, screenSize.height * 0.85 / Screen.HEIGHT);
         s = s >= 1 ? Math.floor(s) : s;
-        canvas.setPreferredSize(new Dimension((int) (WIDTH * s), (int) (HEIGHT * s)));
+        canvas.setPreferredSize(new Dimension((int) (Screen.WIDTH * s), (int) (Screen.HEIGHT * s)));
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -105,7 +99,7 @@ public final class GameWindow implements Screen.Host {
             String name = "px-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png";
             BufferedImage copy;
             synchronized (renderLock) {
-                copy = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
+                copy = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_RGB);
                 copy.getGraphics().drawImage(framebuffer, 0, 0, null);
             }
             javax.imageio.ImageIO.write(copy, "png", dir.resolve(name).toFile());
@@ -150,7 +144,7 @@ public final class GameWindow implements Screen.Host {
             KeyEvent e;
             while ((e = keys.poll()) != null) {
                 if (s == null) continue;
-                if (e.getID() == KeyEvent.KEY_PRESSED) s.keyPressed(e); else s.keyReleased(e);
+                if (e.getID() == KeyEvent.KEY_PRESSED) s.keyPressed(e.getKeyCode()); else s.keyReleased(e.getKeyCode());
             }
             if (s != null && pending == null) s.update();
             render();
@@ -202,9 +196,9 @@ public final class GameWindow implements Screen.Host {
     }
 
     static Rectangle viewport(int w, int h) {
-        double fit = Math.min((double) w / WIDTH, (double) h / HEIGHT);
+        double fit = Math.min((double) w / Screen.WIDTH, (double) h / Screen.HEIGHT);
         if (fit >= 1) fit = Math.floor(fit);
-        int vw = Math.max(1, (int) (WIDTH * fit)), vh = Math.max(1, (int) (HEIGHT * fit));
+        int vw = Math.max(1, (int) (Screen.WIDTH * fit)), vh = Math.max(1, (int) (Screen.HEIGHT * fit));
         return new Rectangle((w - vw) / 2, (h - vh) / 2, vw, vh);
     }
 

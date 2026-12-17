@@ -5,8 +5,6 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.GL_BGRA;
 import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
 
-import java.awt.Canvas;
-import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -38,7 +36,7 @@ import org.lwjgl.opengl.GL;
  */
 public final class GlWindow implements Screen.Host {
 
-    private static final int W = GameWindow.WIDTH, H = GameWindow.HEIGHT;
+    private static final int W = Screen.WIDTH, H = Screen.HEIGHT;
     private static final Pattern INTEGRATED = Pattern.compile(
             "Intel.*(HD|UHD|Iris)|AMD Radeon\\(TM\\) (Vega )?Graphics|Radeon\\(TM\\) Graphics|Microsoft Basic Render|llvmpipe|SwiftShader",
             Pattern.CASE_INSENSITIVE);
@@ -46,8 +44,9 @@ public final class GlWindow implements Screen.Host {
     private final String title;
     private final int[] fb = new int[W * H];
     private final ByteBuffer pixels = ByteBuffer.allocateDirect(W * H * 4).order(ByteOrder.nativeOrder());
-    private final ArrayDeque<KeyEvent> keys = new ArrayDeque<>();
-    private final Canvas keySource = new Canvas();
+    private final ArrayDeque<KeyInput> keys = new ArrayDeque<>();
+
+    private record KeyInput(int key, boolean pressed) { }
 
     private long window;
     private int texture;
@@ -157,10 +156,10 @@ public final class GlWindow implements Screen.Host {
             if (old != null && old != p) old.dispose();
             p.onShow();
         }
-        KeyEvent e;
+        KeyInput e;
         while ((e = keys.poll()) != null) {
             if (screen == null) continue;
-            if (e.getID() == KeyEvent.KEY_PRESSED) screen.keyPressed(e); else screen.keyReleased(e);
+            if (e.pressed()) screen.keyPressed(e.key()); else screen.keyReleased(e.key());
         }
         if (screen != null && pending == null) screen.update();
         if (screen != null) screen.render(fb);
@@ -290,16 +289,12 @@ public final class GlWindow implements Screen.Host {
             return;
         }
         int vk = toVk(key, scancode);
-        if (vk == KeyEvent.VK_UNDEFINED) return;
-        int id = action == GLFW_RELEASE ? KeyEvent.KEY_RELEASED : KeyEvent.KEY_PRESSED;
-        int m = ((mods & GLFW_MOD_SHIFT) != 0 ? KeyEvent.SHIFT_DOWN_MASK : 0)
-                | ((mods & GLFW_MOD_CONTROL) != 0 ? KeyEvent.CTRL_DOWN_MASK : 0)
-                | ((mods & GLFW_MOD_ALT) != 0 ? KeyEvent.ALT_DOWN_MASK : 0);
-        keys.add(new KeyEvent(keySource, id, System.currentTimeMillis(), m, vk, KeyEvent.CHAR_UNDEFINED));
+        if (vk == Key.UNDEFINED) return;
+        keys.add(new KeyInput(vk, action != GLFW_RELEASE));
     }
 
     /**
-     * Code AWT de la touche. Les lettres suivent la disposition du clavier (GLFW donne la position
+     * Code de la touche. Les lettres suivent la disposition du clavier (GLFW donne la position
      * QWERTY : sur un clavier AZERTY, la touche A arriverait comme Q), comme le fait AWT.
      */
     private static int toVk(int key, int scancode) {
@@ -307,26 +302,26 @@ public final class GlWindow implements Screen.Host {
             String name = glfwGetKeyName(key, scancode);
             if (name != null && name.length() == 1) {
                 char c = Character.toUpperCase(name.charAt(0));
-                if (c >= 'A' && c <= 'Z') return KeyEvent.VK_A + (c - 'A');
+                if (c >= 'A' && c <= 'Z') return Key.A + (c - 'A');
             }
         }
-        if (key >= GLFW_KEY_A && key <= GLFW_KEY_Z) return KeyEvent.VK_A + (key - GLFW_KEY_A);
-        if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) return KeyEvent.VK_0 + (key - GLFW_KEY_0);
-        if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12) return KeyEvent.VK_F1 + (key - GLFW_KEY_F1);
+        if (key >= GLFW_KEY_A && key <= GLFW_KEY_Z) return Key.A + (key - GLFW_KEY_A);
+        if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) return Key.DIGIT_0 + (key - GLFW_KEY_0);
+        if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12) return Key.F1 + (key - GLFW_KEY_F1);
         return switch (key) {
-            case GLFW_KEY_UP -> KeyEvent.VK_UP;
-            case GLFW_KEY_DOWN -> KeyEvent.VK_DOWN;
-            case GLFW_KEY_LEFT -> KeyEvent.VK_LEFT;
-            case GLFW_KEY_RIGHT -> KeyEvent.VK_RIGHT;
-            case GLFW_KEY_SPACE -> KeyEvent.VK_SPACE;
-            case GLFW_KEY_ENTER, GLFW_KEY_KP_ENTER -> KeyEvent.VK_ENTER;
-            case GLFW_KEY_ESCAPE -> KeyEvent.VK_ESCAPE;
-            case GLFW_KEY_TAB -> KeyEvent.VK_TAB;
-            case GLFW_KEY_BACKSPACE -> KeyEvent.VK_BACK_SPACE;
-            case GLFW_KEY_LEFT_CONTROL, GLFW_KEY_RIGHT_CONTROL -> KeyEvent.VK_CONTROL;
-            case GLFW_KEY_LEFT_SHIFT, GLFW_KEY_RIGHT_SHIFT -> KeyEvent.VK_SHIFT;
-            case GLFW_KEY_LEFT_ALT, GLFW_KEY_RIGHT_ALT -> KeyEvent.VK_ALT;
-            default -> KeyEvent.VK_UNDEFINED;
+            case GLFW_KEY_UP -> Key.UP;
+            case GLFW_KEY_DOWN -> Key.DOWN;
+            case GLFW_KEY_LEFT -> Key.LEFT;
+            case GLFW_KEY_RIGHT -> Key.RIGHT;
+            case GLFW_KEY_SPACE -> Key.SPACE;
+            case GLFW_KEY_ENTER, GLFW_KEY_KP_ENTER -> Key.ENTER;
+            case GLFW_KEY_ESCAPE -> Key.ESCAPE;
+            case GLFW_KEY_TAB -> Key.TAB;
+            case GLFW_KEY_BACKSPACE -> Key.BACK_SPACE;
+            case GLFW_KEY_LEFT_CONTROL, GLFW_KEY_RIGHT_CONTROL -> Key.CONTROL;
+            case GLFW_KEY_LEFT_SHIFT, GLFW_KEY_RIGHT_SHIFT -> Key.SHIFT;
+            case GLFW_KEY_LEFT_ALT, GLFW_KEY_RIGHT_ALT -> Key.ALT;
+            default -> Key.UNDEFINED;
         };
     }
 

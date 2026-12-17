@@ -20,3 +20,8 @@ out/
 /screenshots/
 hiscores.json
 *.log
+
+# Android
+/android/local.properties
+/android/keystore.properties
+*.jks

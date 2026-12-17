@@ -17,12 +17,12 @@ public final class Blit {
      */
     public static void fullscreen(int[] fb, IndexedImage im, int[] pal) {
         java.util.Arrays.fill(fb, 0);
-        int sx = GameWindow.WIDTH / im.width(), sy = GameWindow.BASE_HEIGHT / im.height();
+        int sx = Screen.WIDTH / im.width(), sy = Screen.BASE_HEIGHT / im.height();
         byte[] px = im.pixels();
-        for (int y = 0; y < GameWindow.BASE_HEIGHT; y++) {
+        for (int y = 0; y < Screen.BASE_HEIGHT; y++) {
             int row = (y / sy) * im.width();
-            int o = (y + GameWindow.Y0) * GameWindow.WIDTH;
-            for (int x = 0; x < GameWindow.WIDTH; x++) fb[o + x] = pal[px[row + x / sx] & 0xff];
+            int o = (y + Screen.Y0) * Screen.WIDTH;
+            for (int x = 0; x < Screen.WIDTH; x++) fb[o + x] = pal[px[row + x / sx] & 0xff];
         }
     }
 
@@ -40,8 +40,8 @@ public final class Blit {
                 int c = src.index(sx + x, sy + y);
                 if (c == 0) continue;
                 int rgb = pal[c];
-                fb[(ty * 2 + GameWindow.Y0) * 640 + tx] = rgb;
-                fb[(ty * 2 + 1 + GameWindow.Y0) * 640 + tx] = rgb;
+                fb[(ty * 2 + Screen.Y0) * 640 + tx] = rgb;
+                fb[(ty * 2 + 1 + Screen.Y0) * 640 + tx] = rgb;
             }
         }
     }

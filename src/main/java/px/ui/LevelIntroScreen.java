@@ -1,6 +1,5 @@
 package px.ui;
 
-import java.awt.event.KeyEvent;
 import px.data.ProjectXData;
 import px.disk.HunkExe;
 import px.game.AmigaDisplay;
@@ -75,7 +74,7 @@ public final class LevelIntroScreen implements Screen {
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
+    public void keyPressed(int key) {
         // comme l'original : on n'attend le tir qu'une fois l'image entièrement décompressée
         if (program.finished && !leaving) {
             leaving = true;
