@@ -57,15 +57,24 @@ public final class AdfSet {
             if (n >= 1 && n <= 3 && set.adfs[n - 1] == null) set.adfs[n - 1] = p; else unnumbered.add(p);
         }
         for (int i = 0; i < 3; i++) if (set.adfs[i] == null && !unnumbered.isEmpty()) set.adfs[i] = unnumbered.remove(0);
-        for (int i = 0; i < 3; i++) {
-            byte[] d = Files.readAllBytes(set.adfs[i]);
-            if (d.length != ADF_SIZE) {
-                throw new IOException(set.adfs[i].getFileName() + " : taille " + d.length + ", une ADF fait " + ADF_SIZE + " octets");
-            }
-            set.raw[i] = d;
-            set.scan(i + 1, "d" + (i + 1), d, 0);
-        }
+        for (int i = 0; i < 3; i++) set.add(i, set.adfs[i].getFileName().toString(), Files.readAllBytes(set.adfs[i]));
         return set;
+    }
+
+    /** Les 3 disquettes déjà lues (fournies par le lanceur commun, par exemple), dans l'ordre. */
+    public static AdfSet of(byte[] disk1, byte[] disk2, byte[] disk3) throws IOException {
+        AdfSet set = new AdfSet();
+        byte[][] d = {disk1, disk2, disk3};
+        for (int i = 0; i < 3; i++) set.add(i, "disquette " + (i + 1), d[i]);
+        return set;
+    }
+
+    private void add(int i, String name, byte[] d) throws IOException {
+        if (d.length != ADF_SIZE) {
+            throw new IOException(name + " : taille " + d.length + ", une ADF fait " + ADF_SIZE + " octets");
+        }
+        raw[i] = d;
+        scan(i + 1, "d" + (i + 1), d, 0);
     }
 
     private void scan(int disk, String prefix, byte[] data, int depth) {
@@ -101,6 +110,7 @@ public final class AdfSet {
         return raw[disk - 1];
     }
 
+    /** Fichier d'origine de la disquette, ou null si elle a été fournie en mémoire. */
     public Path adf(int disk) {
         return adfs[disk - 1];
     }

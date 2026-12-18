@@ -2,13 +2,9 @@ package px.android;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -18,31 +14,21 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
 import java.util.Set;
+import fr.eloane.kit.data.DiskSet;
+import fr.eloane.kit.launcher.android.PortDisks;
+import fr.eloane.kit.launcher.android.PortLauncherActivity;
 import px.audio.AudioOut;
 import px.data.ProjectXData;
-import px.disk.AdfDownload;
-import px.disk.AdfImport;
-import px.disk.AdfSet;
 import px.ui.Key;
 import px.ui.MenuScreen;
 import px.ui.Music;
 import px.ui.Screen;
 import px.ui.Start;
 
-/** Le jeu sur Android : choix des disquettes au premier lancement, puis le jeu en plein écran. */
+/** Le jeu sur Android, en plein écran ; les disquettes sont cherchées avant par le lanceur commun (PortLauncherActivity). */
 public final class MainActivity extends Activity {
-
-    private static final int PICK_ADFS = 1;
 
     private FrameLayout root;
     private GameView game;
@@ -57,7 +43,6 @@ public final class MainActivity extends Activity {
         root = new FrameLayout(this);
         setContentView(root);
         AudioOut.install(TrackOut::new);
-        System.setProperty("px.adf", new File(getFilesDir(), "adf").getPath());
         System.setProperty("px.hiscores", new File(getFilesDir(), "hiscores.json").getPath());
         developerOptions();
         begin();
@@ -73,40 +58,18 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static Path disks() {
-        return AdfDownload.defaultDir();
-    }
-
+    /** Les disquettes ont été trouvées par le lanceur commun (PortLauncherActivity, amiga-port-kit). */
     private void begin() {
-        boolean present;
-        try {
-            present = AdfDownload.hasAdfs(disks());
-        } catch (IOException ex) {
-            present = false;
+        DiskSet disks = PortDisks.get(this);
+        for (String id : new String[]{"disk1", "disk2", "disk3"}) {
+            if (disks.disk(id).isEmpty()) {
+                // processus recréé directement sur le jeu, disquettes effacées entre-temps : retour au lanceur
+                startActivity(new Intent(this, PortLauncherActivity.class));
+                finish();
+                return;
+            }
         }
-        if (present) load(); else askForDisks();
-    }
-
-    // ------------------------------------------------------------------ disquettes
-
-    private void askForDisks() {
-        root.removeAllViews();
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.disks_title)
-                .setMessage(getString(R.string.disks_question, AdfDownload.URL))
-                .setPositiveButton(R.string.disks_own, (d, w) -> pick())
-                .setNegativeButton(R.string.disks_download, (d, w) -> download())
-                .setNeutralButton(R.string.quit, (d, w) -> finishAndRemoveTask())
-                .setCancelable(false)
-                .show();
-    }
-
-    private void refuse(int title, Exception ex) {
-        ex.printStackTrace();
-        if (isFinishing() || isDestroyed()) return;
-        String why = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
-        new AlertDialog.Builder(this).setTitle(title).setMessage(why)
-                .setPositiveButton(R.string.back, (d, w) -> askForDisks()).setCancelable(false).show();
+        load(disks);
     }
 
     private TextView message(int text) {
@@ -119,114 +82,25 @@ public final class MainActivity extends Activity {
         return v;
     }
 
-    private void download() {
-        TextView v = message(R.string.downloading);
-        work(() -> {
-            AdfDownload.ensure(disks(), m -> runOnUiThread(() -> v.setText(m)));
-            runOnUiThread(this::load);
-        }, R.string.download_failed);
-    }
-
-    private void pick() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try {
-            startActivityForResult(i, PICK_ADFS);
-        } catch (android.content.ActivityNotFoundException ex) {
-            refuse(R.string.disks_refused, ex);
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int request, int result, Intent intent) {
-        super.onActivityResult(request, result, intent);
-        if (request != PICK_ADFS) return;
-        List<Uri> uris = new ArrayList<>();
-        if (result == RESULT_OK && intent != null) {
-            ClipData clip = intent.getClipData();
-            if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
-            else if (intent.getData() != null) uris.add(intent.getData());
-        }
-        if (uris.isEmpty()) {
-            askForDisks();
-            return;
-        }
-        message(R.string.checking);
-        work(() -> {
-            AdfImport disks = readDisks(uris);
-            runOnUiThread(() -> {
-                if (disks.expectedVersion) keep(disks);
-                else if (!isFinishing() && !isDestroyed())
-                    new AlertDialog.Builder(this).setTitle(R.string.disks_other_title).setMessage(R.string.disks_other)
-                            .setPositiveButton(R.string.yes, (d, w) -> keep(disks))
-                            .setNegativeButton(R.string.no, (d, w) -> askForDisks()).setCancelable(false).show();
-            });
-        }, R.string.disks_refused);
-    }
-
-    /** Copie provisoire des documents choisis (ce ne sont pas des fichiers pour l'application), puis contrôle. */
-    private AdfImport readDisks(List<Uri> uris) throws IOException {
-        List<File> copies = new ArrayList<>();
-        try {
-            List<Path> paths = new ArrayList<>();
-            for (Uri u : uris) {
-                String name = new File(displayName(u)).getName();
-                if (!name.toLowerCase(Locale.ROOT).endsWith(".adf")) continue;
-                File f = new File(getCacheDir(), name);
-                copies.add(f);
-                paths.add(f.toPath());
-                try (InputStream in = getContentResolver().openInputStream(u); OutputStream out = new FileOutputStream(f)) {
-                    if (in == null) throw new IOException(name + " : illisible");
-                    byte[] buf = new byte[65536];
-                    int total = 0;
-                    for (int n; total <= AdfSet.ADF_SIZE && (n = in.read(buf)) > 0; total += n) out.write(buf, 0, n);
-                }
-            }
-            return AdfImport.read(paths);
-        } finally {
-            for (File f : copies) if (!f.delete()) f.deleteOnExit();
-        }
-    }
-
-    private String displayName(Uri u) {
-        try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
-        }
-        return String.valueOf(u.getLastPathSegment());
-    }
-
-    private void keep(AdfImport disks) {
-        work(() -> {
-            disks.copyTo(disks());
-            runOnUiThread(this::load);
-        }, R.string.disks_refused);
-    }
-
-    private interface Job {
-        void run() throws Exception;
-    }
-
-    private void work(Job job, int errorTitle) {
+    private void load(DiskSet disks) {
+        message(R.string.loading);
         new Thread(() -> {
             try {
-                job.run();
+                long t0 = System.nanoTime();
+                ProjectXData data = ProjectXData.load(disks);
+                System.out.println("[px] disquettes lues en " + (System.nanoTime() - t0) / 1_000_000 + " ms");
+                for (String w : data.warnings()) System.err.println("ATTENTION : " + w);
+                runOnUiThread(() -> play(data));
             } catch (Exception ex) {
-                runOnUiThread(() -> refuse(errorTitle, ex));
+                ex.printStackTrace();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String why = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+                    new AlertDialog.Builder(this).setTitle(R.string.disks_unreadable).setMessage(why)
+                            .setPositiveButton(R.string.quit, (d, w) -> finishAndRemoveTask()).setCancelable(false).show();
+                });
             }
         }, "px-disks").start();
-    }
-
-    // ------------------------------------------------------------------ jeu
-
-    private void load() {
-        message(R.string.loading);
-        work(() -> {
-            long t0 = System.nanoTime();
-            ProjectXData data = ProjectXData.load(disks());
-            System.out.println("[px] disquettes lues en " + (System.nanoTime() - t0) / 1_000_000 + " ms");
-            for (String w : data.warnings()) System.err.println("ATTENTION : " + w);
-            runOnUiThread(() -> play(data));
-        }, R.string.disks_unreadable);
     }
 
     private void play(ProjectXData data) {

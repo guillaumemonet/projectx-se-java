@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import px.data.ProjectXData;
-import px.disk.AdfDownload;
+import px.disk.AdfDir;
 import px.game.Machine;
 
 /** Un programme du jeu lancé d'une certaine façon, avec des commandes fixées trame par trame. */
@@ -72,9 +72,9 @@ abstract class Scenario {
 
     /** Le test : mêmes sommes que l'original. */
     void check() throws Exception {
-        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
+        assumeTrue(AdfDir.hasAdfs(AdfDir.defaultDir()), "disquettes absentes");
         Trace ref = Trace.read(name);
-        Trace t = play(ProjectXData.load(AdfDownload.defaultDir()), ref);
+        Trace t = play(ProjectXData.load(AdfDir.defaultDir()), ref);
         System.out.printf("[%s] %d trames, %d comparées%n", name, t.frames, t.rested);
         assertNull(t.difference(ref));
     }

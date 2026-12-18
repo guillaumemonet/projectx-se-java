@@ -33,6 +33,8 @@ def lwjglNatives = os.isWindows() ? 'natives-windows'
         : 'natives-linux'
 
 dependencies {
+    // lanceur commun : logo, recherche des ADF, import et téléchargement (config_adf.json)
+    implementation 'fr.eloane.kit:kit-launcher-desktop:0.2.0'
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -54,6 +56,11 @@ tasks.named('test') {
 
 application {
     mainClass = 'px.Main'
+}
+
+// config_adf.json (racine du dépôt) : disquettes attendues et téléchargement, lu par le lanceur commun
+tasks.named('processResources') {
+    from('config_adf.json')
 }
 
 // Les ADF d'origine sont lues au démarrage, dans ~/.projectx/adf (fournies ou téléchargées au premier lancement) ;

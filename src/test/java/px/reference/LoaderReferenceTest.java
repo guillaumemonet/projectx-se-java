@@ -7,7 +7,7 @@ import java.util.Arrays;
 import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 import px.data.ProjectXData;
-import px.disk.AdfDownload;
+import px.disk.AdfDir;
 import px.engine.Mem;
 import px.game.Campaign;
 import px.game.LoaderRoutines;
@@ -36,8 +36,8 @@ class LoaderReferenceTest {
 
     @Test
     void sameAsTheOriginal() throws Exception {
-        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        assumeTrue(AdfDir.hasAdfs(AdfDir.defaultDir()), "disquettes absentes");
+        ProjectXData data = ProjectXData.load(AdfDir.defaultDir());
         for (int i = 0; i < CASES.length; i++) {
             byte[] ram = image(data, CASES[i]);
             Mem m = new Mem(ram);

@@ -58,4 +58,33 @@ android {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+    // lanceur commun : logo, recherche des ADF, import et téléchargement (config_adf.json)
+    implementation 'fr.eloane.kit:kit-launcher-android:0.2.0'
+}
+
+/** Copie config_adf.json (racine du dépôt) dans les assets, où le lanceur commun le lit. */
+abstract class PortConfigAsset extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getConfig()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void copy() {
+        File out = outputDir.get().asFile
+        out.mkdirs()
+        java.nio.file.Files.copy(config.get().asFile.toPath(), new File(out, 'config_adf.json').toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+def portConfigAsset = tasks.register('portConfigAsset', PortConfigAsset) {
+    config = file('../config_adf.json')
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(portConfigAsset, { it.outputDir })
+    }
 }

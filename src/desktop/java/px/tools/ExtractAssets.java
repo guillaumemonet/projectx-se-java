@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import px.Disks;
 import px.data.ProjectXData;
 import px.disk.AdfSet;
 import px.disk.Bytes;
@@ -26,11 +27,9 @@ import px.gfx.IndexedImage;
 public final class ExtractAssets {
 
     public static void main(String[] args) throws IOException {
-        Path adf = args.length > 0 && !args[0].isBlank() ? Path.of(args[0]) : px.disk.AdfDownload.defaultDir();
-        if (!px.ui.DiskPrompt.ensure(adf)) return;
         Path out = Path.of(args.length > 1 ? args[1] : "build/assets");
-        AdfSet disks = AdfSet.load(adf);
-        ProjectXData px = new ProjectXData(disks);
+        ProjectXData px = Disks.load(args.length > 0 ? args[0] : null);
+        AdfSet disks = px.disks;
         for (String w : px.warnings()) System.err.println("ATTENTION : " + w);
 
         List<String> cat = new ArrayList<>();

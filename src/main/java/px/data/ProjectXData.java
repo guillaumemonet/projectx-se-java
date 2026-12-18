@@ -341,4 +341,14 @@ public final class ProjectXData {
     public static ProjectXData load(java.nio.file.Path adfDir) throws IOException {
         return new ProjectXData(AdfSet.load(adfDir));
     }
+
+    /** Les disquettes trouvées par le lanceur commun (config_adf.json : disk1, disk2, disk3). */
+    public static ProjectXData load(fr.eloane.kit.data.DiskSet disks) throws IOException {
+        byte[][] d = new byte[3][];
+        for (int i = 0; i < 3; i++) {
+            String id = "disk" + (i + 1);
+            d[i] = disks.disk(id).orElseThrow(() -> new IOException(id + " absente")).image();
+        }
+        return new ProjectXData(AdfSet.of(d[0], d[1], d[2]));
+    }
 }
