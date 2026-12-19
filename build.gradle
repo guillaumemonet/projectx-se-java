@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'px'
-version = '0.2.0'
+version = '0.3.0'
 
 java {
     toolchain {
@@ -34,7 +34,7 @@ def lwjglNatives = os.isWindows() ? 'natives-windows'
 
 dependencies {
     // lanceur commun : logo, recherche des ADF, import et téléchargement (config_adf.json)
-    implementation 'fr.eloane.kit:kit-launcher-desktop:0.2.0'
+    implementation 'fr.eloane.kit:kit-launcher-desktop:0.2.1'
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

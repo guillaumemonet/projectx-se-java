@@ -7,9 +7,9 @@
 </p>
 
 Le shoot'em up **Project X** (Team 17, Amiga, 1993) en Java, pour **PC et Android**, **à partir des disquettes
-d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, le programme demande si
-vous voulez **charger vos propres images de disquettes (ADF)** ou **les télécharger depuis
-[Dream17](https://dream17.abime.net/download.php?id=16)**, puis tout est lu et décodé au démarrage.
+d'origine**. Le dépôt ne contient aucune donnée du jeu : au premier lancement, le programme demande
+les **images des disquettes d'origine (ADF)** ou propose de **les télécharger depuis
+[Dream17](https://dream17.abime.net/)**, qui diffuse les jeux Amiga de Team17 avec leur accord, puis tout est lu et décodé au démarrage.
 
 Tout le jeu est en Java, sans émulateur de processeur : logo Team 17, titre et menu, intros animées, les
 5 niveaux, les 3 bonus, l'écran de fin et le tableau des meilleurs scores sont la traduction, routine par
@@ -88,23 +88,25 @@ cd projectx-se-java
 
 ### Les disquettes
 
-Au **premier lancement**, si le dossier `~/.projectx/adf` ne contient aucune ADF, une fenêtre propose :
+Au lancement, le logo d'Eloane Studio s'affiche pendant la recherche des disquettes (écran de démarrage commun
+d'[amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit)). Si elles manquent, un écran propose :
 
-- **Charger mes ADF…** : choisir les 3 fichiers `.adf`, ou le dossier qui les contient. Ils sont contrôlés
-  puis copiés. Les disquettes du tableau ci-dessous sont reconnues par leur empreinte SHA-1, quel que soit
-  leur nom ; une autre version du jeu est acceptée après un avertissement, car elle peut mal fonctionner ;
-- **Télécharger (Dream17)** : l'archive <https://dream17.abime.net/download.php?id=16> (2,3 Mo), dont chaque
-  disquette est vérifiée par son SHA-1 ;
-- **Quitter**. Rien n'est téléchargé sans votre accord.
+- **Télécharger** : l'archive <https://dream17.abime.net/download.php?id=16> (2,3 Mo) de Dream17, qui diffuse
+  le catalogue Amiga de Team17 avec l'accord de Martyn Brown, cofondateur de Team17, pour un usage non
+  commercial. Rien n'est téléchargé sans votre clic ;
+- **Importer des fichiers…** : choisir les 3 fichiers `.adf` (ou `.adz`, `.zip`), ou les déposer sur la
+  fenêtre. Ils sont copiés dans `~/.projectx/adf` ;
+- **Ouvrir le dossier**, **Réessayer**, **Quitter**.
 
-Les lancements suivants se font sans question ni réseau. Pour changer de disquettes, vider
-`~/.projectx/adf`. On peut aussi garder les ADF ailleurs et lancer avec `-Ppx.adf=<dossier>`.
+Les disquettes sont reconnues par leur empreinte SHA-256, quel que soit leur nom (voir `config_adf.json`).
+Les lancements suivants se font sans question ni réseau. On peut aussi garder les ADF ailleurs et lancer avec
+`-Ppx.adf=<dossier>`.
 
-| Disquette | SHA-1 |
+| Disquette | SHA-256 |
 |---|---|
-| `…[cr Ministry](Disk 1 of 3).adf` | `c3beb92f38befc2cea5491f20e945b926f6f338b` |
-| `…[cr Ministry][t +15 Anthrox](Disk 2 of 3).adf` | `da0ee50eabe19fcd06c01715face655db9ed2722` |
-| `…[cr Ministry][t +15 Anthrox](Disk 3 of 3).adf` | `abb2d7db0ff43d092f45aafe0c79b07aa381b9b3` |
+| `…[cr Ministry](Disk 1 of 3).adf` | `7b9ba53335d5c816e5aa9a7ce3443e579b5008817c004dafe84dcc3e96dbabc8` |
+| `…[cr Ministry][t +15 Anthrox](Disk 2 of 3).adf` | `5e7953181e23c0a49c398a6cca6f176d5116a6204e6d041e03f510ac9a4b854b` |
+| `…[cr Ministry][t +15 Anthrox](Disk 3 of 3).adf` | `c1801bb1e4ef4d857b1fbfdc45a69e61af0d22f6a1b6092dba9e0af7d828a433` |
 
 C'est la version diffusée par Dream17 (copie « cr Ministry »). L'intro du crack et le trainer présents
 sur les disquettes sont ignorés : le jeu démarre sur le logo Team 17.
@@ -228,15 +230,14 @@ bruitages (WAV), et un `catalogue.txt` de ce qui a été reconnu.
 Trois dossiers de sources :
 
 - `src/main/java` : le jeu, sans rien de propre à une plateforme, partagé tel quel ;
-- `src/desktop/java` : le PC (`Main`, fenêtres OpenGL et Java2D, son JavaSound, choix des disquettes, extraction) ;
+- `src/desktop/java` : le PC (`Main`, fenêtres OpenGL et Java2D, son JavaSound, démarrage par le lanceur commun, extraction) ;
 - `android/` : l'application Android, un projet Gradle à part qui compile `src/main/java` avec sa fenêtre
-  (`GameView`), son son (`TrackOut`), ses commandes (`TouchControls`) et son choix des disquettes (`MainActivity`).
+  (`GameView`), son son (`TrackOut`), ses commandes (`TouchControls`) et son activité de jeu (`MainActivity`, lancée par `PortLauncherActivity` du kit).
 
 ```
 src/main/java/px/
 ├── disk/                  lecture des disquettes
-│   ├── AdfDownload        téléchargement + vérification SHA-1 des ADF
-│   ├── AdfImport          disquettes fournies par l'utilisateur : contrôle et copie
+│   ├── AdfDir             dossier des disquettes par défaut (~/.projectx/adf)
 │   ├── AdfSet             les 3 ADF, recherche des fichiers compressés (sans répertoire)
 │   ├── Imploder           décompression ATN! / IMP!
 │   └── HunkExe            exécutables AmigaDOS (hunks, relocations, fichiers coupés en deux)
@@ -416,7 +417,7 @@ Ce projet nécessite des fichiers du jeu d'origine, les trois images de disquett
 
 Chaque utilisateur doit se procurer et fournir ses propres fichiers de jeu auprès d'une source légalement autorisée. Avant de télécharger ou d'utiliser ce moteur, l'utilisateur doit confirmer qu'il possède une copie du jeu d'origine obtenue légalement.
 
-Au premier lancement, le jeu propose de charger les images de disquettes de l'utilisateur ou de les télécharger depuis [Dream17](https://dream17.abime.net/), site d'archives consacré aux jeux Team17 ; il ne fait rien sans son accord. Ni le dépôt, ni le paquet PC, ni l'APK ne contiennent de données du jeu. Les captures d'écran de ce README servent seulement à illustrer le projet.
+Au premier lancement, le jeu demande à l'utilisateur ses propres images de disquettes, ou propose de les télécharger depuis [Dream17](https://dream17.abime.net/), qui diffuse les jeux Amiga classiques de Team17 à des fins de préservation non commerciale avec l'accord de Team17 ; rien n'est téléchargé sans son accord. Ni le dépôt, ni le paquet PC, ni l'APK ne contiennent de données du jeu. Les captures d'écran de ce README servent seulement à illustrer le projet.
 
 Eloane Studio n'héberge, ne distribue ni ne fournit de copies non autorisées de données de jeu protégées par le droit d'auteur.
 
@@ -436,4 +437,8 @@ Le moteur est fourni à des fins de compatibilité, de préservation et d'éduca
 
 ### Crédits
 
-Jeu d'origine : **Team17** (1992-1993). Version Java : **Guillaume Monet** (guillaume.monet@free.fr). Le lecteur de modules ProTracker vient de banshee-java, du même auteur.
+Jeu d'origine : **Team17** (1992-1993). Version Java : **Guillaume Monet** (guillaume.monet@free.fr), [Eloane Studio](https://studio.eloane.fr/). Écran de démarrage, lecture et téléchargement des disquettes : [amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit). Le lecteur de modules ProTracker vient de banshee-java, du même auteur.
+
+### Soutenir le studio
+
+Ce portage est gratuit et ne sera jamais monétisé. Pour soutenir le studio, de façon entièrement facultative : [studio.eloane.fr](https://studio.eloane.fr/).

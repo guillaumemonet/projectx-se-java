@@ -1,4 +1,5 @@
 {
+    "$schema": "../../amiga-port-kit/schema/config_adf.schema.json",
     "game": "Project X",
     "id": "projectx",
     "data": {
@@ -14,7 +15,8 @@
             "enabled": true,
             "url": "https://dream17.abime.net/",
             "type": "external",
-            "description": "Project X Special Edition '93 — Dream17, Team 17 archive (2.3 MB)",
+            "description": "Project X Special Edition '93 — Dream17, distributed with Team17's permission (2.3 MB)",
+            "license": "permission",
             "files": [
                 { "url": "https://dream17.abime.net/download.php?id=16" }
             ]
