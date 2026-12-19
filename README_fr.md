@@ -438,7 +438,3 @@ Le moteur est fourni à des fins de compatibilité, de préservation et d'éduca
 ### Crédits
 
 Jeu d'origine : **Team17** (1992-1993). Version Java : **Guillaume Monet** (guillaume.monet@free.fr), [Eloane Studio](https://studio.eloane.fr/). Écran de démarrage, lecture et téléchargement des disquettes : [amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit). Le lecteur de modules ProTracker vient de banshee-java, du même auteur.
-
-### Soutenir le studio
-
-Ce portage est gratuit et ne sera jamais monétisé. Pour soutenir le studio, de façon entièrement facultative : [studio.eloane.fr](https://studio.eloane.fr/).

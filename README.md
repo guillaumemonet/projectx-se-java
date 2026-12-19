@@ -417,7 +417,3 @@ The engine is provided for compatibility, preservation, and educational purposes
 ### Credits
 
 Original game: **Team17** (1992-1993). Java version: **Guillaume Monet** (guillaume.monet@free.fr), [Eloane Studio](https://studio.eloane.fr/en/). Start-up screen, disk reading and download: [amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit). The ProTracker module player comes from banshee-java, by the same author.
-
-### Support
-
-This port is free and will never be monetized. If you would like to support the studio, you can do so, entirely optionally, on [studio.eloane.fr](https://studio.eloane.fr/en/).
