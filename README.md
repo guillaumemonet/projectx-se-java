@@ -8,8 +8,9 @@
 
 The shoot'em up **Project X** (Team 17, Amiga, 1993) in Java, for **PC and Android**, running **from the original
 floppy disks**. The repository contains no game data: on first launch, the program asks whether you want to
-**load your own disk images (ADF)** or **download them from
-[Dream17](https://dream17.abime.net/download.php?id=16)**, then reads and decodes everything at startup.
+**provide the original disk images (ADF)** or **download them from
+[Dream17](https://dream17.abime.net/)**, which distributes Team17's Amiga games with Team17's permission, then
+reads and decodes everything at startup.
 
 The whole game is in Java, with no processor emulator: the Team 17 logo, title and menu, animated intros, the 5
 levels, the 3 bonus stages, the ending and the high score table are a routine-by-routine translation of the 1993
@@ -88,23 +89,24 @@ cd projectx-se-java
 
 The program's own windows and messages are in French; the game itself is in English, as in 1993.
 
-On **first launch**, if the `~/.projectx/adf` folder contains no ADF, a window offers to:
+On launch, the Eloane Studio logo is shown while the disks are looked for (common start-up screen of
+[amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit)). If they are missing, a screen offers to:
 
-- **Load my ADFs** (*Charger mes ADF…*): pick the 3 `.adf` files, or the folder containing them. They are checked,
-  then copied. The disks in the table below are recognised by their SHA-1 hash, whatever their names; another
-  version of the game is accepted after a warning, as it may not work properly;
-- **Download** (*Télécharger (Dream17)*): the archive <https://dream17.abime.net/download.php?id=16> (2.3 MB), each
-  disk of which is checked against its SHA-1;
-- **Quit** (*Quitter*). Nothing is downloaded without your consent.
+- **Download**: the archive <https://dream17.abime.net/download.php?id=16> (2.3 MB) from Dream17, which hosts
+  Team17's Amiga back catalogue with the permission of Team17 co-founder Martyn Brown, for non-commercial use.
+  Nothing is downloaded without your click;
+- **Import files…**: pick the 3 `.adf` files (or `.adz`, `.zip`), or drop them on the window. They are copied
+  to `~/.projectx/adf`;
+- **Open folder**, **Retry**, **Quit**.
 
-Later launches ask nothing and need no network. To change disks, empty `~/.projectx/adf`. You can also keep the
-ADFs elsewhere and launch with `-Ppx.adf=<folder>`.
+The disks are recognised by their SHA-256 hash, whatever their names (see `config_adf.json`). Later launches
+ask nothing and need no network. You can also keep the ADFs elsewhere and launch with `-Ppx.adf=<folder>`.
 
-| Disk | SHA-1 |
+| Disk | SHA-256 |
 |---|---|
-| `…[cr Ministry](Disk 1 of 3).adf` | `c3beb92f38befc2cea5491f20e945b926f6f338b` |
-| `…[cr Ministry][t +15 Anthrox](Disk 2 of 3).adf` | `da0ee50eabe19fcd06c01715face655db9ed2722` |
-| `…[cr Ministry][t +15 Anthrox](Disk 3 of 3).adf` | `abb2d7db0ff43d092f45aafe0c79b07aa381b9b3` |
+| `…[cr Ministry](Disk 1 of 3).adf` | `7b9ba53335d5c816e5aa9a7ce3443e579b5008817c004dafe84dcc3e96dbabc8` |
+| `…[cr Ministry][t +15 Anthrox](Disk 2 of 3).adf` | `5e7953181e23c0a49c398a6cca6f176d5116a6204e6d041e03f510ac9a4b854b` |
+| `…[cr Ministry][t +15 Anthrox](Disk 3 of 3).adf` | `c1801bb1e4ef4d857b1fbfdc45a69e61af0d22f6a1b6092dba9e0af7d828a433` |
 
 This is the version distributed by Dream17 ("cr Ministry" copy). The crack intro and the trainer on those disks are
 ignored: the game starts on the Team 17 logo.
@@ -222,15 +224,14 @@ Everything readable on the disks, in common formats: decompressed files, ProTrac
 Three source folders:
 
 - `src/main/java`: the game, with nothing platform-specific, shared as is;
-- `src/desktop/java`: the PC side (`Main`, OpenGL and Java2D windows, JavaSound output, disk selection, extraction);
+- `src/desktop/java`: the PC side (`Main`, OpenGL and Java2D windows, JavaSound output, start-up through the common launcher, extraction);
 - `android/`: the Android application, a separate Gradle project that compiles `src/main/java` with its own window
-  (`GameView`), sound (`TrackOut`), controls (`TouchControls`) and disk selection (`MainActivity`).
+  (`GameView`), sound (`TrackOut`), controls (`TouchControls`) and game activity (`MainActivity`, started by the common `PortLauncherActivity`).
 
 ```
 src/main/java/px/
 ├── disk/                  reading the disks
-│   ├── AdfDownload        ADF download + SHA-1 check
-│   ├── AdfImport          disks supplied by the user: check and copy
+│   ├── AdfDir             default disk folder (~/.projectx/adf)
 │   ├── AdfSet             the 3 ADFs, search for compressed files (no directory)
 │   ├── Imploder           ATN! / IMP! decompression
 │   └── HunkExe            AmigaDOS executables (hunks, relocations, files split in two)
@@ -395,7 +396,7 @@ This project requires original game files, the three Amiga ADF disk images, to r
 
 Users must obtain and provide their own game files from a legally authorized source. Before downloading or using this engine, users are required to confirm that they possess a legally obtained copy of the original game.
 
-On first launch the game offers to load the user's own disk images or to download them from [Dream17](https://dream17.abime.net/), an archive site dedicated to Team17's games, doing nothing without the user's consent. Neither the repository, the PC package nor the APK contains the game data. The screenshots in this README only illustrate the project.
+On first launch the game asks the user for their own disk images, or offers to download them from [Dream17](https://dream17.abime.net/), which distributes Team17's classic Amiga games for non-commercial preservation with Team17's permission; nothing is downloaded without the user's consent. Neither the repository, the PC package nor the APK contains the game data. The screenshots in this README only illustrate the project.
 
 Eloane Studio does not host, distribute, or provide unauthorized copies of copyrighted game assets.
 
@@ -415,4 +416,8 @@ The engine is provided for compatibility, preservation, and educational purposes
 
 ### Credits
 
-Original game: **Team17** (1992-1993). Java version: **Guillaume Monet** (guillaume.monet@free.fr). The ProTracker module player comes from banshee-java, by the same author.
+Original game: **Team17** (1992-1993). Java version: **Guillaume Monet** (guillaume.monet@free.fr), [Eloane Studio](https://studio.eloane.fr/en/). Start-up screen, disk reading and download: [amiga-port-kit](https://github.com/guillaumemonet/amiga-port-kit). The ProTracker module player comes from banshee-java, by the same author.
+
+### Support
+
+This port is free and will never be monetized. If you would like to support the studio, you can do so, entirely optionally, on [studio.eloane.fr](https://studio.eloane.fr/en/).

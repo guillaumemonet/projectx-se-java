@@ -1,0 +1,25 @@
+{
+    "$schema": "../../amiga-port-kit/schema/config_adf.schema.json",
+    "game": "Project X",
+    "id": "projectx",
+    "data": {
+        "required": true,
+        "format": "ADF",
+        "localImport": true,
+        "disks": [
+            { "id": "disk1", "label": "Disk 1", "sha256": ["7b9ba53335d5c816e5aa9a7ce3443e579b5008817c004dafe84dcc3e96dbabc8"] },
+            { "id": "disk2", "label": "Disk 2", "sha256": ["5e7953181e23c0a49c398a6cca6f176d5116a6204e6d041e03f510ac9a4b854b"] },
+            { "id": "disk3", "label": "Disk 3", "sha256": ["c1801bb1e4ef4d857b1fbfdc45a69e61af0d22f6a1b6092dba9e0af7d828a433"] }
+        ],
+        "download": {
+            "enabled": true,
+            "url": "https://dream17.abime.net/",
+            "type": "external",
+            "description": "Project X Special Edition '93 — Dream17, distributed with Team17's permission (2.3 MB)",
+            "license": "permission",
+            "files": [
+                { "url": "https://dream17.abime.net/download.php?id=16" }
+            ]
+        }
+    }
+}

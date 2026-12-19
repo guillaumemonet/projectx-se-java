@@ -9,7 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import px.data.ProjectXData;
-import px.disk.AdfDownload;
+import px.disk.AdfDir;
 import px.engine.LevelRunner;
 import px.game.Machine;
 
@@ -56,8 +56,8 @@ class ReferenceTest {
     @ParameterizedTest(name = "niveau {0}")
     @ValueSource(ints = {1, 2, 3, 4, 5})
     void randomGamesNeverFail(int level) throws Exception {
-        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        assumeTrue(AdfDir.hasAdfs(AdfDir.defaultDir()), "disquettes absentes");
+        ProjectXData data = ProjectXData.load(AdfDir.defaultDir());
         int finished = 0;
         for (int seed = 0; seed < 12; seed++) {
             Machine g = RandomPilot.start(data, level, seed);
@@ -76,8 +76,8 @@ class ReferenceTest {
     @ParameterizedTest(name = "niveau {0}")
     @ValueSource(ints = {1, 2, 4, 5})
     void demoEnds(int level) throws Exception {
-        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        Machine g = LevelScenario.demo(ProjectXData.load(AdfDownload.defaultDir()), level);
+        assumeTrue(AdfDir.hasAdfs(AdfDir.defaultDir()), "disquettes absentes");
+        Machine g = LevelScenario.demo(ProjectXData.load(AdfDir.defaultDir()), level);
         LevelRunner r = LevelRunner.forStage(g, level);
         for (int f = 0; f < 25000 && !g.finished; f++) r.frame();
         assertTrue(g.finished, "démo sans fin");

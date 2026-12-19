@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.junit.jupiter.api.Test;
 import px.data.ProjectXData;
-import px.disk.AdfDownload;
+import px.disk.AdfDir;
 import px.game.Campaign;
 
 /**
@@ -17,8 +17,8 @@ class MenuScreenTest {
 
     @Test
     void originalMenuStartsTheGameWithTheChosenCraft() throws Exception {
-        assumeTrue(AdfDownload.hasAdfs(AdfDownload.defaultDir()), "disquettes absentes");
-        ProjectXData data = ProjectXData.load(AdfDownload.defaultDir());
+        assumeTrue(AdfDir.hasAdfs(AdfDir.defaultDir()), "disquettes absentes");
+        ProjectXData data = ProjectXData.load(AdfDir.defaultDir());
         Screen[] next = new Screen[1];
         Screen.Host host = new Screen.Host() {
             public void setScreen(Screen s) { next[0] = s; }
